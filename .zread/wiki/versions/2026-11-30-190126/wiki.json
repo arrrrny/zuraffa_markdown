@@ -1,0 +1,122 @@
+{
+  "id": "2026-11-30-190126",
+  "generated_at": "2026-11-30T16:01:26.107266Z",
+  "language": "en",
+  "pages": [
+    {
+      "slug": "1-overview",
+      "title": "Overview",
+      "file": "1-overview.md",
+      "section": "Get Started",
+      "level": "Beginner"
+    },
+    {
+      "slug": "2-quick-start",
+      "title": "Quick Start",
+      "file": "2-quick-start.md",
+      "section": "Get Started",
+      "level": "Beginner"
+    },
+    {
+      "slug": "3-choosing-the-right-rendering-widget",
+      "title": "Choosing the Right Rendering Widget",
+      "file": "3-choosing-the-right-rendering-widget.md",
+      "section": "Get Started",
+      "level": "Beginner"
+    },
+    {
+      "slug": "4-exploring-the-example-application-and-demos",
+      "title": "Exploring the Example Application and Demos",
+      "file": "4-exploring-the-example-application-and-demos.md",
+      "section": "Get Started",
+      "level": "Beginner"
+    },
+    {
+      "slug": "5-handling-links-images-and-text-selection",
+      "title": "Handling Links, Images, and Text Selection",
+      "file": "5-handling-links-images-and-text-selection.md",
+      "section": "Get Started",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "6-widget-layer-and-state-lifecycle-management",
+      "title": "Widget Layer and State Lifecycle Management",
+      "file": "6-widget-layer-and-state-lifecycle-management.md",
+      "section": "Deep Dive",
+      "group": "Rendering Pipeline and Architecture",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "7-ast-traversal-and-widget-construction",
+      "title": "AST Traversal and Widget Construction",
+      "file": "7-ast-traversal-and-widget-construction.md",
+      "section": "Deep Dive",
+      "group": "Rendering Pipeline and Architecture",
+      "level": "Advanced"
+    },
+    {
+      "slug": "8-block-inline-and-table-layout-mechanics",
+      "title": "Block, Inline, and Table Layout Mechanics",
+      "file": "8-block-inline-and-table-layout-mechanics.md",
+      "section": "Deep Dive",
+      "group": "Rendering Pipeline and Architecture",
+      "level": "Advanced"
+    },
+    {
+      "slug": "9-theme-family-detection-across-material_ui-and-sdk-themes",
+      "title": "Theme Family Detection across material_ui and SDK Themes",
+      "file": "9-theme-family-detection-across-material_ui-and-sdk-themes.md",
+      "section": "Deep Dive",
+      "group": "Styling and Dual Theme Resolution",
+      "level": "Advanced"
+    },
+    {
+      "slug": "10-markdownstylesheet-construction-copying-and-merging",
+      "title": "MarkdownStyleSheet Construction, Copying, and Merging",
+      "file": "10-markdownstylesheet-construction-copying-and-merging.md",
+      "section": "Deep Dive",
+      "group": "Styling and Dual Theme Resolution",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "11-custom-markdown-syntaxes-and-extension-sets",
+      "title": "Custom Markdown Syntaxes and Extension Sets",
+      "file": "11-custom-markdown-syntaxes-and-extension-sets.md",
+      "section": "Deep Dive",
+      "group": "Extensibility and Custom Rendering",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "12-custom-element-padding-image-and-bullet-builders",
+      "title": "Custom Element, Padding, Image, and Bullet Builders",
+      "file": "12-custom-element-padding-image-and-bullet-builders.md",
+      "section": "Deep Dive",
+      "group": "Extensibility and Custom Rendering",
+      "level": "Advanced"
+    },
+    {
+      "slug": "13-unit-golden-and-on-device-integration-test-suites",
+      "title": "Unit, Golden, and On-Device Integration Test Suites",
+      "file": "13-unit-golden-and-on-device-integration-test-suites.md",
+      "section": "Deep Dive",
+      "group": "Testing, Tooling, and Release Engineering",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "14-continuous-integration-and-tag-triggered-publishing",
+      "title": "Continuous Integration and Tag-Triggered Publishing",
+      "file": "14-continuous-integration-and-tag-triggered-publishing.md",
+      "section": "Deep Dive",
+      "group": "Testing, Tooling, and Release Engineering",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "15-inherited-issue-backlog-and-triage-status",
+      "title": "Inherited Issue Backlog and Triage Status",
+      "file": "15-inherited-issue-backlog-and-triage-status.md",
+      "section": "Deep Dive",
+      "group": "Testing, Tooling, and Release Engineering",
+      "level": "Beginner"
+    }
+  ]
+}
