@@ -56,13 +56,12 @@ Sources: [main.dart](example/lib/main.dart#L4-L51), [README.md](README.md#L163-L
 
 ## Step 3 — Choose the Right Widget
 
-The package exposes three widgets that share the same parsing engine but differ in how they lay out and theme their content. Choosing correctly is the single most important decision for a beginner, because the wrong choice produces either nested scroll views or missing Material styling. `Markdown` and `MarkdownBody` differ only in scrolling and default sizing; `MarkdownRaw` drops Material theming entirely.
+The package exposes two concrete widgets that share the same parsing engine but differ in how they lay out and theme their content. Choosing correctly is the single most important decision for a beginner, because the wrong choice produces either nested scroll views or missing Material styling. `Markdown` and `MarkdownBody` differ only in scrolling and default sizing.
 
 | Widget | Scrolls? | Default sizing | Use it when |
 | --- | --- | --- | --- |
 | `Markdown` | Yes (`ListView`) | Fills available height | You want a standalone, scrollable view of the content. |
 | `MarkdownBody` | No (`Column`) | `shrinkWrap: true`, `fitContent: true` | You want to embed Markdown inside your own layout; it sizes to its content. |
-| `MarkdownRaw` | No | Unstyled | You want rendering without Material theming. |
 
 ```dart
 const Markdown(data: markdownSource);      // scrolling
@@ -116,7 +115,7 @@ Sources: [README.md](README.md#L198-L213), [widget.dart](lib/src/widget.dart#L30
 
 ## Configuration Quick Reference
 
-The `MarkdownWidget` base constructor (shared by `Markdown`, `MarkdownBody`, and `MarkdownRaw`) accepts a small set of parameters that cover the majority of beginner needs. The table below summarizes the ones you are most likely to touch first; the rest are covered in the deep-dive pages.
+The `MarkdownWidget` base constructor (shared by `Markdown` and `MarkdownBody`) accepts a small set of parameters that cover the majority of beginner needs. The table below summarizes the ones you are most likely to touch first; the rest are covered in the deep-dive pages.
 
 | Parameter | Type / Default | Purpose |
 | --- | --- | --- |
@@ -135,17 +134,15 @@ Sources: [widget.dart](lib/src/widget.dart#L203-L226), [widget.dart](lib/src/wid
 
 ## How the Pieces Fit Together
 
-The diagram below shows the minimal data flow you have just used: your source string enters a concrete widget, is parsed into an AST, and is transformed into a Flutter widget tree that the framework paints. The three concrete widgets all inherit from the same abstract base, which is why they share parsing behavior and differ only in their final `build` layout.
+The diagram below shows the minimal data flow you have just used: your source string enters a concrete widget, is parsed into an AST, and is transformed into a Flutter widget tree that the framework paints. The two concrete widgets both inherit from the same abstract base, which is why they share parsing behavior and differ only in their final `build` layout.
 
 ```mermaid
 flowchart TD
     A["Markdown source String"] --> B{"Concrete widget"}
     B --> C["Markdown (scrollable)"]
     B --> D["MarkdownBody (shrink-wrapped)"]
-    B --> E["MarkdownRaw (unstyled)"]
     C --> F["MarkdownWidget base\nparse + build"]
     D --> F
-    E --> F
     F --> G["markdown package\nparse to AST"]
     G --> H["MarkdownBuilder\nAST to widgets"]
     H --> I["Rendered Flutter widget tree"]
@@ -170,7 +167,7 @@ Sources: [README.md](README.md#L131-L143), [README.md](README.md#L242-L302), [wi
 
 You now have a working Markdown renderer. To refine your setup and go deeper, follow this reading progression within **Get Started**:
 
-- [Choosing the Right Rendering Widget](3-choosing-the-right-rendering-widget) — a closer look at `Markdown`, `MarkdownBody`, and `MarkdownRaw` trade-offs.
+- [Choosing the Right Rendering Widget](3-choosing-the-right-rendering-widget) — a closer look at the `Markdown` and `MarkdownBody` trade-offs.
 - [Exploring the Example Application and Demos](4-exploring-the-example-application-and-demos) — run the bundled demo app to see every feature live.
 - [Handling Links, Images, and Text Selection](5-handling-links-images-and-text-selection) — complete the interaction layer beyond basic link taps.
 
