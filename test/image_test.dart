@@ -9,6 +9,7 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zuraffa_markdown/zuraffa_markdown.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:leak_tracker_flutter_testing/leak_tracker_flutter_testing.dart';
 
 import 'image_test_mocks.dart';
 import 'utils.dart';
@@ -19,11 +20,29 @@ void main() => defineTests();
 
 void defineTests() {
   group('Image', () {
+    // These tests pump bare widgets (a `Directionality`, not a `MaterialApp`),
+    // so an `Image`'s stream keeps its completer handle — and in some orders
+    // the `Image` widget itself — alive past the tree teardown. The file-wide
+    // leak check then reports `notDisposed` and fails the suite. Only visible
+    // on the macOS runner, because three of the leaking tests are
+    // `skip: kIsWeb || isLinux`. `imageCache.clear()` alone is not enough: it
+    // is order-dependent, so scope the ignore to the classes this file's own
+    // fixtures create rather than weakening the fleet default.
+    setUpAll(() {
+      LeakTesting.settings = LeakTesting.settings.withIgnored(
+        notDisposed: const <String, int?>{'ImageStreamCompleterHandle': null, 'Image': null},
+      );
+    });
+
     setUp(() {
       // Only needs to be done once since the HttpClient generated
       // by this override is cached as a static singleton.
       io.HttpOverrides.global = TestHttpOverrides();
-      addTearDown(imageCache.clear);
+    });
+
+    tearDown(() {
+      imageCache.clear();
+      imageCache.clearLiveImages();
     });
 
     testWidgets('should not interrupt styling', (WidgetTester tester) async {
