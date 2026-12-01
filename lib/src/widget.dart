@@ -5,6 +5,7 @@
 import 'dart:convert';
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart' as sdk_material;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:markdown/markdown.dart' as md;
@@ -263,7 +264,18 @@ abstract class MarkdownWidget extends StatefulWidget {
   /// to null to suppress the text selection context menu.
   final EditableTextContextMenuBuilder? contextMenuBuilder;
 
+  /// Builds the platform-adaptive selection toolbar for whichever Material
+  /// family this tree actually uses.
+  ///
+  /// [material_ui]'s [AdaptiveTextSelectionToolbar] insists on [material_ui]'s
+  /// own [MaterialLocalizations], which an SDK `MaterialApp` does not provide —
+  /// building it there throws `No MaterialLocalizations found`. The ancestor
+  /// `Theme` widget is the discriminator, the same test
+  /// [_materialStyleSheet] uses.
   static Widget _defaultContextMenuBuilder(BuildContext context, EditableTextState editableTextState) {
+    if (context.findAncestorWidgetOfExactType<sdk_material.Theme>() != null) {
+      return sdk_material.AdaptiveTextSelectionToolbar.editableText(editableTextState: editableTextState);
+    }
     return AdaptiveTextSelectionToolbar.editableText(editableTextState: editableTextState);
   }
 

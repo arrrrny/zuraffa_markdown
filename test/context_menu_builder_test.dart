@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'package:flutter/material.dart' as sdk_material;
 import 'package:material_ui/material_ui.dart';
 import 'package:zuraffa_markdown/zuraffa_markdown.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -143,6 +144,42 @@ void defineTests() {
 
       expect(reported, 'alpha beta gamma');
       expect(selection.textInside(reported!), 'beta');
+    });
+  });
+
+  group('selection toolbar across Material families', () {
+    testWidgets('an SDK MaterialApp builds the SDK toolbar, not material_ui', (WidgetTester tester) async {
+      // Regression guard: the default context menu builder used to always build
+      // material_ui's AdaptiveTextSelectionToolbar, which asserts on a missing
+      // material_ui MaterialLocalizations inside an SDK MaterialApp. The
+      // integration test "surfaces the selection toolbar on long press" failed
+      // on-device with exactly that assertion.
+      await tester.pumpWidget(sdk_material.MaterialApp(home: MarkdownBody(data: 'Selectable text', selectable: true)));
+
+      final SelectableText text = tester.widget<SelectableText>(find.byType(SelectableText));
+      final BuildContext context = tester.element(find.byType(SelectableText));
+
+      final Widget toolbar = text.contextMenuBuilder!(
+        context,
+        tester.state<EditableTextState>(find.byType(EditableText)),
+      );
+
+      expect(toolbar, isA<sdk_material.AdaptiveTextSelectionToolbar>());
+    });
+
+    testWidgets('a material_ui MaterialApp still builds the material_ui toolbar', (WidgetTester tester) async {
+      await tester.pumpWidget(MaterialApp(home: MarkdownBody(data: 'Selectable text', selectable: true)));
+
+      final SelectableText text = tester.widget<SelectableText>(find.byType(SelectableText));
+      final BuildContext context = tester.element(find.byType(SelectableText));
+
+      final Widget toolbar = text.contextMenuBuilder!(
+        context,
+        tester.state<EditableTextState>(find.byType(EditableText)),
+      );
+
+      expect(toolbar, isA<AdaptiveTextSelectionToolbar>());
+      expect(toolbar, isNot(isA<sdk_material.AdaptiveTextSelectionToolbar>()));
     });
   });
 }

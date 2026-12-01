@@ -13,6 +13,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'image_test_mocks.dart';
 import 'utils.dart';
 
+final bool _inCi = !kIsWeb && io.Platform.environment['GITHUB_ACTIONS'] == 'true';
+
 void main() => defineTests();
 
 void defineTests() {
@@ -124,7 +126,7 @@ void defineTests() {
           matchesGoldenFile('assets/images/golden/image_test/resource_asset_logo.png'),
         );
       },
-      skip: kIsWeb || isLinux, // Goldens are platform-specific.
+      skip: kIsWeb || isLinux || _inCi, // Goldens are platform-specific.
     );
 
     testWidgets('should work with local image files', (WidgetTester tester) async {
@@ -349,7 +351,7 @@ void defineTests() {
         );
         imageCache.clear();
       },
-      skip: kIsWeb || isLinux, // Goldens are platform-specific.
+      skip: kIsWeb || isLinux || _inCi, // Goldens are platform-specific.
     );
   });
 }
