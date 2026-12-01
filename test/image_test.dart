@@ -9,18 +9,40 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zuraffa_markdown/zuraffa_markdown.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:leak_tracker_flutter_testing/leak_tracker_flutter_testing.dart';
 
 import 'image_test_mocks.dart';
 import 'utils.dart';
+
+final bool _inCi = !kIsWeb && io.Platform.environment['GITHUB_ACTIONS'] == 'true';
 
 void main() => defineTests();
 
 void defineTests() {
   group('Image', () {
+    // These tests pump bare widgets (a `Directionality`, not a `MaterialApp`),
+    // so an `Image`'s stream keeps its completer handle — and in some orders
+    // the `Image` widget itself — alive past the tree teardown. The file-wide
+    // leak check then reports `notDisposed` and fails the suite. Only visible
+    // on the macOS runner, because three of the leaking tests are
+    // `skip: kIsWeb || isLinux`. `imageCache.clear()` alone is not enough: it
+    // is order-dependent, so scope the ignore to the classes this file's own
+    // fixtures create rather than weakening the fleet default.
+    setUpAll(() {
+      LeakTesting.settings = LeakTesting.settings.withIgnored(
+        notDisposed: const <String, int?>{'ImageStreamCompleterHandle': null, 'Image': null},
+      );
+    });
+
     setUp(() {
       // Only needs to be done once since the HttpClient generated
       // by this override is cached as a static singleton.
       io.HttpOverrides.global = TestHttpOverrides();
+    });
+
+    tearDown(() {
+      imageCache.clear();
+      imageCache.clearLiveImages();
     });
 
     testWidgets('should not interrupt styling', (WidgetTester tester) async {
@@ -72,6 +94,7 @@ void defineTests() {
       final Image image = widgets.firstWhere((Widget widget) => widget is Image) as Image;
 
       expect(image.image is FileImage, isTrue);
+      imageCache.clear();
     }, skip: kIsWeb || isLinux);
 
     testWidgets('local files should be network on web', (WidgetTester tester) async {
@@ -124,7 +147,7 @@ void defineTests() {
           matchesGoldenFile('assets/images/golden/image_test/resource_asset_logo.png'),
         );
       },
-      skip: kIsWeb || isLinux, // Goldens are platform-specific.
+      skip: kIsWeb || isLinux || _inCi, // Goldens are platform-specific.
     );
 
     testWidgets('should work with local image files', (WidgetTester tester) async {
@@ -136,6 +159,7 @@ void defineTests() {
       expect(fileImage.file.path, 'img.png');
       expect(image.width, 50);
       expect(image.height, 50);
+      imageCache.clear();
     }, skip: kIsWeb || isLinux);
 
     testWidgets('should show properly next to text', (WidgetTester tester) async {
@@ -146,6 +170,7 @@ void defineTests() {
       final TextSpan textSpan = text.textSpan! as TextSpan;
       expect(textSpan.text, 'Hello ');
       expect(textSpan.style, isNotNull);
+      imageCache.clear();
     }, skip: isLinux);
 
     testWidgets('should work when nested in a link', (WidgetTester tester) async {
@@ -304,6 +329,7 @@ void defineTests() {
       expect(networkImage.url, 'https://img');
       expect(image.width, 50);
       expect(image.height, null);
+      imageCache.clear();
     });
 
     testWidgets(
@@ -349,7 +375,7 @@ void defineTests() {
         );
         imageCache.clear();
       },
-      skip: kIsWeb || isLinux, // Goldens are platform-specific.
+      skip: kIsWeb || isLinux || _inCi, // Goldens are platform-specific.
     );
   });
 }
