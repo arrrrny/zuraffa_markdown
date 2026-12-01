@@ -23,6 +23,7 @@ void defineTests() {
       // Only needs to be done once since the HttpClient generated
       // by this override is cached as a static singleton.
       io.HttpOverrides.global = TestHttpOverrides();
+      addTearDown(imageCache.clear);
     });
 
     testWidgets('should not interrupt styling', (WidgetTester tester) async {
@@ -74,6 +75,7 @@ void defineTests() {
       final Image image = widgets.firstWhere((Widget widget) => widget is Image) as Image;
 
       expect(image.image is FileImage, isTrue);
+      imageCache.clear();
     }, skip: kIsWeb || isLinux);
 
     testWidgets('local files should be network on web', (WidgetTester tester) async {
@@ -138,6 +140,7 @@ void defineTests() {
       expect(fileImage.file.path, 'img.png');
       expect(image.width, 50);
       expect(image.height, 50);
+      imageCache.clear();
     }, skip: kIsWeb || isLinux);
 
     testWidgets('should show properly next to text', (WidgetTester tester) async {
@@ -148,6 +151,7 @@ void defineTests() {
       final TextSpan textSpan = text.textSpan! as TextSpan;
       expect(textSpan.text, 'Hello ');
       expect(textSpan.style, isNotNull);
+      imageCache.clear();
     }, skip: isLinux);
 
     testWidgets('should work when nested in a link', (WidgetTester tester) async {
@@ -306,6 +310,7 @@ void defineTests() {
       expect(networkImage.url, 'https://img');
       expect(image.width, 50);
       expect(image.height, null);
+      imageCache.clear();
     });
 
     testWidgets(
