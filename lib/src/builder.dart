@@ -482,6 +482,13 @@ class MarkdownBuilder implements md.NodeVisitor {
         child = Padding(padding: paddingBuilders[tag]!.getPadding(), child: child);
       }
 
+      if (_isListTag(tag)) {
+        final EdgeInsets? listPadding = styleSheet.listPadding;
+        if (listPadding != null && listPadding != EdgeInsets.zero) {
+          child = Padding(padding: listPadding, child: child);
+        }
+      }
+
       _addBlockChild(child);
     } else {
       final _InlineElement current = _inlines.removeLast();
@@ -731,7 +738,11 @@ class MarkdownBuilder implements md.NodeVisitor {
   void _addBlockChild(Widget child) {
     final _BlockElement parent = _blocks.last;
     if (parent.children.isNotEmpty) {
-      parent.children.add(SizedBox(height: styleSheet.blockSpacing));
+      final String? parentTag = parent.tag;
+      final bool parentIsList = parentTag != null && _isListTag(parentTag);
+      parent.children.add(
+        SizedBox(height: parentIsList ? (styleSheet.listSpacing ?? styleSheet.blockSpacing) : styleSheet.blockSpacing),
+      );
     }
     parent.children.add(child);
     parent.nextListIndex += 1;

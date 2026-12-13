@@ -176,6 +176,55 @@ void defineTests() {
     });
   });
 
+  group('list spacing and padding', () {
+    List<double> spacerHeights(WidgetTester tester) => tester
+        .widgetList<SizedBox>(find.byType(SizedBox))
+        .map((SizedBox box) => box.height)
+        .whereType<double>()
+        .toList();
+
+    testWidgets('listSpacing separates list items instead of blockSpacing', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(data: '- Item 1\n- Item 2', styleSheet: MarkdownStyleSheet(blockSpacing: 8, listSpacing: 20)),
+        ),
+      );
+
+      final List<double> heights = spacerHeights(tester);
+      expect(heights, contains(20));
+      expect(heights, isNot(contains(8)));
+    });
+
+    testWidgets('listSpacing falls back to blockSpacing when unset', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        boilerplate(MarkdownBody(data: '- Item 1\n- Item 2', styleSheet: MarkdownStyleSheet(blockSpacing: 8))),
+      );
+
+      expect(spacerHeights(tester), contains(8));
+    });
+
+    testWidgets('listPadding pads the list block', (WidgetTester tester) async {
+      const EdgeInsets padding = EdgeInsets.fromLTRB(1, 2, 3, 4);
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(
+            data: '- Item 1\n- Item 2',
+            styleSheet: MarkdownStyleSheet(listPadding: padding),
+          ),
+        ),
+      );
+
+      expect(find.byWidgetPredicate((Widget widget) => widget is Padding && widget.padding == padding), findsOneWidget);
+    });
+
+    testWidgets('listPadding defaults to no padding', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: '- Item 1\n- Item 2')));
+
+      final Iterable<Padding> paddings = tester.widgetList<Padding>(find.byType(Padding));
+      expect(paddings.any((Padding padding) => padding.padding == const EdgeInsets.fromLTRB(1, 2, 3, 4)), isFalse);
+    });
+  });
+
   group('fitContent', () {
     testWidgets('uses maximum width when false', (WidgetTester tester) async {
       const String data = '- Foo\n- Bar';
