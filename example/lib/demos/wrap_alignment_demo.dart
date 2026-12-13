@@ -2,7 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-// ignore: deprecated_member_use
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:zuraffa_markdown/zuraffa_markdown.dart';
