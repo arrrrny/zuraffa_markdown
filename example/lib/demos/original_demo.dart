@@ -5,7 +5,7 @@
 // TODO(goderbauer): Restructure the examples to avoid this ignore, https://github.com/flutter/flutter/issues/110208.
 // ignore_for_file: avoid_implementing_value_types
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zuraffa_markdown/zuraffa_markdown.dart';
 
 import '../shared/markdown_demo_widget.dart';
@@ -135,9 +135,9 @@ const String _notes = """
 ## Overview
 
 This is the original Flutter Markdown demo example that was created to
-show how to use the flutter_markdown_plus package. There were limitations in
+show how to use the zuraffa_markdown package. There were limitations in
 the implementation of this demo example that didn't show the full potential
-or extensibility of using the flutter_markdown_plus package. This demo example
+or extensibility of using the zuraffa_markdown package. This demo example
 is being preserved for reference purposes.
 
 ## Comments
