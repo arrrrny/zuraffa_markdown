@@ -3,14 +3,14 @@
 // found in the LICENSE file.
 ///
 /// The simplest use case that illustrates how to make use of the
-/// flutter_markdown_plus package is to include a Markdown widget in a widget tree
+/// zuraffa_markdown package is to include a Markdown widget in a widget tree
 /// and supply it with a character string of text containing Markdown formatting
 /// syntax. Here is a simple Flutter app that creates a Markdown widget that
 /// formats and displays the text in the string _markdownData. The resulting
 /// Flutter app demonstrates the use of headers, rules, and emphasis text from
 /// plain text Markdown syntax.
 ///
-/// import 'package:flutter/material.dart';
+/// import 'package:material_ui/material_ui.dart';
 /// import 'package:zuraffa_markdown/zuraffa_markdown.dart';
 ///
 /// const String _markdownData = """
@@ -50,13 +50,13 @@
 ///   );
 /// }
 ///
-/// The flutter_markdown_plus package has options for customizing and extending the
+/// The zuraffa_markdown package has options for customizing and extending the
 /// parsing of Markdown syntax and building of the formatted output. The demos
 /// in this example app illustrate some of the potentials of the
-/// flutter_markdown_plus package.
+/// zuraffa_markdown package.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'screens/demo_screen.dart';
 import 'screens/home_screen.dart';
