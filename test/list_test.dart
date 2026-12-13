@@ -178,10 +178,18 @@ void defineTests() {
 
   group('list spacing and padding', () {
     List<double> spacerHeights(WidgetTester tester) => tester
-        .widgetList<SizedBox>(find.byType(SizedBox))
+        .widgetList<SizedBox>(find.descendant(of: find.byType(Column), matching: find.byType(SizedBox)))
         .map((SizedBox box) => box.height)
         .whereType<double>()
         .toList();
+
+    // Every Padding that wraps the list's own Column.
+    Iterable<EdgeInsetsGeometry> paddingsAroundList(WidgetTester tester) {
+      final Finder listColumn = find.ancestor(of: find.text('Item 1'), matching: find.byType(Column)).first;
+      return tester
+          .widgetList<Padding>(find.ancestor(of: listColumn, matching: find.byType(Padding)))
+          .map((Padding padding) => padding.padding);
+    }
 
     testWidgets('listSpacing separates list items instead of blockSpacing', (WidgetTester tester) async {
       await tester.pumpWidget(
@@ -192,6 +200,43 @@ void defineTests() {
 
       final List<double> heights = spacerHeights(tester);
       expect(heights, contains(20));
+      expect(heights, isNot(contains(8)));
+    });
+
+    testWidgets('listSpacing separates ordered list items', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(data: '1. Item 1\n2. Item 2', styleSheet: MarkdownStyleSheet(blockSpacing: 8, listSpacing: 20)),
+        ),
+      );
+
+      final List<double> heights = spacerHeights(tester);
+      expect(heights, contains(20));
+      expect(heights, isNot(contains(8)));
+    });
+
+    testWidgets('listSpacing applies between nested list items', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(
+            data: '- Item 1\n  - Nested 1\n  - Nested 2',
+            styleSheet: MarkdownStyleSheet(blockSpacing: 8, listSpacing: 20),
+          ),
+        ),
+      );
+
+      expect(spacerHeights(tester), contains(20));
+    });
+
+    testWidgets('explicit listSpacing of zero does not fall back to blockSpacing', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(data: '- Item 1\n- Item 2', styleSheet: MarkdownStyleSheet(blockSpacing: 8, listSpacing: 0)),
+        ),
+      );
+
+      final List<double> heights = spacerHeights(tester);
+      expect(heights, contains(0));
       expect(heights, isNot(contains(8)));
     });
 
@@ -214,14 +259,26 @@ void defineTests() {
         ),
       );
 
-      expect(find.byWidgetPredicate((Widget widget) => widget is Padding && widget.padding == padding), findsOneWidget);
+      expect(paddingsAroundList(tester), contains(padding));
     });
 
     testWidgets('listPadding defaults to no padding', (WidgetTester tester) async {
       await tester.pumpWidget(boilerplate(const MarkdownBody(data: '- Item 1\n- Item 2')));
 
-      final Iterable<Padding> paddings = tester.widgetList<Padding>(find.byType(Padding));
-      expect(paddings.any((Padding padding) => padding.padding == const EdgeInsets.fromLTRB(1, 2, 3, 4)), isFalse);
+      expect(paddingsAroundList(tester), everyElement(EdgeInsets.zero));
+    });
+
+    testWidgets('copyWith and merge carry listSpacing and listPadding', (WidgetTester tester) async {
+      const EdgeInsets padding = EdgeInsets.all(4);
+      final MarkdownStyleSheet themed = MarkdownStyleSheet.fromTheme(ThemeData.light().copyWith(textTheme: textTheme));
+
+      final MarkdownStyleSheet copied = themed.copyWith(listSpacing: 20, listPadding: padding);
+      expect(copied.listSpacing, 20);
+      expect(copied.listPadding, padding);
+
+      final MarkdownStyleSheet merged = themed.merge(themed.copyWith(listSpacing: 12, listPadding: padding));
+      expect(merged.listSpacing, 12);
+      expect(merged.listPadding, padding);
     });
   });
 
