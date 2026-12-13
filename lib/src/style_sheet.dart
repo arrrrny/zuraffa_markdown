@@ -42,6 +42,8 @@ class MarkdownStyleSheet {
     this.listIndent,
     this.listBullet,
     this.listBulletPadding,
+    this.listSpacing,
+    this.listPadding,
     this.tableHead,
     this.tableBody,
     this.tableHeadAlign,
@@ -469,6 +471,8 @@ class MarkdownStyleSheet {
     double? listIndent,
     TextStyle? listBullet,
     EdgeInsets? listBulletPadding,
+    double? listSpacing,
+    EdgeInsets? listPadding,
     TextStyle? tableHead,
     TextStyle? tableBody,
     TextAlign? tableHeadAlign,
@@ -536,6 +540,8 @@ class MarkdownStyleSheet {
       listIndent: listIndent ?? this.listIndent,
       listBullet: listBullet ?? this.listBullet,
       listBulletPadding: listBulletPadding ?? this.listBulletPadding,
+      listSpacing: listSpacing ?? this.listSpacing,
+      listPadding: listPadding ?? this.listPadding,
       tableHead: tableHead ?? this.tableHead,
       tableBody: tableBody ?? this.tableBody,
       tableHeadAlign: tableHeadAlign ?? this.tableHeadAlign,
@@ -603,6 +609,8 @@ class MarkdownStyleSheet {
       listIndent: other.listIndent,
       listBullet: listBullet!.merge(other.listBullet),
       listBulletPadding: other.listBulletPadding,
+      listSpacing: other.listSpacing,
+      listPadding: other.listPadding,
       tableHead: tableHead!.merge(other.tableHead),
       tableBody: tableBody!.merge(other.tableBody),
       tableHeadAlign: other.tableHeadAlign,
@@ -718,6 +726,14 @@ class MarkdownStyleSheet {
 
   /// The padding to use for bullets.
   final EdgeInsets? listBulletPadding;
+
+  /// The amount of vertical space to use between list items.
+  ///
+  /// Falls back to [blockSpacing] when unset.
+  final double? listSpacing;
+
+  /// The padding to use around a list block.
+  final EdgeInsets? listPadding;
 
   /// The [TextStyle] to use for `th` elements.
   final TextStyle? tableHead;
@@ -861,6 +877,8 @@ class MarkdownStyleSheet {
         other.listIndent == listIndent &&
         other.listBullet == listBullet &&
         other.listBulletPadding == listBulletPadding &&
+        other.listSpacing == listSpacing &&
+        other.listPadding == listPadding &&
         other.tableHead == tableHead &&
         other.tableBody == tableBody &&
         other.tableHeadAlign == tableHeadAlign &&
@@ -922,6 +940,8 @@ class MarkdownStyleSheet {
       listIndent,
       listBullet,
       listBulletPadding,
+      listSpacing,
+      listPadding,
       tableHead,
       tableBody,
       tableHeadAlign,
