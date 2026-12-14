@@ -420,7 +420,10 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
     _disposeRecognizers();
 
     final md.Document document = md.Document(
-      blockSyntaxes: widget.blockSyntaxes,
+      // The thematic-break syntax is registered after the caller's syntaxes
+      // but ahead of the standard ones, so a rule line wins over the setext
+      // header it would otherwise become without shadowing caller syntaxes.
+      blockSyntaxes: <md.BlockSyntax>[...?widget.blockSyntaxes, const _ThematicBreakSyntax()],
       // The `<br>` syntax goes before the extension set so it wins over
       // [md.InlineHtmlSyntax], which would otherwise pass the tag through as
       // literal text.
@@ -684,4 +687,24 @@ abstract class MarkdownPaddingBuilder {
 
   /// Called when a widget node has been rendering and need tag padding.
   EdgeInsets getPadding() => EdgeInsets.zero;
+}
+
+/// Parses a thematic break (`---`, `***`, `___` and spaced variants) as a
+/// horizontal rule even when the preceding line is paragraph text.
+///
+/// CommonMark hands a `---` line that follows a paragraph to
+/// [md.SetextHeaderSyntax], which turns the paragraph into an `<h2>`. Users
+/// read that line as a rule (issue #75), so this syntax is registered ahead of
+/// the standard ones and interrupts the paragraph as a rule instead. `===`
+/// setext headings are unaffected because `=` is not a thematic break.
+class _ThematicBreakSyntax extends md.BlockSyntax {
+  const _ThematicBreakSyntax();
+
+  static const md.HorizontalRuleSyntax _rule = md.HorizontalRuleSyntax();
+
+  @override
+  RegExp get pattern => _rule.pattern;
+
+  @override
+  md.Node parse(md.BlockParser parser) => _rule.parse(parser);
 }
