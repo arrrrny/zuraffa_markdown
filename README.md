@@ -207,6 +207,32 @@ To render inside an existing scroll view (for example a `CustomScrollView` or a
 `Column` in a `SingleChildScrollView`), use `Markdown` with `noScroll: true` so it
 lays out as a non-scrolling `Column` instead of managing its own scrolling.
 
+### Showing Markdown in a dialog
+
+`showDialog` takes a widget for its content. Use `MarkdownBody` there so the
+Markdown sizes itself to the dialog instead of managing its own scrolling, and
+wrap it in a `SingleChildScrollView` so long documents stay scrollable:
+
+<?code-excerpt "example/lib/readme_excerpts.dart (ShowMarkdownDialog)"?>
+```dart
+Future<void> showMarkdownDialog(BuildContext context, String markdownSource) {
+  return showDialog<void>(
+    context: context,
+    builder: (BuildContext context) => AlertDialog(
+      title: const Text('Markdown'),
+      content: SingleChildScrollView(child: MarkdownBody(data: markdownSource)),
+      actions: <Widget>[TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close'))],
+    ),
+  );
+}
+```
+
+Then call it with the Markdown source you want to display:
+
+```dart
+onPressed: () => showMarkdownDialog(context, '# Hello\n\nA **bold** statement.'),
+```
+
 ## Handling Links
 
 Markdown links are not followed automatically — you decide what a tap does.
