@@ -298,7 +298,7 @@ void defineTests() {
         );
 
         // Link is treated as ordinary text.
-        expectInvalidLink('[link](foo bar)');
+        expectInvalidLink('[link](foo\nbar)');
         expect(linkTapResults, isNull);
       },
     );
@@ -319,7 +319,7 @@ void defineTests() {
         );
 
         // Link is treated as ordinary text.
-        expectInvalidLink('[link](<foo bar>)');
+        expectInvalidLink('[link](<foo\nbar>)');
         expect(linkTapResults, isNull);
       },
     );
@@ -381,7 +381,7 @@ void defineTests() {
         );
 
         // Link is treated as ordinary text.
-        expectInvalidLink('[link](<foo)bar [link](<foo)bar> [link](<foo>bar)');
+        expectInvalidLink('[link](<foo)bar\n[link](<foo)bar>\n[link](<foo>bar)');
         expect(linkTapResults, isNull);
       },
     );
@@ -1702,7 +1702,7 @@ void defineTests() {
         expect(span.children!.length, 2);
 
         expect(span.children![0], isA<TextSpan>());
-        expect(span.children![0].toPlainText(), '[foo] ');
+        expect(span.children![0].toPlainText(), '[foo]\n');
         expectTextSpanStyle(span.children![0] as TextSpan, null, FontWeight.normal);
 
         expectLinkTextSpan(span.children![1] as TextSpan, 'bar');
@@ -1943,12 +1943,12 @@ void defineTests() {
 
         expect(textWidgets[0].textSpan, isNotNull);
         expect(textWidgets[0].textSpan, isA<TextSpan>());
-        expect(textWidgets[0].textSpan!.toPlainText(), '[ ]');
+        expect(textWidgets[0].textSpan!.toPlainText(), '[\n]');
         expectTextSpanStyle(textWidgets[0].textSpan! as TextSpan, null, FontWeight.normal);
 
         expect(textWidgets[1].textSpan, isNotNull);
         expect(textWidgets[1].textSpan, isA<TextSpan>());
-        expect(textWidgets[1].textSpan!.toPlainText(), '[ ]: /uri');
+        expect(textWidgets[1].textSpan!.toPlainText(), '[\n]: /uri');
         expectTextSpanStyle(textWidgets[1].textSpan! as TextSpan, null, FontWeight.normal);
 
         expect(linkTapResults, isNull);

@@ -23,7 +23,7 @@ void defineTests() {
       await tester.pumpWidget(boilerplate(const MarkdownBody(data: '> soft\n> wrap')));
 
       final Iterable<Widget> widgets = tester.allWidgets;
-      expectTextStrings(widgets, <String>['soft wrap']);
+      expectTextStrings(widgets, <String>['soft\nwrap']);
     });
 
     testWidgets('should work with styling', (WidgetTester tester) async {

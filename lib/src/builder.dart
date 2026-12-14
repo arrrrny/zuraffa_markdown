@@ -36,6 +36,12 @@ final List<String> _kBlockTags = <String>[
 
 const List<String> _kListTags = <String>['ul', 'ol'];
 
+/// Element [_BlankLineSyntax] produces for a preserved extra blank line.
+///
+/// The builder never renders it as a block: it adds exactly one line of empty
+/// space at the element's position, before the next block's separator.
+const String _kBlankLineTag = 'blankline';
+
 bool _isBlockTag(String? tag) => _kBlockTags.contains(tag);
 
 bool _isListTag(String tag) => _kListTags.contains(tag);
@@ -189,11 +195,13 @@ class MarkdownBuilder implements md.NodeVisitor {
   /// Defaults to false.
   final bool selectionArea;
 
-  /// The soft line break is used to identify the spaces at the end of aline of
-  /// text and the leading spaces in the immediately following the line of text.
+  /// Whether to keep the spaces at the end of a line and at the start of the
+  /// next line around a soft line break.
   ///
-  /// Default these spaces are removed in accordance with the Markdown
-  /// specification on soft line breaks when lines of text are joined.
+  /// When false (the default) those spaces are removed, as the Markdown
+  /// specification requires. The line break itself is always kept: soft line
+  /// breaks render as line breaks (CommonMark allows either a space or a line
+  /// break, and a Flutter reader expects the line they typed).
   final bool softLineBreak;
 
   final List<String> _listIndents = <String>[];
@@ -204,6 +212,7 @@ class MarkdownBuilder implements md.NodeVisitor {
   String? _currentBlockTag;
   String? _lastVisitedTag;
   bool _isInBlockquote = false;
+  double? _blankLineHeight;
 
   /// Returns widgets that display the given Markdown nodes.
   ///
@@ -215,6 +224,7 @@ class MarkdownBuilder implements md.NodeVisitor {
     _inlines.clear();
     _linkHandlers.clear();
     _isInBlockquote = false;
+    _blankLineHeight = null;
 
     builders.forEach((String key, MarkdownElementBuilder value) {
       if (value.isBlockElement()) {
@@ -240,6 +250,13 @@ class MarkdownBuilder implements md.NodeVisitor {
   @override
   bool visitElementBefore(md.Element element) {
     final String tag = element.tag;
+    if (tag == _kBlankLineTag) {
+      // A preserved blank line is exactly one line of empty space: no text to
+      // render, copy or report to a selection callback. It sits before the
+      // next block's own separator, so the extra line adds to that gap.
+      _blocks.last.children.add(SizedBox(height: _lineHeight()));
+      return false;
+    }
     _currentBlockTag ??= tag;
     _lastVisitedTag = tag;
 
@@ -347,7 +364,7 @@ class MarkdownBuilder implements md.NodeVisitor {
       // The soft line break is used to identify the spaces at the end of a line
       // of text and the leading spaces in the immediately following the line
       // of text. These spaces are removed in accordance with the Markdown
-      // specification on soft line breaks when lines of text are joined.
+      // specification on soft line breaks.
       final RegExp softLineBreakPattern = RegExp(r' ?\n *');
 
       // Leading spaces following a hard line break are ignored.
@@ -362,7 +379,10 @@ class MarkdownBuilder implements md.NodeVisitor {
       if (softLineBreak) {
         return text;
       }
-      return text.replaceAll(softLineBreakPattern, ' ');
+      // A soft line break renders as a line break. CommonMark allows either a
+      // space or a line break here, and Flutter text is not HTML: a reader
+      // expects the line they typed to stay a line.
+      return text.replaceAll(softLineBreakPattern, '\n');
     }
 
     Widget? child;
@@ -404,6 +424,10 @@ class MarkdownBuilder implements md.NodeVisitor {
   @override
   void visitElementAfter(md.Element element) {
     final String tag = element.tag;
+    if (tag == _kBlankLineTag) {
+      // Handled entirely by [visitElementBefore]; no block was pushed.
+      return;
+    }
 
     final bool isBlock = _isBlockTag(tag) || (builders.containsKey(tag) && builders[tag]!.isBlockElement());
     if (isBlock) {
@@ -816,6 +840,20 @@ class MarkdownBuilder implements md.NodeVisitor {
     }
     parent.children.add(child);
     parent.nextListIndex += 1;
+  }
+
+  /// Height of one line of body text, used for a preserved blank line.
+  double _lineHeight() {
+    return _blankLineHeight ??= () {
+      final TextPainter painter = TextPainter(
+        text: TextSpan(text: ' ', style: styleSheet.p),
+        textDirection: Directionality.maybeOf(delegate.context) ?? TextDirection.ltr,
+        textScaler: MediaQuery.maybeTextScalerOf(delegate.context) ?? TextScaler.noScaling,
+      )..layout();
+      final double height = painter.height;
+      painter.dispose();
+      return height;
+    }();
   }
 
   void _addAnonymousBlockIfNeeded() {

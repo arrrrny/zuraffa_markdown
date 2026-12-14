@@ -160,6 +160,16 @@ Web. Basic, CommonMark, and GitHub Flavored adhere to the three Markdown
 documents, respectively. GitHub Web adds header ID and emoji support. The
 `zuraffa_markdown` package defaults to GitHub Flavored Markdown.
 
+### Line breaks
+
+A soft line break (a single newline inside a paragraph) renders as a line
+break. CommonMark allows a renderer to choose either a space or a line break,
+and Flutter text is not HTML: readers expect the line they typed to stay a
+line. Runs of blank lines are kept too: three or more newlines render one empty
+line per extra newline instead of collapsing to a single paragraph break.
+Fenced code blocks are untouched. Pass `softLineBreak: true` to also keep the
+spaces around a soft line break.
+
 ## Getting Started
 
 Using the Markdown widget is simple, just pass in the source markdown as a
