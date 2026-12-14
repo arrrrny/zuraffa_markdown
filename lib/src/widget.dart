@@ -454,6 +454,7 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
       onTapText: widget.onTapText,
       contextMenuBuilder: widget.contextMenuBuilder,
       softLineBreak: widget.softLineBreak,
+      hasLinkTapHandler: widget.onTapLink != null,
     );
 
     _children = builder.build(astNodes);
