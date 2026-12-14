@@ -443,6 +443,12 @@ class MarkdownBuilder implements md.NodeVisitor {
               Flexible(fit: fitContent ? FlexFit.loose : FlexFit.tight, child: child),
             ],
           );
+          // An ordered ordinal ("1.") is meaningful position information, so
+          // it is merged into the item's own stop instead of being announced
+          // as a separate element: one stop reads "1. first".
+          if (_listIndents.last != 'ul') {
+            child = MergeSemantics(child: child);
+          }
         }
       } else if (tag == 'table') {
         if (styleSheet.tableColumnWidth is FixedColumnWidth || styleSheet.tableColumnWidth is IntrinsicColumnWidth) {
@@ -674,9 +680,11 @@ class MarkdownBuilder implements md.NodeVisitor {
       );
     }
 
-    // The marker is decorative: a screen reader already conveys the list
-    // structure, and announcing it as its own element ("bullet", "1.") both
-    // adds noise and steals the announcement from the item's text.
+    // The unordered bullet is decorative: a screen reader already conveys the
+    // list structure, and announcing it as its own element ("bullet") both
+    // adds noise and steals the announcement from the item's text. An ordered
+    // ordinal is meaningful position information, so it stays in the
+    // semantics tree and is merged into the item's stop (see the `li` Row).
     if (isUnordered) {
       return Padding(
         padding: styleSheet.listBulletPadding!,
@@ -688,9 +696,7 @@ class MarkdownBuilder implements md.NodeVisitor {
 
     return Padding(
       padding: styleSheet.listBulletPadding!,
-      child: ExcludeSemantics(
-        child: Text('${index + 1}.', textAlign: TextAlign.right, style: styleSheet.listBullet),
-      ),
+      child: Text('${index + 1}.', textAlign: TextAlign.right, style: styleSheet.listBullet),
     );
   }
 
