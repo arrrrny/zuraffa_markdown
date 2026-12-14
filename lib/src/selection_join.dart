@@ -28,15 +28,23 @@ import 'package:flutter/widgets.dart';
 /// ```
 class NewlineJoiningSelectionDelegate extends StaticSelectionContainerDelegate {
   /// Creates a delegate that joins selected blocks with separators.
-  NewlineJoiningSelectionDelegate();
+  ///
+  /// [blankLineGap] is the vertical gap above which two stacked blocks are
+  /// separated by a blank line instead of a single newline. It defaults to
+  /// [defaultBlankLineGap]; pass a value tuned to your stylesheet's block
+  /// margins when they are unusually tight or loose.
+  NewlineJoiningSelectionDelegate({this.blankLineGap});
 
   /// How far a block may overlap the previous one vertically and still count
   /// as being on the same line.
   static const double _sameLineTolerance = 3;
 
-  /// The vertical gap above which two stacked blocks are separated by a blank
-  /// line instead of a single newline.
-  static const double _blankLineGap = 4;
+  /// The default vertical gap above which two stacked blocks are separated by
+  /// a blank line instead of a single newline.
+  static const double defaultBlankLineGap = 4;
+
+  /// Overrides [defaultBlankLineGap] for this delegate.
+  final double? blankLineGap;
 
   @override
   SelectedContent? getSelectedContent() {
@@ -65,9 +73,13 @@ class NewlineJoiningSelectionDelegate extends StaticSelectionContainerDelegate {
 
       if (previous != null && first != null) {
         if (first.top >= previous.bottom - _sameLineTolerance) {
-          buffer.write(first.top - previous.bottom > _blankLineGap ? '\n\n' : '\n');
+          buffer.write(first.top - previous.bottom > (blankLineGap ?? defaultBlankLineGap) ? '\n\n' : '\n');
           endsWithSpace = false;
-        } else if (first.left > previous.right - 1 && !endsWithSpace) {
+        } else if (!endsWithSpace) {
+          // The blocks overlap vertically, so they are laid out side by side
+          // on the same line. A direction-agnostic join: an RTL line lays the
+          // next selectable out to the LEFT, so no horizontal comparison can
+          // be trusted here.
           buffer.write(' ');
           endsWithSpace = true;
         }
@@ -78,9 +90,10 @@ class NewlineJoiningSelectionDelegate extends StaticSelectionContainerDelegate {
       if (text.isNotEmpty) {
         endsWithSpace = text.endsWith(' ');
       }
-      if (last != null) {
-        previous = last;
-      }
+      // Reset to null when this part has no bounding boxes: keeping the
+      // previous block's rect would compute the next separator against stale
+      // geometry.
+      previous = last;
     }
     return SelectedContent(plainText: buffer.toString());
   }

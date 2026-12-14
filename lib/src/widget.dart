@@ -354,6 +354,11 @@ abstract class MarkdownWidget extends StatefulWidget {
   /// concatenating them into one run-on line (flutter/flutter#104548). Useful
   /// when the Markdown is placed inside a [SelectionArea].
   ///
+  /// Only takes effect for content laid out without a [Scrollable] ancestor
+  /// between it and the [SelectionArea]: a [Scrollable] hosts its own
+  /// [SelectionContainer] for its children, so the blocks inside one cannot
+  /// be joined by this delegate.
+  ///
   /// Defaults to false.
   final bool joinSelectedBlocks;
 
@@ -372,6 +377,14 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
   NewlineJoiningSelectionDelegate? _selectionDelegate;
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.joinSelectedBlocks) {
+      _selectionDelegate = NewlineJoiningSelectionDelegate();
+    }
+  }
+
+  @override
   void didChangeDependencies() {
     _parseMarkdown();
     super.didChangeDependencies();
@@ -382,6 +395,14 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
     super.didUpdateWidget(oldWidget);
     if (widget.data != oldWidget.data || widget.styleSheet != oldWidget.styleSheet) {
       _parseMarkdown();
+    }
+    if (widget.joinSelectedBlocks != oldWidget.joinSelectedBlocks) {
+      if (widget.joinSelectedBlocks) {
+        _selectionDelegate ??= NewlineJoiningSelectionDelegate();
+      } else {
+        _selectionDelegate?.dispose();
+        _selectionDelegate = null;
+      }
     }
   }
 
@@ -470,7 +491,7 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
     if (!widget.joinSelectedBlocks) {
       return child;
     }
-    return SelectionContainer(delegate: _selectionDelegate ??= NewlineJoiningSelectionDelegate(), child: child);
+    return SelectionContainer(delegate: _selectionDelegate!, child: child);
   }
 }
 

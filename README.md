@@ -249,7 +249,9 @@ customize the selection behavior of Markdown:
 * Set `selectable` to false, and wrap Markdown with [`SelectionArea`](https://api.flutter.dev/flutter/material/SelectionArea-class.html) or [`SelectionRegion`](https://api.flutter.dev/flutter/widgets/SelectableRegion-class.html).
 * Inside a `SelectionArea`, set `joinSelectedBlocks` to true so a multi-block
   copy keeps its block separators (newlines between blocks, a space between
-  selectables on the same line) instead of running every block together.
+  selectables on the same line) instead of running every block together. This
+  applies to non-scrolling content: a `Scrollable` hosts its own selection
+  container for its children, so blocks inside one are not joined.
 
 ## Emoji Support
 
