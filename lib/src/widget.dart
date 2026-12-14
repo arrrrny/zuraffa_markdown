@@ -359,8 +359,8 @@ abstract class MarkdownWidget extends StatefulWidget {
 
   /// Call when building a video widget.
   ///
-  /// A video is a link (`a`) or image (`img`) whose target ends with a video
-  /// file extension (`.mp4`, `.m4v`, `.mov`, `.webm`, `.ogv`). The package
+  /// A video is a link (`a`) or image (`img`) whose target ends with one of
+  /// the extensions in [MarkdownBuilder.videoExtensions]. The package
   /// ships no video player; provide one here (for example backed by
   /// `video_player`). When this is null such elements render as usual: a link
   /// stays a link, and an image source is handed to [imageBuilder] or the

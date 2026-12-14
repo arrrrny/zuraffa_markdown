@@ -80,5 +80,66 @@ void defineTests() {
       expect(find.text('image:https://example.com/pic.png'), findsOneWidget);
       expect(find.textContaining('video:'), findsNothing);
     });
+    testWidgets('keeps the media fragment of a video image', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        boilerplate(
+          const Markdown(data: '![poster](https://example.com/media/clip.mp4#t=10)', videoBuilder: _videoBuilder),
+        ),
+      );
+
+      expect(find.text('video:https://example.com/media/clip.mp4#t=10||poster'), findsOneWidget);
+    });
+
+    testWidgets('prefers videoBuilder over imageBuilder for a video source', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        boilerplate(
+          const Markdown(
+            data: '![poster](https://example.com/media/clip.mp4)',
+            imageBuilder: _imageBuilder,
+            videoBuilder: _videoBuilder,
+          ),
+        ),
+      );
+
+      expect(find.text('video:https://example.com/media/clip.mp4||poster'), findsOneWidget);
+      expect(find.textContaining('image:'), findsNothing);
+    });
+
+    testWidgets('a video link does not fire onTapLink', (WidgetTester tester) async {
+      String? tappedHref;
+      await tester.pumpWidget(
+        boilerplate(
+          Markdown(
+            data: '[watch](https://example.com/media/clip.mp4)',
+            videoBuilder: _videoBuilder,
+            onTapLink: (String text, String? href, String title) => tappedHref = href,
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('video:https://example.com/media/clip.mp4||watch'));
+      expect(tappedHref, isNull);
+    });
+
+    testWidgets('nested video media builds the video widget once', (WidgetTester tester) async {
+      final List<Uri> calls = <Uri>[];
+      Widget countingVideoBuilder(Uri uri, String? title, String? alt) {
+        calls.add(uri);
+        return Text('video:$uri');
+      }
+
+      await tester.pumpWidget(
+        boilerplate(
+          Markdown(
+            data: '[![poster](https://example.com/media/clip.webm)](https://example.com/media/clip.mp4)',
+            imageBuilder: _imageBuilder,
+            videoBuilder: countingVideoBuilder,
+          ),
+        ),
+      );
+
+      expect(find.text('video:https://example.com/media/clip.mp4'), findsOneWidget);
+      expect(calls, <Uri>[Uri.parse('https://example.com/media/clip.mp4')]);
+    });
   });
 }

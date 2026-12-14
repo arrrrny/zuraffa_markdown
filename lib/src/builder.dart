@@ -246,6 +246,9 @@ class MarkdownBuilder implements md.NodeVisitor {
   final List<_TableElement> _tables = <_TableElement>[];
   final List<_InlineElement> _inlines = <_InlineElement>[];
   final List<GestureRecognizer> _linkHandlers = <GestureRecognizer>[];
+
+  /// Destinations of the enclosing links, parallel to [_linkHandlers].
+  final List<Uri?> _linkDestinations = <Uri?>[];
   String? _currentBlockTag;
   final List<String> _blockTagStack = <String>[];
   String? _lastVisitedTag;
@@ -261,6 +264,7 @@ class MarkdownBuilder implements md.NodeVisitor {
     _tables.clear();
     _inlines.clear();
     _linkHandlers.clear();
+    _linkDestinations.clear();
     _blockTagStack.clear();
     _isInBlockquote = false;
     _blankLineHeight = null;
@@ -359,6 +363,7 @@ class MarkdownBuilder implements md.NodeVisitor {
         final String title = element.attributes['title'] ?? '';
 
         _linkHandlers.add(delegate.createLink(text, destination, title));
+        _linkDestinations.add(destination == null ? null : Uri.tryParse(destination));
       }
 
       _addParentInlineIfNeeded(_blocks.last.tag);
@@ -676,13 +681,14 @@ class MarkdownBuilder implements md.NodeVisitor {
       } else if (tag == 'a') {
         if (!builders.containsKey('a')) {
           _linkHandlers.removeLast();
+          _linkDestinations.removeLast();
         }
         final Uri? destination = Uri.tryParse(element.attributes['href'] ?? '');
         if (videoBuilder != null && destination != null && _isVideoUri(destination)) {
-          final String text = element.textContent;
+          final String? text = extractTextFromElement(element);
           current.children
             ..clear()
-            ..add(videoBuilder!(destination, element.attributes['title'], text.isEmpty ? null : text));
+            ..add(videoBuilder!(destination, element.attributes['title'], text == null || text.isEmpty ? null : text));
         }
       } else if (tag == 'sup') {
         final Widget c = current.children.last;
@@ -767,13 +773,17 @@ class MarkdownBuilder implements md.NodeVisitor {
   }
 
   /// Video file extensions recognized by [_isVideoUri].
-  static const Set<String> _videoExtensions = <String>{'mp4', 'm4v', 'mov', 'webm', 'ogv'};
+  ///
+  /// A link or image whose target ends with one of these extensions is handed
+  /// to the `videoBuilder` hook. This is the single list the widget
+  /// documentation refers to.
+  static const Set<String> videoExtensions = <String>{'mp4', 'm4v', 'mov', 'webm', 'ogv'};
 
   /// Whether [uri] points at a video file, judged by its path extension.
   static bool _isVideoUri(Uri uri) {
     final String path = uri.path.toLowerCase();
     final int dot = path.lastIndexOf('.');
-    return dot >= 0 && _videoExtensions.contains(path.substring(dot + 1));
+    return dot >= 0 && videoExtensions.contains(path.substring(dot + 1));
   }
 
   Widget _buildImage(String src, String? title, String? alt, TextStyle? style) {
@@ -794,14 +804,23 @@ class MarkdownBuilder implements md.NodeVisitor {
     }
 
     final Uri? uri = Uri.tryParse(path);
+    // `#…` is a size hint for images, but a media fragment for video
+    // (`#t=10`), so the video path sees the untouched source.
+    final Uri? videoUri = Uri.tryParse(src);
 
     if (uri == null) {
       return const SizedBox();
     }
 
+    // A video link builds its own video widget after this image, so building
+    // one here too would discard the first widget (and leak any player it
+    // allocated).
+    final Uri? linkDestination = _linkDestinations.isEmpty ? null : _linkDestinations.last;
+    final bool enclosingLinkIsVideo = videoBuilder != null && linkDestination != null && _isVideoUri(linkDestination);
+
     Widget child;
-    if (videoBuilder != null && _isVideoUri(uri)) {
-      child = videoBuilder!(uri, title, alt);
+    if (videoBuilder != null && !enclosingLinkIsVideo && videoUri != null && _isVideoUri(videoUri)) {
+      child = videoBuilder!(videoUri, title, alt);
     } else if (imageBuilder != null) {
       child = imageBuilder!(uri, title, alt);
     } else {
