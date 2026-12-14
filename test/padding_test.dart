@@ -40,6 +40,26 @@ void defineTests() {
       imageCache.clear();
     });
   });
+
+  group('Markdown padding', () {
+    testWidgets('accepts EdgeInsetsGeometry (EdgeInsetsDirectional)', (WidgetTester tester) async {
+      const EdgeInsetsDirectional padding = EdgeInsetsDirectional.only(start: 10.0, end: 4.0);
+
+      await tester.pumpWidget(boilerplate(const Markdown(data: 'text', padding: padding)));
+
+      final ListView listView = tester.widget<ListView>(find.byType(ListView));
+      expect(listView.padding, padding);
+    });
+
+    testWidgets('noScroll applies EdgeInsetsDirectional to each child', (WidgetTester tester) async {
+      const EdgeInsetsDirectional padding = EdgeInsetsDirectional.only(start: 10.0);
+
+      await tester.pumpWidget(boilerplate(const Markdown(data: 'text', noScroll: true, padding: padding)));
+
+      final Iterable<Padding> paddings = tester.widgetList<Padding>(find.byType(Padding));
+      expect(paddings.any((Padding p) => p.padding == padding), isTrue);
+    });
+  });
 }
 
 class CustomPaddingBuilder extends MarkdownPaddingBuilder {

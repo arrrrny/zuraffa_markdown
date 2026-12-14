@@ -759,7 +759,7 @@ class Markdown extends MarkdownWidget {
     super.builders,
     super.paddingBuilders,
     super.listItemCrossAxisAlignment,
-    this.padding = const EdgeInsets.all(16.0),
+    this.padding = const EdgeInsetsGeometry.all(16.0),
     this.controller,
     this.physics,
     this.shrinkWrap = false,
@@ -769,7 +769,7 @@ class Markdown extends MarkdownWidget {
   });
 
   /// The amount of space by which to inset the children.
-  final EdgeInsets padding;
+  final EdgeInsetsGeometry padding;
 
   /// An object that can be used to control the position to which this scroll view is scrolled.
   ///
