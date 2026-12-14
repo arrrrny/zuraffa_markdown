@@ -20,6 +20,7 @@ import 'line_break_test.dart' as line_break_test;
 import 'link_test.dart' as link_test;
 import 'list_test.dart' as list_test;
 import 'markdown_body_shrink_wrap_test.dart' as markdown_body_shrink_wrap_test;
+import 'max_lines_test.dart' as max_lines_test;
 import 'render_golden_test.dart' as render_golden_test;
 import 'reparent_recognizer_test.dart' as reparent_recognizer_test;
 import 'padding_test.dart' as padding_test;
@@ -56,6 +57,7 @@ void main() {
   link_test.defineTests();
   list_test.defineTests();
   markdown_body_shrink_wrap_test.defineTests();
+  max_lines_test.defineTests();
   render_golden_test.defineTests();
   reparent_recognizer_test.defineTests();
   padding_test.defineTests();

@@ -130,6 +130,8 @@ class MarkdownBuilder implements md.NodeVisitor {
     this.selectionArea = false,
     this.softLineBreak = false,
     this.hasLinkTapHandler = false,
+    this.maxLines,
+    this.overflow,
   });
 
   /// A delegate that controls how link and `pre` elements behave.
@@ -219,6 +221,16 @@ class MarkdownBuilder implements md.NodeVisitor {
   /// breaks render as line breaks (CommonMark allows either a space or a line
   /// break, and a Flutter reader expects the line they typed).
   final bool softLineBreak;
+
+  /// The maximum number of lines each text block may occupy.
+  ///
+  /// Defaults to null, which lays out every line.
+  final int? maxLines;
+
+  /// How a text block that exceeds [maxLines] is painted.
+  ///
+  /// Defaults to null, which keeps the inherited [DefaultTextStyle.overflow].
+  final TextOverflow? overflow;
 
   final List<String> _listIndents = <String>[];
   final List<_BlockElement> _blocks = <_BlockElement>[];
@@ -1201,6 +1213,7 @@ class MarkdownBuilder implements md.NodeVisitor {
         textScaler: styleSheet.textScaler,
         textAlign: textAlign ?? TextAlign.start,
         strutStyle: strutStyle,
+        maxLines: maxLines,
         onSelectionChanged: onSelectionChanged != null
             ? (TextSelection selection, SelectionChangedCause? cause) =>
                   onSelectionChanged!(text.toPlainText(), selection, cause)
@@ -1215,6 +1228,8 @@ class MarkdownBuilder implements md.NodeVisitor {
         textScaler: styleSheet.textScaler,
         textAlign: textAlign ?? TextAlign.start,
         strutStyle: strutStyle,
+        maxLines: maxLines,
+        overflow: overflow,
         key: k,
       );
     }

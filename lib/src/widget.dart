@@ -230,6 +230,8 @@ abstract class MarkdownWidget extends StatefulWidget {
     this.softLineBreak = false,
     this.joinSelectedBlocks = false,
     this.relaxedEmphasis = false,
+    this.maxLines,
+    this.overflow,
   });
 
   /// The Markdown to display.
@@ -422,6 +424,25 @@ abstract class MarkdownWidget extends StatefulWidget {
   /// exactly as before. Defaults to false, preserving CommonMark compliance.
   final bool relaxedEmphasis;
 
+  /// The maximum number of lines a text block may occupy.
+  ///
+  /// Applies to each rendered text block, not to the document as a whole: a
+  /// Markdown document is built from many independent text widgets (one per
+  /// paragraph, header, list item, table cell, ...), and each one is limited
+  /// on its own. Combine it with [overflow] to decide what happens to the
+  /// text that does not fit.
+  ///
+  /// Defaults to null, which lays out every line.
+  final int? maxLines;
+
+  /// How a text block that exceeds [maxLines] is painted.
+  ///
+  /// Defaults to null, which keeps the inherited [DefaultTextStyle.overflow]
+  /// (a clip unless an ancestor overrides it). The per-block
+  /// [SelectableText] path ignores it: [SelectableText] has no overflow
+  /// parameter, so selectable text is truncated but never ellipsised.
+  final TextOverflow? overflow;
+
   /// Subclasses should override this function to display the given children,
   /// which are the parsed representation of [data].
   @protected
@@ -493,7 +514,9 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
         widget.selectable != oldWidget.selectable ||
         widget.forceStrutHeight != oldWidget.forceStrutHeight ||
         widget.contextMenuBuilder != oldWidget.contextMenuBuilder ||
-        widget.relaxedEmphasis != oldWidget.relaxedEmphasis) {
+        widget.relaxedEmphasis != oldWidget.relaxedEmphasis ||
+        widget.maxLines != oldWidget.maxLines ||
+        widget.overflow != oldWidget.overflow) {
       _parseMarkdown();
     }
     if (_needsSelectionDelegate != (oldWidget.joinSelectedBlocks || oldWidget.selectable)) {
@@ -570,6 +593,8 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
       selectionArea: usesSelectableRegion,
       softLineBreak: widget.softLineBreak,
       hasLinkTapHandler: widget.onTapLink != null,
+      maxLines: widget.maxLines,
+      overflow: widget.overflow,
     );
 
     _children = builder.build(astNodes);
@@ -782,6 +807,8 @@ class MarkdownBody extends MarkdownWidget {
     super.softLineBreak,
     super.joinSelectedBlocks,
     super.relaxedEmphasis,
+    super.maxLines,
+    super.overflow,
   });
 
   /// If [shrinkWrap] is `true`, [MarkdownBody] will take the minimum height
@@ -844,6 +871,8 @@ class Markdown extends MarkdownWidget {
     super.softLineBreak,
     super.joinSelectedBlocks,
     super.relaxedEmphasis,
+    super.maxLines,
+    super.overflow,
   });
 
   /// The amount of space by which to inset the children.
