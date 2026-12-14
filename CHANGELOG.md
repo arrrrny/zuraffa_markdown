@@ -1,5 +1,6 @@
 ## 7.6.2
 
+* **Fixed: a paragraph followed by a lone hyphen is no longer swallowed by an empty bullet** (#17). Text ending in a break line and a `-` line rendered as just `•`, dropping everything before it: `markdown` 7.3.1 parsed the hyphen as an empty list item instead of a setext heading underline. The dependency is now `markdown` `^7.4.0`, which keeps the paragraph text (matching GitHub's rendering) and is covered by a regression test in `test/list_test.dart`.
 * **Fixed: an image source that is not an image no longer disappears** (#52). `MarkdownBody` built an `Image` for every `![alt](src)` and, when the source was not decodable as an image (the reported case was an SVG document served over HTTP), the decode error was swallowed by an empty error widget. The image error now renders the alt text instead, for network, asset, file and `data:` image sources; a source with no usable scheme (e.g. `mailto:`) renders its alt text too instead of being dropped.
 * **Fixed: the README's migration guide named the wrong source package.** The
   "Migrating from" section and both of its diffs read `zuraffa_markdown` on both
