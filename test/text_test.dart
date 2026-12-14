@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zuraffa_markdown/zuraffa_markdown.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:markdown/markdown.dart' as md;
 
 import 'utils.dart';
 
@@ -364,6 +365,164 @@ void defineTests() {
       // the header text would be vertically clipped.
       expect(headerText.strutStyle!.fontSize! > bodyText.strutStyle!.fontSize!, isTrue);
     });
+
+    testWidgets('MarkdownBody can opt out of the forced strut height', (WidgetTester tester) async {
+      // A custom font or hard line breaks can lay out differently under a
+      // forced strut height, so callers can keep the strut as a minimum line
+      // height instead (issue #89).
+      const double paragraphFontSize = 17.0;
+      final MarkdownStyleSheet styleSheet = MarkdownStyleSheet(
+        p: const TextStyle(fontSize: paragraphFontSize, height: 1.5),
+      );
+
+      await tester.pumpWidget(
+        boilerplate(MarkdownBody(data: 'normal **bold** text', styleSheet: styleSheet, forceStrutHeight: false)),
+      );
+
+      final Text text = tester.widget<Text>(find.byType(Text));
+      expect(text.strutStyle, isNotNull);
+      expect(text.strutStyle!.forceStrutHeight, isFalse);
+      expect(text.strutStyle!.fontSize, paragraphFontSize);
+      expect(text.strutStyle!.height, 1.5);
+    });
+
+    testWidgets('Markdown forwards the forceStrutHeight opt-out', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const Markdown(data: 'text', forceStrutHeight: false)));
+
+      final Text text = tester.widget<Text>(find.byType(Text));
+      expect(text.strutStyle, isNotNull);
+      expect(text.strutStyle!.forceStrutHeight, isFalse);
+    });
+
+    testWidgets('changing forceStrutHeight re-parses the markdown', (WidgetTester tester) async {
+      Widget build(bool forceStrutHeight) =>
+          boilerplate(MarkdownBody(data: 'text', forceStrutHeight: forceStrutHeight));
+
+      await tester.pumpWidget(build(true));
+      expect(tester.widget<Text>(find.byType(Text)).strutStyle!.forceStrutHeight, isTrue);
+
+      await tester.pumpWidget(build(false));
+      expect(tester.widget<Text>(find.byType(Text)).strutStyle!.forceStrutHeight, isFalse);
+    });
+
+    testWidgets('opting out relaxes the strut and a mixed-size paragraph grows', (WidgetTester tester) async {
+      // The flag exists for its layout effect, not for the value it passes
+      // down: a paragraph whose `strong` run is larger than the base style is
+      // taller when the strut is no longer forced. Uniform prose cannot show
+      // this, because the strut already matches a single-size line.
+      await tester.binding.setSurfaceSize(const Size(400, 2400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      bool force = true;
+      late StateSetter update;
+
+      const String mixed =
+          'Lead in **a much taller run of emphasis** and enough trailing prose to wrap onto another line.';
+      final MarkdownStyleSheet mixedStyle = MarkdownStyleSheet(
+        p: const TextStyle(fontSize: 16, height: 1.2),
+        strong: const TextStyle(fontSize: 32, height: 1.2, fontWeight: FontWeight.bold),
+      );
+
+      await tester.pumpWidget(
+        boilerplate(
+          StatefulBuilder(
+            builder: (BuildContext context, StateSetter setState) {
+              update = setState;
+              return MarkdownBody(
+                key: const ValueKey<String>('mixed'),
+                data: mixed,
+                styleSheet: mixedStyle,
+                forceStrutHeight: force,
+              );
+            },
+          ),
+        ),
+      );
+
+      final Finder paragraph = find.byWidgetPredicate(
+        (Widget w) => w is Text && (w.textSpan?.toPlainText() ?? '').startsWith('Lead in'),
+      );
+      expect(paragraph, findsOneWidget);
+      expect(tester.widget<Text>(paragraph).strutStyle!.forceStrutHeight, isTrue);
+      final double forcedHeight = tester.getSize(paragraph).height;
+
+      update(() => force = false);
+      await tester.pump();
+      expect(tester.widget<Text>(paragraph).strutStyle!.forceStrutHeight, isFalse);
+      expect(tester.getSize(paragraph).height, greaterThan(forcedHeight));
+
+      update(() => force = true);
+      await tester.pump();
+      expect(tester.getSize(paragraph).height, forcedHeight);
+      expect(tester.takeException(), isNull);
+    });
+
+    group('strut is forced only when the flag is on and the block has no WidgetSpan', () {
+      final MarkdownStyleSheet style = MarkdownStyleSheet(p: const TextStyle(fontSize: 16, height: 1.2));
+      const String plainData = 'Plain prose laid out across enough words to wrap onto another line.';
+      const String tallData = 'Before TALL after with enough prose to wrap onto another line.';
+      final List<md.InlineSyntax> tallSyntaxes = <md.InlineSyntax>[_TallSyntax()];
+      final Map<String, MarkdownElementBuilder> tallBuilders = <String, MarkdownElementBuilder>{
+        'tall': _TallBuilder(),
+      };
+
+      StrutStyle strutStyleOf(WidgetTester tester, bool selectable) => selectable
+          ? tester.widget<SelectableText>(find.byType(SelectableText).first).strutStyle!
+          : tester.widget<Text>(find.byType(Text).first).strutStyle!;
+
+      for (final bool force in <bool>[true, false]) {
+        for (final bool tall in <bool>[false, true]) {
+          for (final bool selectable in <bool>[false, true]) {
+            for (final double scale in <double>[1, 2]) {
+              testWidgets('force=$force widgetSpan=$tall selectable=$selectable scale=$scale', (
+                WidgetTester tester,
+              ) async {
+                await tester.pumpWidget(
+                  boilerplate(
+                    MarkdownBody(
+                      data: tall ? tallData : plainData,
+                      selectable: selectable,
+                      styleSheet: MarkdownStyleSheet(
+                        p: const TextStyle(fontSize: 16, height: 1.2),
+                        textScaler: TextScaler.linear(scale),
+                      ),
+                      forceStrutHeight: force,
+                      inlineSyntaxes: tallSyntaxes,
+                      builders: tallBuilders,
+                    ),
+                  ),
+                );
+
+                final StrutStyle strut = strutStyleOf(tester, selectable);
+                // The strut still applies as a minimum line height either way.
+                expect(strut.fontSize, 16);
+                expect(strut.height, 1.2);
+                expect(strut.forceStrutHeight, force && !tall);
+                expect(tester.takeException(), isNull);
+              });
+            }
+          }
+        }
+      }
+
+      testWidgets('default flag with an inline widget present does not force the strut', (
+        WidgetTester tester,
+      ) async {
+        await tester.pumpWidget(
+          boilerplate(
+            MarkdownBody(
+              data: tallData,
+              styleSheet: style,
+              inlineSyntaxes: tallSyntaxes,
+              builders: tallBuilders,
+            ),
+          ),
+        );
+
+        expect(const MarkdownBody(data: '').forceStrutHeight, isTrue);
+        expect(strutStyleOf(tester, false).forceStrutHeight, isFalse);
+        expect(tester.takeException(), isNull);
+      });
+    });
   });
 
   group('Code', () {
@@ -414,4 +573,33 @@ void defineTests() {
       }
     });
   });
+}
+
+/// Inline syntax that renders a tall [WidgetSpan], so tests can put an inline
+/// widget inside a prose block.
+class _TallSyntax extends md.InlineSyntax {
+  _TallSyntax() : super('TALL');
+
+  @override
+  bool onMatch(md.InlineParser parser, Match match) {
+    parser.addNode(md.Element.text('tall', ''));
+    return true;
+  }
+}
+
+class _TallBuilder extends MarkdownElementBuilder {
+  @override
+  Widget visitElementAfterWithContext(
+    BuildContext context,
+    md.Element element,
+    TextStyle? preferredStyle,
+    TextStyle? parentStyle,
+  ) {
+    return const Text.rich(
+      WidgetSpan(
+        alignment: PlaceholderAlignment.middle,
+        child: SizedBox(key: ValueKey<String>('tall'), width: 24, height: 80),
+      ),
+    );
+  }
 }
