@@ -20,5 +20,14 @@ void defineTests() {
       expectWidgetTypes(widgets, <Type>[MarkdownBody, Column, Wrap, Text, RichText]);
       expectTextStrings(widgets, <String>['Header']);
     });
+    testWidgets('level one with a line of equals', (WidgetTester tester) async {
+      const String data = 'Header\n===';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+      final Iterable<Widget> widgets = selfAndDescendantWidgetsOf(find.byType(MarkdownBody), tester);
+      expectWidgetTypes(widgets, <Type>[MarkdownBody, Column, Wrap, Text, RichText]);
+      expect(find.byType(Container), findsNothing);
+      expectTextStrings(widgets, <String>['Header']);
+    });
   });
 }

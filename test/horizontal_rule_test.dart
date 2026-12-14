@@ -62,6 +62,27 @@ void defineTests() {
         ConstrainedBox,
       ]);
     });
+    testWidgets('a rule after a paragraph is a rule, not a setext header', (WidgetTester tester) async {
+      const String data = 'HR\n---';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+      final Iterable<Widget> widgets = selfAndDescendantWidgetsOf(find.byType(MarkdownBody), tester);
+      expectWidgetTypes(widgets, <Type>[
+        MarkdownBody,
+        Column,
+        Column,
+        Wrap,
+        Text,
+        RichText,
+        SizedBox,
+        Container,
+        DecoratedBox,
+        Padding,
+        LimitedBox,
+        ConstrainedBox,
+      ]);
+      expectTextStrings(widgets, <String>['HR']);
+    });
     testWidgets('custom builder for hr is respected', (WidgetTester tester) async {
       const String data = '---';
       await tester.pumpWidget(
