@@ -19,6 +19,8 @@ final bool _inCi = !kIsWeb && io.Platform.environment['GITHUB_ACTIONS'] == 'true
 Widget _customImageErrorBuilder(BuildContext context, Object error, StackTrace? stackTrace) =>
     const Text('custom image error');
 
+Widget _customImageBuilder(Uri uri, String? title, String? alt) => const Text('custom image');
+
 void main() => defineTests();
 
 void defineTests() {
@@ -367,6 +369,25 @@ void defineTests() {
       expect(find.text('alt'), findsNothing);
       expect(tester.takeException(), isNull);
       imageCache.clear();
+    });
+
+    testWidgets('should prefer imageBuilder over imageErrorBuilder', (WidgetTester tester) async {
+      // imageErrorBuilder is documented to apply only when imageBuilder is
+      // null: a custom image builder owns its own error handling.
+      await tester.pumpWidget(
+        boilerplate(
+          const MarkdownBody(
+            data: '![alt](https://img.png)',
+            imageBuilder: _customImageBuilder,
+            imageErrorBuilder: _customImageErrorBuilder,
+          ),
+        ),
+      );
+
+      expect(find.text('custom image'), findsOneWidget);
+      expect(find.text('custom image error'), findsNothing);
+      expect(find.text('alt'), findsNothing);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('should gracefully handle width parsing failures', (WidgetTester tester) async {

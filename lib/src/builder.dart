@@ -109,7 +109,7 @@ class MarkdownBuilder implements md.NodeVisitor {
     required this.styleSheet,
     required this.imageDirectory,
     required this.imageBuilder,
-    required this.imageErrorBuilder,
+    this.imageErrorBuilder,
     required this.checkboxBuilder,
     required this.bulletBuilder,
     required this.builders,
