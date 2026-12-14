@@ -22,46 +22,54 @@ import 'widget.dart';
 /// Type for a function that creates image widgets.
 typedef ImageBuilder = Widget Function(Uri uri, String? imageDirectory, double? width, double? height);
 
+/// The type of [kDefaultImageBuilder]: an [ImageBuilder] whose error widget can
+/// be overridden, so a caller can render a fallback (the alt text) when the
+/// source turns out not to be an image.
+typedef DefaultImageBuilder = Widget Function(
+  Uri uri,
+  String? imageDirectory,
+  double? width,
+  double? height, {
+  ImageErrorWidgetBuilder? errorBuilder,
+});
+
 /// A default image builder handling http/https, resource, data, and file URLs.
 // ignore: prefer_function_declarations_over_variables
-final ImageBuilder kDefaultImageBuilder = (Uri uri, String? imageDirectory, double? width, double? height) {
-  if (uri.scheme == 'http' || uri.scheme == 'https') {
-    return Image.network(uri.toString(), width: width, height: height, errorBuilder: kDefaultImageErrorWidgetBuilder);
-  } else if (uri.scheme == 'data') {
-    return _handleDataSchemeUri(uri, width, height);
-  } else if (uri.scheme == 'resource') {
-    return Image.asset(uri.path, width: width, height: height, errorBuilder: kDefaultImageErrorWidgetBuilder);
-  } else {
-    final Uri fileUri;
+final DefaultImageBuilder kDefaultImageBuilder =
+    (Uri uri, String? imageDirectory, double? width, double? height, {ImageErrorWidgetBuilder? errorBuilder}) {
+      final ImageErrorWidgetBuilder onError = errorBuilder ?? kDefaultImageErrorWidgetBuilder;
+      if (uri.scheme == 'http' || uri.scheme == 'https') {
+        return Image.network(uri.toString(), width: width, height: height, errorBuilder: onError);
+      } else if (uri.scheme == 'data') {
+        return _handleDataSchemeUri(uri, width, height, onError);
+      } else if (uri.scheme == 'resource') {
+        return Image.asset(uri.path, width: width, height: height, errorBuilder: onError);
+      } else {
+        final Uri fileUri;
 
-    if (imageDirectory != null) {
-      try {
-        fileUri = Uri.parse(p.join(imageDirectory, uri.toString()));
-      } catch (error, stackTrace) {
-        // Handle any invalid file URI's.
-        return Builder(
-          builder: (BuildContext context) {
-            return kDefaultImageErrorWidgetBuilder(context, error, stackTrace);
-          },
-        );
+        if (imageDirectory != null) {
+          try {
+            fileUri = Uri.parse(p.join(imageDirectory, uri.toString()));
+          } catch (error, stackTrace) {
+            // Handle any invalid file URI's.
+            return Builder(
+              builder: (BuildContext context) {
+                return onError(context, error, stackTrace);
+              },
+            );
+          }
+        } else {
+          fileUri = uri;
+        }
+
+        if (fileUri.scheme == 'http' || fileUri.scheme == 'https') {
+          return Image.network(fileUri.toString(), width: width, height: height, errorBuilder: onError);
+        } else {
+          final String src = p.join(p.current, fileUri.toString());
+          return Image.network(src, width: width, height: height, errorBuilder: onError);
+        }
       }
-    } else {
-      fileUri = uri;
-    }
-
-    if (fileUri.scheme == 'http' || fileUri.scheme == 'https') {
-      return Image.network(
-        fileUri.toString(),
-        width: width,
-        height: height,
-        errorBuilder: kDefaultImageErrorWidgetBuilder,
-      );
-    } else {
-      final String src = p.join(p.current, fileUri.toString());
-      return Image.network(src, width: width, height: height, errorBuilder: kDefaultImageErrorWidgetBuilder);
-    }
-  }
-};
+    };
 
 /// A default error widget builder for handling image errors.
 // ignore: prefer_function_declarations_over_variables
@@ -104,15 +112,10 @@ MarkdownStyleSheet _cupertinoStyleSheet(BuildContext context) {
   return MarkdownStyleSheet.fromCupertinoTheme(cupertino_ui.CupertinoTheme.of(context));
 }
 
-Widget _handleDataSchemeUri(Uri uri, double? width, double? height) {
+Widget _handleDataSchemeUri(Uri uri, double? width, double? height, ImageErrorWidgetBuilder onError) {
   final String mimeType = uri.data!.mimeType;
   if (mimeType.startsWith('image/')) {
-    return Image.memory(
-      uri.data!.contentAsBytes(),
-      width: width,
-      height: height,
-      errorBuilder: kDefaultImageErrorWidgetBuilder,
-    );
+    return Image.memory(uri.data!.contentAsBytes(), width: width, height: height, errorBuilder: onError);
   } else if (mimeType.startsWith('text/')) {
     return Text(uri.data!.contentAsString());
   }
