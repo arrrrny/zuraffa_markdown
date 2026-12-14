@@ -8,6 +8,7 @@ import '../demos/basic_markdown_demo.dart';
 import '../demos/centered_header_demo.dart';
 import '../demos/custom_bullet_list_demo.dart';
 import '../demos/extended_emoji_demo.dart';
+import '../demos/link_parameters_demo.dart';
 import '../demos/markdown_body_shrink_wrap_demo.dart';
 import '../demos/minimal_markdown_demo.dart';
 import '../demos/original_demo.dart';
@@ -29,6 +30,7 @@ class HomeScreen extends StatelessWidget {
     const WrapAlignmentDemo(),
     const SubscriptSyntaxDemo(),
     const ExtendedEmojiDemo(),
+    const LinkParametersDemo(),
     OriginalMarkdownDemo(),
     const CenteredHeaderDemo(),
     const MarkdownBodyShrinkWrapDemo(),
