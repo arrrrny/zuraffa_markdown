@@ -338,13 +338,26 @@ void defineTests() {
         visit(richText.text);
       }
 
-      // One span for the inline code and one for the fenced block.
-      expect(codeSpans.length, 2);
-      for (final TextSpan span in codeSpans) {
-        expect(
-          span.style!.fontFamilyFallback,
-          containsAll(<String>['Menlo', 'Consolas', 'DejaVu Sans Mono', 'Liberation Mono', 'Courier New']),
+      // One span for the inline code and one for the fenced block. Select
+      // them by text so future span-splitting changes do not fail this test
+      // for reasons unrelated to the fallback behavior it guards.
+      for (final String expectedText in <String>['code', 'void main() {}']) {
+        final Iterable<TextSpan> matching = codeSpans.where(
+          (TextSpan span) => (span.text ?? '').trim() == expectedText,
         );
+        expect(
+          matching,
+          isNotEmpty,
+          reason:
+              'no monospace span for "$expectedText"; saw '
+              '${codeSpans.map((TextSpan span) => span.text).toList()}',
+        );
+        for (final TextSpan span in matching) {
+          expect(
+            span.style!.fontFamilyFallback,
+            containsAll(<String>['Menlo', 'Consolas', 'DejaVu Sans Mono', 'Liberation Mono', 'Courier New']),
+          );
+        }
       }
     });
   });

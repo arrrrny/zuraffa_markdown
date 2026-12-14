@@ -12,20 +12,22 @@ import 'package:flutter/cupertino.dart' as sdk_cupertino;
 import 'package:flutter/material.dart' as sdk;
 import 'package:material_ui/material_ui.dart';
 
-/// Monospace families to try after `monospace`, in platform order.
+/// Monospace families to try when `monospace` is unavailable, in platform
+/// order.
 ///
 /// `monospace` is a generic family: Android, Linux (fontconfig) and the web
-/// HTML renderer resolve it, but Windows, macOS and the CanvasKit renderer
-/// have no font by that name. Without a fallback the code text silently
-/// renders in the body font at the smaller code size (#29), so list the
-/// monospace family each platform actually ships.
+/// HTML renderer resolve it, but Windows and macOS ship no font by that name.
+/// The CanvasKit renderer exposes no system font families at all, so this
+/// chain only helps there when the app registers one of these families.
+/// Without a fallback the code text silently renders in the body font at the
+/// smaller code size (#29), so list the monospace family each platform
+/// actually ships.
 const List<String> _monospaceFallback = <String>[
   'Menlo', // macOS, iOS
   'Consolas', // Windows
   'DejaVu Sans Mono', // Linux
   'Liberation Mono', // Linux
   'Courier New', // Windows, web
-  'monospace', // generic last resort
 ];
 
 /// Defines which [TextStyle] objects to use for which Markdown elements.
