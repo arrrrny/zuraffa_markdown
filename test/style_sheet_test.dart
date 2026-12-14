@@ -209,6 +209,15 @@ void defineTests() {
       expect(merged.blockquote!.color, theme.textTheme.bodyMedium!.color);
     });
 
+    testWidgets('tableMaxColumnWidth survives copyWith and merge', (WidgetTester tester) async {
+      final ThemeData theme = ThemeData.light().copyWith(textTheme: textTheme);
+      final MarkdownStyleSheet style = MarkdownStyleSheet.fromTheme(theme);
+
+      expect(style.tableMaxColumnWidth, isNull);
+      expect(style.copyWith(tableMaxColumnWidth: 280).tableMaxColumnWidth, 280);
+      expect(style.merge(MarkdownStyleSheet(tableMaxColumnWidth: 120)).tableMaxColumnWidth, 120);
+    });
+
     testWidgets('create based on which theme', (WidgetTester tester) async {
       const String data = '[title](url)';
       await tester.pumpWidget(

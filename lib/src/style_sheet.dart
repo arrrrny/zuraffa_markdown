@@ -68,6 +68,7 @@ class MarkdownStyleSheet {
     this.tablePadding,
     this.tableBorder,
     this.tableColumnWidth,
+    this.tableMaxColumnWidth,
     this.tableScrollbarThumbVisibility,
     this.tableCellsPadding,
     this.tableCellsDecoration,
@@ -511,6 +512,7 @@ class MarkdownStyleSheet {
     EdgeInsets? tablePadding,
     TableBorder? tableBorder,
     TableColumnWidth? tableColumnWidth,
+    double? tableMaxColumnWidth,
     bool? tableScrollbarThumbVisibility,
     EdgeInsets? tableCellsPadding,
     Decoration? tableCellsDecoration,
@@ -580,6 +582,7 @@ class MarkdownStyleSheet {
       tablePadding: tablePadding ?? this.tablePadding,
       tableBorder: tableBorder ?? this.tableBorder,
       tableColumnWidth: tableColumnWidth ?? this.tableColumnWidth,
+      tableMaxColumnWidth: tableMaxColumnWidth ?? this.tableMaxColumnWidth,
       tableScrollbarThumbVisibility: tableScrollbarThumbVisibility,
       tableCellsPadding: tableCellsPadding ?? this.tableCellsPadding,
       tableCellsDecoration: tableCellsDecoration ?? this.tableCellsDecoration,
@@ -649,6 +652,7 @@ class MarkdownStyleSheet {
       tablePadding: other.tablePadding,
       tableBorder: other.tableBorder,
       tableColumnWidth: other.tableColumnWidth,
+      tableMaxColumnWidth: other.tableMaxColumnWidth,
       tableScrollbarThumbVisibility: other.tableScrollbarThumbVisibility,
       tableCellsPadding: other.tableCellsPadding,
       tableCellsDecoration: other.tableCellsDecoration,
@@ -784,6 +788,17 @@ class MarkdownStyleSheet {
 
   /// The [TableColumnWidth] to use for `th` and `td` elements.
   final TableColumnWidth? tableColumnWidth;
+
+  /// The maximum width, in logical pixels, of each table column.
+  ///
+  /// When set, every column is sized by [tableColumnWidth] but capped at this
+  /// width, so a column with long content wraps instead of growing past it.
+  /// The table scrolls horizontally when the capped columns do not fit.
+  ///
+  /// The cap applies to content-sized widths such as [IntrinsicColumnWidth]
+  /// and [FixedColumnWidth]; flexible widths ([FlexColumnWidth],
+  /// [FractionColumnWidth]) already share the viewport and are left as-is.
+  final double? tableMaxColumnWidth;
 
   /// The scrollbar thumbVisibility when the table is scrollable.
   final bool? tableScrollbarThumbVisibility;
