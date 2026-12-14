@@ -294,4 +294,65 @@ void defineTests() {
       },
     );
   });
+
+  group('HTML Line Breaks', () {
+    // https://github.com/arrrrny/zuraffa_markdown/issues/78
+    testWidgets('inline <br/> produces a hard line break', (WidgetTester tester) async {
+      const String data = 'Hello ABC, <br/> I would like to thank you.';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+      final Finder richTextFinder = find.byType(RichText);
+      expect(richTextFinder, findsOneWidget);
+
+      final RichText richText = richTextFinder.evaluate().first.widget as RichText;
+      final String text = richText.text.toPlainText();
+      expect(text, 'Hello ABC, \nI would like to thank you.');
+    });
+
+    testWidgets('inline <br /> produces a hard line break', (WidgetTester tester) async {
+      const String data = 'Hello ABC, <br /> I would like to thank you.';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+      final Finder richTextFinder = find.byType(RichText);
+      expect(richTextFinder, findsOneWidget);
+
+      final RichText richText = richTextFinder.evaluate().first.widget as RichText;
+      final String text = richText.text.toPlainText();
+      expect(text, 'Hello ABC, \nI would like to thank you.');
+    });
+
+    testWidgets('inline <br> produces a hard line break', (WidgetTester tester) async {
+      const String data = 'Hello ABC, <br> I would like to thank you.';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+      final Finder richTextFinder = find.byType(RichText);
+      expect(richTextFinder, findsOneWidget);
+
+      final RichText richText = richTextFinder.evaluate().first.widget as RichText;
+      final String text = richText.text.toPlainText();
+      expect(text, 'Hello ABC, \nI would like to thank you.');
+    });
+
+    testWidgets('<br/> in a code span is not a line break', (WidgetTester tester) async {
+      const String data = '`code <br/> span`';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+      final Finder textFinder = find.byType(Text);
+      expect(textFinder, findsOneWidget);
+
+      final Text textWidget = textFinder.evaluate().first.widget as Text;
+      expect(textWidget.textSpan!.toPlainText(), 'code <br/> span');
+    });
+
+    testWidgets('<br/> in a fenced code block is not a line break', (WidgetTester tester) async {
+      const String data = '```\nfoo<br/>bar\n```';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+      final Finder richTextFinder = find.byType(RichText);
+      expect(richTextFinder, findsOneWidget);
+
+      final RichText richText = richTextFinder.evaluate().first.widget as RichText;
+      expect(richText.text.toPlainText(), 'foo<br/>bar');
+    });
+  });
 }
