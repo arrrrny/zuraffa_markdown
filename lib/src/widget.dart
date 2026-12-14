@@ -229,6 +229,7 @@ abstract class MarkdownWidget extends StatefulWidget {
     this.listItemCrossAxisAlignment = MarkdownListItemCrossAxisAlignment.baseline,
     this.softLineBreak = false,
     this.joinSelectedBlocks = false,
+    this.relaxedEmphasis = false,
   });
 
   /// The Markdown to display.
@@ -402,6 +403,21 @@ abstract class MarkdownWidget extends StatefulWidget {
   /// Defaults to false.
   final bool joinSelectedBlocks;
 
+  /// Whether to relax the CommonMark delimiter rules for `**strong**` runs
+  /// whose closing delimiter is directly followed by an attached suffix.
+  ///
+  /// In languages that attach particles to a preceding phrase (Korean
+  /// `**"책 5권"**처럼`, Japanese `**「本」**のように`), the closing run is
+  /// preceded by punctuation and followed by a non-whitespace,
+  /// non-punctuation character. CommonMark then does not treat the run as
+  /// right-flanking, so the `**` markers render literally. With this enabled,
+  /// such a run closes the strong emphasis and the suffix stays normal text.
+  ///
+  /// This only affects `**` runs that the standard parser leaves literal for
+  /// that reason; every other document, including code spans, renders
+  /// exactly as before. Defaults to false, preserving CommonMark compliance.
+  final bool relaxedEmphasis;
+
   /// Subclasses should override this function to display the given children,
   /// which are the parsed representation of [data].
   @protected
@@ -472,7 +488,8 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
         widget.styleSheet != oldWidget.styleSheet ||
         widget.selectable != oldWidget.selectable ||
         widget.forceStrutHeight != oldWidget.forceStrutHeight ||
-        widget.contextMenuBuilder != oldWidget.contextMenuBuilder) {
+        widget.contextMenuBuilder != oldWidget.contextMenuBuilder ||
+        widget.relaxedEmphasis != oldWidget.relaxedEmphasis) {
       _parseMarkdown();
     }
     if (_needsSelectionDelegate != (oldWidget.joinSelectedBlocks || oldWidget.selectable)) {
@@ -510,7 +527,12 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
       // The `<br>` syntax goes before the extension set so it wins over
       // [md.InlineHtmlSyntax], which would otherwise pass the tag through as
       // literal text.
-      inlineSyntaxes: <md.InlineSyntax>[...?widget.inlineSyntaxes, _BrSyntax(), _AsteriskRunSyntax()],
+      inlineSyntaxes: <md.InlineSyntax>[
+        ...?widget.inlineSyntaxes,
+        _BrSyntax(),
+        _AsteriskRunSyntax(),
+        if (widget.relaxedEmphasis) _RelaxedStrongEmphasisSyntax(),
+      ],
       extensionSet: widget.extensionSet ?? md.ExtensionSet.gitHubFlavored,
       encodeHtml: false,
     );
@@ -755,6 +777,7 @@ class MarkdownBody extends MarkdownWidget {
     super.fitContent = true,
     super.softLineBreak,
     super.joinSelectedBlocks,
+    super.relaxedEmphasis,
   });
 
   /// If [shrinkWrap] is `true`, [MarkdownBody] will take the minimum height
@@ -816,6 +839,7 @@ class Markdown extends MarkdownWidget {
     this.noScroll = false,
     super.softLineBreak,
     super.joinSelectedBlocks,
+    super.relaxedEmphasis,
   });
 
   /// The amount of space by which to inset the children.
@@ -896,6 +920,90 @@ class _AsteriskRunSyntax extends md.InlineSyntax {
   bool onMatch(md.InlineParser parser, Match match) {
     // Parse the merged content so any inline markup inside it still renders.
     final List<md.Node> children = parser.document.parseInline('${match[1]}${match[2]}');
+    parser.addNode(md.Element('strong', children));
+    return true;
+  }
+}
+
+/// Recognises a strong emphasis run whose closing delimiter CommonMark
+/// rejects only because an attached suffix follows it: `**"text"**처럼`.
+///
+/// The closing run is preceded by punctuation (the quote) and followed by a
+/// non-whitespace, non-punctuation character (the particle), so it is not
+/// right-flanking and the standard parser leaves both markers literal. This
+/// syntax closes the run anyway, keeping the suffix as normal text, and only
+/// for that exact shape: an opener the flanking rules accept, content ending
+/// in punctuation, an attached suffix, and neither delimiter
+/// backslash-escaped. Inline syntaxes are never evaluated inside code spans
+/// or code blocks, so asterisks there stay literal.
+///
+/// Opt-in through [MarkdownWidget.relaxedEmphasis].
+class _RelaxedStrongEmphasisSyntax extends md.InlineSyntax {
+  _RelaxedStrongEmphasisSyntax() : super(r'\*\*([^*\n]+?)\*\*', startCharacter: 0x2A);
+
+  @override
+  bool tryMatch(md.InlineParser parser, [int? startMatchPos]) {
+    startMatchPos ??= parser.pos;
+    final Match? match = pattern.matchAsPrefix(parser.source, startMatchPos);
+    if (match == null || !_relaxes(parser.source, startMatchPos, match)) {
+      return false;
+    }
+    parser.writeText();
+    onMatch(parser, match);
+    parser.consume(match[0]!.length);
+    return true;
+  }
+
+  /// Whether [match] is the suffix-attached shape the flanking rules reject.
+  bool _relaxes(String source, int start, Match match) {
+    // A backslash-escaped delimiter is literal text, never emphasis.
+    if (start > 0 && source[start - 1] == '\\') {
+      return false;
+    }
+    final String content = match[1]!;
+    final String first = content.substring(0, 1);
+    final String last = content.substring(content.length - 1);
+    // The opener must be able to open emphasis under the flanking rules.
+    if (!_canOpen(source, start, first)) {
+      return false;
+    }
+    // Only a punctuation-preceded closer is blocked by the flanking rules.
+    if (!md.DelimiterRun.unicodePunctuationPattern.hasMatch(last) || last == '\\') {
+      return false;
+    }
+    // [Match.end] is already an absolute index into [source].
+    final int after = match.end;
+    if (after >= source.length) {
+      return false;
+    }
+    final String next = source.substring(after, after + 1);
+    // Whitespace or punctuation after the run already makes it right-flanking.
+    return !md.DelimiterRun.unicodeWhitespace.contains(next) &&
+        !md.DelimiterRun.unicodePunctuationPattern.hasMatch(next);
+  }
+
+  /// Whether the `**` opener at [start] can open a strong run under
+  /// CommonMark's flanking rules (strong emphasis never allows intraword
+  /// delimiters).
+  static bool _canOpen(String source, int start, String first) {
+    final String? before = start == 0 ? null : source.substring(start - 1, start);
+    final bool precededByWhitespace = before == null || md.DelimiterRun.unicodeWhitespace.contains(before);
+    final bool precededByPunctuation =
+        before != null && !precededByWhitespace && md.DelimiterRun.unicodePunctuationPattern.hasMatch(before);
+    final bool followedByWhitespace = md.DelimiterRun.unicodeWhitespace.contains(first);
+    final bool followedByPunctuation =
+        !followedByWhitespace && md.DelimiterRun.unicodePunctuationPattern.hasMatch(first);
+    final bool isLeftFlanking =
+        !followedByWhitespace && (!followedByPunctuation || precededByWhitespace || precededByPunctuation);
+    final bool isRightFlanking =
+        !precededByWhitespace && (!precededByPunctuation || followedByWhitespace || followedByPunctuation);
+    return isLeftFlanking && (!isRightFlanking || precededByPunctuation);
+  }
+
+  @override
+  bool onMatch(md.InlineParser parser, Match match) {
+    // Parse the content so any inline markup inside it still renders.
+    final List<md.Node> children = parser.document.parseInline(match[1]!);
     parser.addNode(md.Element('strong', children));
     return true;
   }
