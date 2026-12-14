@@ -544,7 +544,12 @@ class MarkdownBuilder implements md.NodeVisitor {
         current.children.add(
           _buildPadding(
             padding,
-            _buildImage(element.attributes['src']!, element.attributes['title'], element.attributes['alt']),
+            _buildImage(
+              element.attributes['src']!,
+              element.attributes['title'],
+              element.attributes['alt'],
+              parent.style,
+            ),
           ),
         );
       } else if (tag == 'br') {
@@ -629,7 +634,7 @@ class MarkdownBuilder implements md.NodeVisitor {
     return table;
   }
 
-  Widget _buildImage(String src, String? title, String? alt) {
+  Widget _buildImage(String src, String? title, String? alt, TextStyle? style) {
     final List<String> parts = src.split('#');
     if (parts.isEmpty) {
       return const SizedBox();
@@ -656,7 +661,21 @@ class MarkdownBuilder implements md.NodeVisitor {
     if (imageBuilder != null) {
       child = imageBuilder!(uri, title, alt);
     } else {
-      child = kDefaultImageBuilder(uri, imageDirectory, width, height);
+      // A source that turns out not to be an image (an SVG document, an HTML
+      // page, a 404) must not vanish silently. The alt text is the textual
+      // alternative the author gave for it, so render that instead of an
+      // invisible box when the image cannot be decoded (issue #52).
+      final String? altText = alt != null && alt.isNotEmpty ? alt : null;
+      child = kDefaultImageBuilder(
+        uri,
+        imageDirectory,
+        width,
+        height,
+        errorBuilder: altText == null
+            ? null
+            : (BuildContext context, Object error, StackTrace? stackTrace) =>
+                  _buildRichText(TextSpan(text: altText, style: style)),
+      );
     }
 
     if (_linkHandlers.isNotEmpty) {

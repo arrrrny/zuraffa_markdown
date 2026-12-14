@@ -309,6 +309,37 @@ void defineTests() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('should render the alt text when the response is not an image', (WidgetTester tester) async {
+      // Issue #52: an image source can point at an object that is not an image
+      // (the reported case was an SVG document). The alt text is the textual
+      // alternative for it, so it must be rendered instead of an invisible box.
+      //
+      // NetworkImage caches one shared HttpClient per isolate, so a
+      // HttpOverrides.global set here would lose to the client a previous test
+      // already created; the debug hook is consulted per load instead.
+      debugNetworkImageHttpClientProvider = () => createMockImageHttpClient(
+        null,
+        '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"/></svg>'.codeUnits,
+      );
+      addTearDown(() => debugNetworkImageHttpClientProvider = null);
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: '![alt](https://not-an-image.example/object.svg)')));
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      });
+      await tester.pump();
+
+      expect(find.text('alt'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      imageCache.clear();
+    });
+
+    testWidgets('should render the alt text for a source with no usable scheme', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: '![alt](mailto:someone@example.com)')));
+
+      expect(find.text('alt'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }, skip: kIsWeb);
+
     testWidgets('should gracefully handle width parsing failures', (WidgetTester tester) async {
       const String data = '![alt](https://img#x50)';
       await tester.pumpWidget(boilerplate(const Markdown(data: data)));
