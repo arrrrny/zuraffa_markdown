@@ -230,7 +230,7 @@ class MarkdownStyleSheet {
       tableColumnWidth: const FlexColumnWidth(),
       tableCellsPadding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       tableCellsDecoration: const BoxDecoration(),
-      blockquotePadding: const EdgeInsets.only(left: 12),
+      blockquotePadding: const EdgeInsets.only(left: 12, top: 4, bottom: 4),
       blockquoteDecoration: BoxDecoration(
         border: Border(left: BorderSide(color: colorSchemePrimary, width: 3)),
       ),
@@ -453,7 +453,7 @@ class MarkdownStyleSheet {
       tableColumnWidth: const FlexColumnWidth(),
       tableCellsPadding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       tableCellsDecoration: const BoxDecoration(),
-      blockquotePadding: const EdgeInsets.only(left: 12),
+      blockquotePadding: const EdgeInsets.only(left: 12, top: 4, bottom: 4),
       blockquoteDecoration: BoxDecoration(
         border: Border(left: BorderSide(color: colorSchemePrimary, width: 3)),
       ),

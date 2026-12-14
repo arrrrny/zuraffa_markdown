@@ -76,7 +76,9 @@ void defineTests() {
     testWidgets('default blockquote is an indented block, not a filled box', (WidgetTester tester) async {
       await tester.pumpWidget(boilerplate(const MarkdownBody(data: '> quoted')));
 
-      final DecoratedBox blockQuoteContainer = tester.widget(find.byType(DecoratedBox));
+      final DecoratedBox blockQuoteContainer = tester.widget(
+        find.descendant(of: find.byType(MarkdownBody), matching: find.byType(DecoratedBox)).first,
+      );
       final BoxDecoration decoration = blockQuoteContainer.decoration as BoxDecoration;
 
       // A filled background and rounded corners are what turn the quote into a
