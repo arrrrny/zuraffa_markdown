@@ -832,14 +832,18 @@ class MarkdownBuilder implements md.NodeVisitor {
       return Padding(
         padding: styleSheet.listBulletPadding!,
         child: ExcludeSemantics(
-          child: Text('•', textAlign: TextAlign.center, style: styleSheet.listBullet),
+          child: Text('•', textAlign: styleSheet.listBulletTextAlign ?? TextAlign.center, style: styleSheet.listBullet),
         ),
       );
     }
 
     return Padding(
       padding: styleSheet.listBulletPadding!,
-      child: Text('${index + 1}.', textAlign: TextAlign.right, style: styleSheet.listBullet),
+      child: Text(
+        '${index + 1}.',
+        textAlign: styleSheet.listBulletTextAlign ?? TextAlign.right,
+        style: styleSheet.listBullet,
+      ),
     );
   }
 

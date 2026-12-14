@@ -240,6 +240,27 @@ void defineTests() {
       expect(style.hashCode, MarkdownStyleSheet(tableMaxColumnWidth: 100).hashCode);
     });
 
+    testWidgets('listBulletTextAlign survives copyWith and merge', (WidgetTester tester) async {
+      final ThemeData theme = ThemeData.light().copyWith(textTheme: textTheme);
+      final MarkdownStyleSheet style = MarkdownStyleSheet.fromTheme(theme);
+
+      expect(style.listBulletTextAlign, isNull);
+      expect(style.copyWith(listBulletTextAlign: TextAlign.left).listBulletTextAlign, TextAlign.left);
+      expect(
+        style.merge(MarkdownStyleSheet(listBulletTextAlign: TextAlign.right)).listBulletTextAlign,
+        TextAlign.right,
+      );
+    });
+
+    testWidgets('listBulletTextAlign participates in equality', (WidgetTester tester) async {
+      final MarkdownStyleSheet style = MarkdownStyleSheet(listBulletTextAlign: TextAlign.center);
+
+      expect(style, MarkdownStyleSheet(listBulletTextAlign: TextAlign.center));
+      expect(style, isNot(MarkdownStyleSheet(listBulletTextAlign: TextAlign.left)));
+      expect(style.copyWith(listBulletTextAlign: TextAlign.right), isNot(style));
+      expect(style.hashCode, MarkdownStyleSheet(listBulletTextAlign: TextAlign.center).hashCode);
+    });
+
     testWidgets('tableMaxColumnWidth rejects a negative value', (WidgetTester tester) async {
       expect(() => MarkdownStyleSheet(tableMaxColumnWidth: -10), throwsAssertionError);
       expect(() => MarkdownStyleSheet().copyWith(tableMaxColumnWidth: -10), throwsAssertionError);
