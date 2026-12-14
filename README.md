@@ -236,7 +236,7 @@ Markdown(
     final Uri uri = Uri.parse(href);
     final String? id = uri.queryParameters['id'];   // '42'
     final String? tab = uri.queryParameters['tab']; // 'summary'
-    // Route on uri.path ('/reports') and the decoded parameters.
+    // Route on uri.host ('reports') and the decoded parameters.
   },
 );
 ```

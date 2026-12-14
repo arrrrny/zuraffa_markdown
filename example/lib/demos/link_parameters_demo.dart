@@ -20,7 +20,7 @@ it as URL parameters and read it back with `Uri.queryParameters`.
 - [Filter the list](app://reports/list?status=open&owner=zuraffa)
 - [A web link with parameters](https://flutter.dev/docs?lang=en#getting-started)
 
-Tap any link above: the demo shows the parsed path and every parameter.
+Tap any link above: the demo shows the parsed URI and every parameter.
 ''';
 
 const String _notes = '''
@@ -46,7 +46,7 @@ Markdown(
     final Uri uri = Uri.parse(href);
     final String? id = uri.queryParameters['id'];   // '42'
     final String? tab = uri.queryParameters['tab']; // 'summary'
-    // Route on uri.path ('/reports') and the decoded parameters.
+    // Route on uri.host ('reports') and the decoded parameters.
   },
 );
 ```
@@ -84,8 +84,11 @@ class LinkParametersDemo extends StatelessWidget implements MarkdownDemoWidget {
           child: ListBody(
             children: <Widget>[
               Text('Link text: $text'),
+              if (title.isNotEmpty) Text('title: $title'),
               Text('href: $href'),
               if (uri != null) ...[
+                Text('scheme: ${uri.scheme}'),
+                Text('host: ${uri.host}'),
                 Text('path: ${uri.path}'),
                 for (final MapEntry<String, String> entry in uri.queryParameters.entries)
                   Text('${entry.key} = ${entry.value}'),
