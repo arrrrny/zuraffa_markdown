@@ -254,7 +254,9 @@ abstract class MarkdownWidget extends StatefulWidget {
   ///
   /// A custom [contextMenuBuilder] keeps the legacy per-block
   /// [SelectableText] implementation, since an editable-text toolbar cannot be
-  /// hosted by the shared selection surface.
+  /// hosted by the shared selection surface. When an ancestor selection
+  /// surface owns selection, its toolbar is used instead and
+  /// [contextMenuBuilder] is ignored.
   ///
   /// Defaults to false.
   final bool selectable;
@@ -306,7 +308,9 @@ abstract class MarkdownWidget extends StatefulWidget {
   ///
   /// A custom builder keeps the per-block [SelectableText] implementation,
   /// because an editable-text toolbar cannot be hosted by the shared selection
-  /// surface that cross-block selection uses.
+  /// surface that cross-block selection uses. When an ancestor selection
+  /// surface owns selection, that surface's toolbar is used and this builder is
+  /// ignored.
   final EditableTextContextMenuBuilder? contextMenuBuilder;
 
   /// Builds the platform-adaptive selection toolbar for whichever Material
@@ -496,12 +500,12 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
   /// [SelectableText] can host, so it keeps the legacy per-block
   /// implementation. A bare tree (no [Overlay], which [SelectableRegion]
   /// requires) also keeps it, so selection keeps working outside an app shell.
-  /// An ancestor selection surface (a [SelectionArea], a [SelectableRegion] or
-  /// any enabled [SelectionContainer]) already owns selection for this
-  /// subtree, and nesting a second region would partition it: the outer
-  /// surface could neither extend a selection into the Markdown nor report it
-  /// through its `onSelectionChanged`. In that case the Markdown joins the
-  /// ancestor surface instead.
+  /// An ancestor selection surface (a [SelectionArea] or a bare
+  /// [SelectableRegion]) already owns selection for this subtree, and nesting
+  /// a second region would partition it: the outer surface could neither
+  /// extend a selection into the Markdown nor report it through its
+  /// `onSelectionChanged`. In that case the Markdown joins the ancestor
+  /// surface instead.
   bool get _usesSelectableRegion =>
       widget.selectable &&
       (widget.contextMenuBuilder == null ||
@@ -509,9 +513,15 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
       sdk_material.Overlay.maybeOf(context) != null &&
       !_hasAncestorSelectionSurface;
 
-  /// Whether an enabled [SelectionContainer] above this widget already owns
-  /// selection (the registrar [SelectionArea] installs).
-  bool get _hasAncestorSelectionSurface => SelectionContainer.maybeOf(context) != null;
+  /// Whether an interactive selection surface above this widget already owns
+  /// selection (the [SelectableRegion] that [SelectionArea] builds, or a bare
+  /// one).
+  ///
+  /// An enabled [SelectionContainer] alone is not such a surface: an inert
+  /// container registers a delegate but cannot drive pointer selection, so
+  /// treating it as one would drop this widget's own [SelectableRegion] for
+  /// nothing.
+  bool get _hasAncestorSelectionSurface => context.findAncestorStateOfType<SelectableRegionState>() != null;
 
   /// Whether text is laid out for a shared selection surface, either the one
   /// this widget builds or an ancestor's.

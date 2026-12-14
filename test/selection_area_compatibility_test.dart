@@ -122,6 +122,86 @@ void defineTests() {
       expect(content!.plainText, contains('Alpha paragraph.'));
       expect(content!.plainText, contains('Beta paragraph.'));
     });
+
+    testWidgets('the Markdown onSelectionChanged is not called when the ancestor owns the surface', (
+      WidgetTester tester,
+    ) async {
+      int ownCalls = 0;
+      SelectedContent? content;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SelectionArea(
+            onSelectionChanged: (SelectedContent? selectedContent) => content = selectedContent,
+            child: MarkdownBody(
+              data: data,
+              selectable: true,
+              onSelectionChanged: (String? text, TextSelection selection, SelectionChangedCause? cause) => ownCalls++,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      tester.state<SelectionAreaState>(find.byType(SelectionArea)).selectableRegion.selectAll();
+      await tester.pump();
+
+      expect(content, isNotNull);
+      expect(ownCalls, 0);
+    });
+
+    testWidgets('a custom contextMenuBuilder does not opt out of the ancestor surface', (WidgetTester tester) async {
+      SelectedContent? content;
+      Widget customContextMenuBuilder(BuildContext context, EditableTextState editableTextState) {
+        return const SizedBox.shrink();
+      }
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SelectionArea(
+            onSelectionChanged: (SelectedContent? selectedContent) => content = selectedContent,
+            child: MarkdownBody(data: data, selectable: true, contextMenuBuilder: customContextMenuBuilder),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // The ancestor surface owns the toolbar: no per-block SelectableText.
+      expect(find.byType(SelectableText), findsNothing);
+      tester.state<SelectionAreaState>(find.byType(SelectionArea)).selectableRegion.selectAll();
+      await tester.pump();
+      expect(content, isNotNull);
+    });
+
+    testWidgets('an inert SelectionContainer does not disable the Markdown surface', (WidgetTester tester) async {
+      final List<String> reported = <String>[];
+      final NewlineJoiningSelectionDelegate delegate = NewlineJoiningSelectionDelegate();
+      addTearDown(delegate.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SelectionContainer(
+            delegate: delegate,
+            child: MarkdownBody(
+              data: data,
+              selectable: true,
+              onSelectionChanged: (String? text, TextSelection selection, SelectionChangedCause? cause) {
+                if (text != null) {
+                  reported.add(text);
+                }
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // A container without a SelectableRegion above it cannot drive pointer
+      // selection, so the Markdown must keep its own region.
+      expect(find.byType(SelectableRegion), findsOneWidget);
+      tester.state<SelectableRegionState>(find.byType(SelectableRegion)).selectAll();
+      await tester.pump();
+
+      expect(reported, isNotEmpty);
+      expect(reported, anyElement(contains('Alpha paragraph.')));
+    });
   });
 
   group('Multi-block copy under SelectionArea', () {
