@@ -1,3 +1,7 @@
+// Copyright 2013 The Flutter Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
 // Regression test for issue #53 (imported from upstream
 // flutter_markdown_plus#93 / flutter/flutter#85363): a custom BlockSyntax that
 // returns an element handled by a MarkdownElementBuilder must not crash with
@@ -27,7 +31,7 @@ class TestMarkdownElementBuilder extends MarkdownElementBuilder {
   @override
   Widget? visitElementAfter(md.Element element, TextStyle? preferredStyle) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 2),
+      margin: const EdgeInsets.symmetric(vertical: 2),
       decoration: const BoxDecoration(borderRadius: BorderRadius.all(Radius.circular(6)), color: Colors.black),
       padding: const EdgeInsets.all(5.0),
       child: const Text(
