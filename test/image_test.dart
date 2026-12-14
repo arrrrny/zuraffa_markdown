@@ -167,7 +167,8 @@ void defineTests() {
       await tester.pumpWidget(boilerplate(const Markdown(data: data)));
 
       final Text text = tester.widget(find.byType(Text));
-      final TextSpan textSpan = text.textSpan! as TextSpan;
+      final List<InlineSpan> spans = flattenSpans(text.textSpan!);
+      final TextSpan textSpan = spans.first as TextSpan;
       expect(textSpan.text, 'Hello ');
       expect(textSpan.style, isNotNull);
       imageCache.clear();
