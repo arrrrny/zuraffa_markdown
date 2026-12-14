@@ -52,6 +52,7 @@ class _BlockElement {
 
   final String? tag;
   final List<Widget> children = <Widget>[];
+  String? lastChildTag;
 
   int nextListIndex = 0;
 }
@@ -237,6 +238,7 @@ class MarkdownBuilder implements md.NodeVisitor {
   final Map<String, Widget> _anchorWidgets = <String, Widget>{};
   final Set<String> _usedAnchors = <String>{};
   String? _currentBlockTag;
+  final List<String> _blockTagStack = <String>[];
   String? _lastVisitedTag;
   bool _isInBlockquote = false;
   double? _blankLineHeight;
@@ -253,6 +255,7 @@ class MarkdownBuilder implements md.NodeVisitor {
     _anchorIndices.clear();
     _anchorWidgets.clear();
     _usedAnchors.clear();
+    _blockTagStack.clear();
     _isInBlockquote = false;
     _blankLineHeight = null;
 
@@ -341,6 +344,7 @@ class MarkdownBuilder implements md.NodeVisitor {
     final bool isBlock = _isBlockTag(tag) || (builders.containsKey(tag) && builders[tag]!.isBlockElement());
     if (isBlock) {
       _addAnonymousBlockIfNeeded();
+      _blockTagStack.add(tag);
       if (_isListTag(tag)) {
         _listIndents.add(tag);
         if (element.attributes['start'] != null) {
@@ -501,6 +505,7 @@ class MarkdownBuilder implements md.NodeVisitor {
     final bool isBlock = _isBlockTag(tag) || (builders.containsKey(tag) && builders[tag]!.isBlockElement());
     if (isBlock) {
       _addAnonymousBlockIfNeeded();
+      _blockTagStack.removeLast();
 
       final _BlockElement current = _blocks.removeLast();
 
@@ -633,7 +638,7 @@ class MarkdownBuilder implements md.NodeVisitor {
         }
       }
 
-      _addBlockChild(child);
+      _addBlockChild(child, tag: tag);
     } else {
       // An unknown container element (the `div` behind `> [!NOTE]`) can reach
       // here with too few inlines to unwind: `.removeLast()` then threw
@@ -946,16 +951,29 @@ class MarkdownBuilder implements md.NodeVisitor {
     }
   }
 
-  void _addBlockChild(Widget child) {
+  /// The spacing this block contributes to the gap around it.
+  ///
+  /// A [MarkdownStyleSheet.blockSpacingByTag] entry wins; otherwise the
+  /// historical fallback applies ([MarkdownStyleSheet.listSpacing] inside a
+  /// list, then [MarkdownStyleSheet.blockSpacing]).
+  double _blockSpacingForTag(String? tag, {required bool inList}) {
+    final double fallback =
+        (inList ? (styleSheet.listSpacing ?? styleSheet.blockSpacing) : styleSheet.blockSpacing) ?? 0;
+    return styleSheet.blockSpacingByTag?[tag] ?? fallback;
+  }
+
+  void _addBlockChild(Widget child, {String? tag}) {
     final _BlockElement parent = _blocks.last;
     if (parent.children.isNotEmpty) {
       final String? parentTag = parent.tag;
       final bool parentIsList = parentTag != null && _isListTag(parentTag);
-      parent.children.add(
-        SizedBox(height: parentIsList ? (styleSheet.listSpacing ?? styleSheet.blockSpacing) : styleSheet.blockSpacing),
-      );
+      final double before = _blockSpacingForTag(parent.lastChildTag, inList: parentIsList);
+      final double after = _blockSpacingForTag(tag, inList: parentIsList);
+      // Two adjacent margins overlap: the larger wins, like CSS margin collapse.
+      parent.children.add(SizedBox(height: before > after ? before : after));
     }
     parent.children.add(child);
+    parent.lastChildTag = tag;
     parent.nextListIndex += 1;
   }
 
@@ -981,13 +999,19 @@ class MarkdownBuilder implements md.NodeVisitor {
     WrapAlignment blockAlignment = WrapAlignment.start;
     TextAlign textAlign = TextAlign.start;
     EdgeInsets textPadding = EdgeInsets.zero;
-    if (_isBlockTag(_currentBlockTag)) {
-      blockAlignment = _wrapAlignmentForBlockTag(_currentBlockTag);
-      textAlign = _textAlignForBlockTag(_currentBlockTag);
-      textPadding = _textPaddingForBlockTag(_currentBlockTag);
+    // The innermost open block owns this anonymous text: inside a list item
+    // that is `li`, not the enclosing `ul`/`ol`; inside a paragraph in a
+    // blockquote it is `p`, not `blockquote`. [_currentBlockTag] is only the
+    // outermost one, so per-tag spacing keyed on an inner element would never
+    // reach its own text.
+    final String? blockTag = _blockTagStack.isNotEmpty ? _blockTagStack.last : _currentBlockTag;
+    if (_isBlockTag(blockTag)) {
+      blockAlignment = _wrapAlignmentForBlockTag(blockTag);
+      textAlign = _textAlignForBlockTag(blockTag);
+      textPadding = _textPaddingForBlockTag(blockTag);
 
-      if (paddingBuilders.containsKey(_currentBlockTag)) {
-        textPadding = paddingBuilders[_currentBlockTag]!.getPadding();
+      if (paddingBuilders.containsKey(blockTag)) {
+        textPadding = paddingBuilders[blockTag]!.getPadding();
       }
     }
 
@@ -1005,10 +1029,10 @@ class MarkdownBuilder implements md.NodeVisitor {
         );
 
         if (textPadding == EdgeInsets.zero) {
-          _addBlockChild(wrap);
+          _addBlockChild(wrap, tag: blockTag);
         } else {
           final Padding padding = Padding(padding: textPadding, child: wrap);
-          _addBlockChild(padding);
+          _addBlockChild(padding, tag: blockTag);
         }
       }
     }
