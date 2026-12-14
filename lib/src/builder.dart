@@ -674,16 +674,23 @@ class MarkdownBuilder implements md.NodeVisitor {
       );
     }
 
+    // The marker is decorative: a screen reader already conveys the list
+    // structure, and announcing it as its own element ("bullet", "1.") both
+    // adds noise and steals the announcement from the item's text.
     if (isUnordered) {
       return Padding(
         padding: styleSheet.listBulletPadding!,
-        child: Text('•', textAlign: TextAlign.center, style: styleSheet.listBullet),
+        child: ExcludeSemantics(
+          child: Text('•', textAlign: TextAlign.center, style: styleSheet.listBullet),
+        ),
       );
     }
 
     return Padding(
       padding: styleSheet.listBulletPadding!,
-      child: Text('${index + 1}.', textAlign: TextAlign.right, style: styleSheet.listBullet),
+      child: ExcludeSemantics(
+        child: Text('${index + 1}.', textAlign: TextAlign.right, style: styleSheet.listBullet),
+      ),
     );
   }
 
