@@ -621,7 +621,11 @@ class _BrSyntax extends md.InlineSyntax {
 /// Inline syntaxes are never evaluated inside code spans or code blocks, so
 /// asterisks there stay literal.
 class _AsteriskRunSyntax extends md.InlineSyntax {
-  _AsteriskRunSyntax() : super(r'\*\*([^*\n]+?)\*\*\*\*([^\w\s*]+)\*\*', startCharacter: 0x2A);
+  // The content must end in a non-space so the `****` run closes the emphasis
+  // (a left-flanking run opens instead), and the trailing `**` must not open a
+  // later strong run (`(?!\w)`) or it would strand that run's closer.
+  _AsteriskRunSyntax()
+      : super(r'\*\*([^*\n]*?[^\s*])\*\*\*\*([^\w\s*]+)\*\*(?!\w)', startCharacter: 0x2A);
 
   @override
   bool onMatch(md.InlineParser parser, Match match) {

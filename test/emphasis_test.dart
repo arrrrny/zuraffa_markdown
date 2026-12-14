@@ -3044,6 +3044,59 @@ void defineTests() {
         expect(textSpan.toPlainText(), '**a****:**');
         expectTextSpanStyle(textSpan, null, FontWeight.normal);
       });
+
+      testWidgets('trailing run that opens a later strong run is not merged', (WidgetTester tester) async {
+        // The `**` after the colon opens the `text` strong run; merging it into
+        // the previous run would strand `text`'s closer as literal text.
+        const String data = '**a****:**text**';
+        await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+        final Text textWidget = tester.widget<Text>(find.byType(Text).first);
+        final TextSpan textSpan = textWidget.textSpan! as TextSpan;
+        expect(textSpan.toPlainText(), 'a**:text');
+
+        final List<InlineSpan> spans = textSpan.children!;
+        expect((spans[0] as TextSpan).text, 'a');
+        expectTextSpanStyle(spans[0] as TextSpan, null, FontWeight.bold);
+        expect((spans[1] as TextSpan).text, '**:');
+        expectTextSpanStyle(spans[1] as TextSpan, null, FontWeight.normal);
+        expect((spans[2] as TextSpan).text, 'text');
+        expectTextSpanStyle(spans[2] as TextSpan, null, FontWeight.bold);
+      });
+
+      testWidgets('run preceded by whitespace is not merged', (WidgetTester tester) async {
+        // A `****` after a space is left-flanking (an opener), so it must not
+        // be read as the close-and-reopen of the preceding emphasis.
+        const String data = '**a ****:** b';
+        await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+        final Text textWidget = tester.widget<Text>(find.byType(Text).first);
+        final TextSpan textSpan = textWidget.textSpan! as TextSpan;
+        expect(textSpan.toPlainText(), '**a **: b');
+
+        final List<InlineSpan> spans = textSpan.children!;
+        expect((spans[0] as TextSpan).text, '**a **');
+        expectTextSpanStyle(spans[0] as TextSpan, null, FontWeight.normal);
+        expect((spans[1] as TextSpan).text, ':');
+        expectTextSpanStyle(spans[1] as TextSpan, null, FontWeight.bold);
+      });
+
+      testWidgets('nested markup inside the merged content still renders', (WidgetTester tester) async {
+        const String data = '**a _b_ c****:**';
+        await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+        final Text textWidget = tester.widget<Text>(find.byType(Text).first);
+        final TextSpan textSpan = textWidget.textSpan! as TextSpan;
+        expect(textSpan.toPlainText(), 'a b c:');
+
+        final List<InlineSpan> spans = textSpan.children!;
+        expect((spans[0] as TextSpan).text, 'a ');
+        expectTextSpanStyle(spans[0] as TextSpan, null, FontWeight.bold);
+        expect((spans[1] as TextSpan).text, 'b');
+        expectTextSpanStyle(spans[1] as TextSpan, FontStyle.italic, FontWeight.bold);
+        expect((spans[2] as TextSpan).text, ' c:');
+        expectTextSpanStyle(spans[2] as TextSpan, null, FontWeight.bold);
+      });
     });
 
     group('Rule 17', () {
