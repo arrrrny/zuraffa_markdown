@@ -461,9 +461,7 @@ void defineTests() {
       const String plainData = 'Plain prose laid out across enough words to wrap onto another line.';
       const String tallData = 'Before TALL after with enough prose to wrap onto another line.';
       final List<md.InlineSyntax> tallSyntaxes = <md.InlineSyntax>[_TallSyntax()];
-      final Map<String, MarkdownElementBuilder> tallBuilders = <String, MarkdownElementBuilder>{
-        'tall': _TallBuilder(),
-      };
+      final Map<String, MarkdownElementBuilder> tallBuilders = <String, MarkdownElementBuilder>{'tall': _TallBuilder()};
 
       StrutStyle strutStyleOf(WidgetTester tester, bool selectable) => selectable
           ? tester.widget<SelectableText>(find.byType(SelectableText).first).strutStyle!
@@ -504,17 +502,10 @@ void defineTests() {
         }
       }
 
-      testWidgets('default flag with an inline widget present does not force the strut', (
-        WidgetTester tester,
-      ) async {
+      testWidgets('default flag with an inline widget present does not force the strut', (WidgetTester tester) async {
         await tester.pumpWidget(
           boilerplate(
-            MarkdownBody(
-              data: tallData,
-              styleSheet: style,
-              inlineSyntaxes: tallSyntaxes,
-              builders: tallBuilders,
-            ),
+            MarkdownBody(data: tallData, styleSheet: style, inlineSyntaxes: tallSyntaxes, builders: tallBuilders),
           ),
         );
 
