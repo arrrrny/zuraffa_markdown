@@ -659,7 +659,7 @@ class MarkdownBuilder implements md.NodeVisitor {
         TextAlign? align;
         final String? alignAttribute = element.attributes['align'];
         if (alignAttribute == null) {
-          align = tag == 'th' ? styleSheet.tableHeadAlign : TextAlign.left;
+          align = tag == 'th' ? styleSheet.tableHeadAlign : TextAlign.start;
         } else {
           switch (alignAttribute) {
             case 'left':
@@ -871,6 +871,30 @@ class MarkdownBuilder implements md.NodeVisitor {
     );
   }
 
+  /// The [WrapAlignment] that packs a cell's content on the same physical side
+  /// as its [TextAlign].
+  ///
+  /// [TextAlign.start] and [TextAlign.end] are direction-relative and map
+  /// straight through. [TextAlign.left] and [TextAlign.right] come from an
+  /// explicit `align` attribute, which is physical, so under RTL they must be
+  /// mirrored.
+  WrapAlignment _wrapAlignmentForTextAlign(TextAlign? textAlign) {
+    final bool rtl = Directionality.maybeOf(delegate.context) == TextDirection.rtl;
+    switch (textAlign) {
+      case TextAlign.center:
+        return WrapAlignment.center;
+      case TextAlign.left:
+        return rtl ? WrapAlignment.end : WrapAlignment.start;
+      case TextAlign.right:
+        return rtl ? WrapAlignment.start : WrapAlignment.end;
+      case TextAlign.end:
+        return WrapAlignment.end;
+      case TextAlign.start:
+      default:
+        return WrapAlignment.start;
+    }
+  }
+
   Widget _buildTableCell(List<Widget?> children, {TextAlign? textAlign, bool isHeader = false}) {
     final EdgeInsets cellPadding = isHeader && styleSheet.tableHeadCellsPadding != null
         ? styleSheet.tableHeadCellsPadding!
@@ -886,15 +910,7 @@ class MarkdownBuilder implements md.NodeVisitor {
         child: DefaultTextStyle(
           style: cellStyle,
           textAlign: textAlign,
-          child: Wrap(
-            alignment: switch (textAlign) {
-              TextAlign.left => WrapAlignment.start,
-              TextAlign.center => WrapAlignment.center,
-              TextAlign.right => WrapAlignment.end,
-              _ => WrapAlignment.start,
-            },
-            children: children as List<Widget>,
-          ),
+          child: Wrap(alignment: _wrapAlignmentForTextAlign(textAlign), children: children as List<Widget>),
         ),
       ),
     );

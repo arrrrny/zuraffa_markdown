@@ -24,6 +24,7 @@ import 'markdown_body_shrink_wrap_test.dart' as markdown_body_shrink_wrap_test;
 import 'max_lines_test.dart' as max_lines_test;
 import 'render_golden_test.dart' as render_golden_test;
 import 'reparent_recognizer_test.dart' as reparent_recognizer_test;
+import 'rtl_test.dart' as rtl_test;
 import 'padding_test.dart' as padding_test;
 import 'relaxed_emphasis_test.dart' as relaxed_emphasis_test;
 import 'scrollable_test.dart' as scrollable_test;
@@ -64,6 +65,7 @@ void main() {
   max_lines_test.defineTests();
   render_golden_test.defineTests();
   reparent_recognizer_test.defineTests();
+  rtl_test.defineTests();
   padding_test.defineTests();
   relaxed_emphasis_test.defineTests();
   scrollable_test.defineTests();
