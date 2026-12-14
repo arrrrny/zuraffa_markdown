@@ -6,5 +6,6 @@
 library;
 
 export 'src/builder.dart';
+export 'src/selection_join.dart';
 export 'src/style_sheet.dart';
 export 'src/widget.dart';

@@ -224,6 +224,7 @@ abstract class MarkdownWidget extends StatefulWidget {
     this.fitContent = false,
     this.listItemCrossAxisAlignment = MarkdownListItemCrossAxisAlignment.baseline,
     this.softLineBreak = false,
+    this.joinSelectedBlocks = false,
   });
 
   /// The Markdown to display.
@@ -345,6 +346,22 @@ abstract class MarkdownWidget extends StatefulWidget {
   /// specification on soft line breaks when lines of text are joined.
   final bool softLineBreak;
 
+  /// Whether to keep block separators when text is copied from several blocks.
+  ///
+  /// When true, the content is wrapped in a [SelectionContainer] whose
+  /// [NewlineJoiningSelectionDelegate] joins consecutive blocks with newlines
+  /// (or a space between selectables on the same line) instead of
+  /// concatenating them into one run-on line (flutter/flutter#104548). Useful
+  /// when the Markdown is placed inside a [SelectionArea].
+  ///
+  /// Only takes effect for content laid out without a [Scrollable] ancestor
+  /// between it and the [SelectionArea]: a [Scrollable] hosts its own
+  /// [SelectionContainer] for its children, so the blocks inside one cannot
+  /// be joined by this delegate.
+  ///
+  /// Defaults to false.
+  final bool joinSelectedBlocks;
+
   /// Subclasses should override this function to display the given children,
   /// which are the parsed representation of [data].
   @protected
@@ -357,6 +374,15 @@ abstract class MarkdownWidget extends StatefulWidget {
 class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuilderDelegate {
   List<Widget>? _children;
   final List<GestureRecognizer> _recognizers = <GestureRecognizer>[];
+  NewlineJoiningSelectionDelegate? _selectionDelegate;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.joinSelectedBlocks) {
+      _selectionDelegate = NewlineJoiningSelectionDelegate();
+    }
+  }
 
   @override
   void didChangeDependencies() {
@@ -370,10 +396,19 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
     if (widget.data != oldWidget.data || widget.styleSheet != oldWidget.styleSheet) {
       _parseMarkdown();
     }
+    if (widget.joinSelectedBlocks != oldWidget.joinSelectedBlocks) {
+      if (widget.joinSelectedBlocks) {
+        _selectionDelegate ??= NewlineJoiningSelectionDelegate();
+      } else {
+        _selectionDelegate?.dispose();
+        _selectionDelegate = null;
+      }
+    }
   }
 
   @override
   void dispose() {
+    _selectionDelegate?.dispose();
     _disposeRecognizers();
     super.dispose();
   }
@@ -454,7 +489,13 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
   }
 
   @override
-  Widget build(BuildContext context) => widget.build(context, _children);
+  Widget build(BuildContext context) {
+    final Widget child = widget.build(context, _children);
+    if (!widget.joinSelectedBlocks) {
+      return child;
+    }
+    return SelectionContainer(delegate: _selectionDelegate!, child: child);
+  }
 }
 
 /// A non-scrolling widget that parses and displays Markdown.
@@ -492,6 +533,7 @@ class MarkdownBody extends MarkdownWidget {
     this.shrinkWrap = true,
     super.fitContent = true,
     super.softLineBreak,
+    super.joinSelectedBlocks,
   });
 
   /// If [shrinkWrap] is `true`, [MarkdownBody] will take the minimum height
@@ -550,6 +592,7 @@ class Markdown extends MarkdownWidget {
     this.shrinkWrap = false,
     this.noScroll = false,
     super.softLineBreak,
+    super.joinSelectedBlocks,
   });
 
   /// The amount of space by which to inset the children.
