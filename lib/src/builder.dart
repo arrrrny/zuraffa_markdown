@@ -368,6 +368,7 @@ class MarkdownBuilder implements md.NodeVisitor {
           style: _inlines.last.style,
           text: trimText(text.text),
           recognizer: _linkHandlers.isNotEmpty ? _linkHandlers.last : null,
+          mouseCursor: _linkHandlers.isNotEmpty ? SystemMouseCursors.click : null,
         ),
         textAlign: _textAlignForBlockTag(_currentBlockTag),
       );
@@ -643,7 +644,10 @@ class MarkdownBuilder implements md.NodeVisitor {
 
     if (_linkHandlers.isNotEmpty) {
       final TapGestureRecognizer recognizer = _linkHandlers.last as TapGestureRecognizer;
-      return GestureDetector(onTap: recognizer.onTap, child: child);
+      return MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(onTap: recognizer.onTap, child: child),
+      );
     } else {
       return child;
     }

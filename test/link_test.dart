@@ -2466,5 +2466,46 @@ void defineTests() {
         expectLinkTap(linkTapResults, const MarkdownLink('bar', '/url1'));
       },
     );
+
+    testWidgets('text link exposes the click mouse cursor', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(data: '[link](https://example.com)', onTapLink: (String text, String? href, String title) {}),
+        ),
+      );
+
+      final Text textWidget = tester.widget(find.byType(Text));
+      final TextSpan span = textWidget.textSpan! as TextSpan;
+      TextSpan? linkSpan;
+      span.visitChildren((InlineSpan inlineSpan) {
+        if (inlineSpan is TextSpan && inlineSpan.recognizer != null) {
+          linkSpan = inlineSpan;
+          return false;
+        }
+        return true;
+      });
+
+      expect(linkSpan, isNotNull);
+      expect(linkSpan!.mouseCursor, SystemMouseCursors.click);
+    });
+
+    testWidgets('linked image exposes the click mouse cursor', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(
+            data: '[![alt](https://example.com/img.png)](https://example.com)',
+            onTapLink: (String text, String? href, String title) {},
+            imageBuilder: (Uri uri, String? title, String? alt) => const SizedBox(width: 10, height: 10),
+          ),
+        ),
+      );
+
+      final Iterable<MouseRegion> regions = tester.widgetList<MouseRegion>(find.byType(MouseRegion));
+      expect(
+        regions.any((MouseRegion region) => region.cursor == SystemMouseCursors.click),
+        isTrue,
+        reason: 'a linked image must show the click cursor',
+      );
+    });
   });
 }
