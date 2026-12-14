@@ -57,7 +57,7 @@ class MarkdownStyleSheet {
     this.img,
     this.checkbox,
     this.blockSpacing,
-    this.blockSpacingByTag,
+    Map<String, double>? blockSpacingByTag,
     this.listIndent,
     this.listBullet,
     this.listBulletPadding,
@@ -103,6 +103,10 @@ class MarkdownStyleSheet {
            // Internally, only textScaler is used, so convert the scale factor
            // to a linear scaler.
            (textScaleFactor == null ? null : TextScaler.linear(textScaleFactor)),
+       // The map takes part in ==/hashCode, so a caller mutating the map it
+       // passed in would silently change this sheet's equality and hash. Copy
+       // (and freeze) it instead of storing the reference.
+       blockSpacingByTag = blockSpacingByTag == null ? null : Map<String, double>.unmodifiable(blockSpacingByTag),
        _styles = <String, TextStyle?>{
          'a': a,
          'p': p,
@@ -762,6 +766,12 @@ class MarkdownStyleSheet {
   /// on both sides while ordinary paragraphs stay tight. A tag missing from the
   /// map falls back to [blockSpacing]; inside a list the fallback is
   /// [listSpacing] when set.
+  ///
+  /// A key is matched against the innermost open block that owns the content,
+  /// so text inside a list item is `li` (not the enclosing `ul`/`ol`) and text
+  /// inside a paragraph in a blockquote is `p` (not `blockquote`).
+  ///
+  /// The map is copied and made unmodifiable by the constructor.
   final Map<String, double>? blockSpacingByTag;
 
   /// The amount of horizontal space to indent list items.
@@ -1045,6 +1055,5 @@ int _mapHash(Map<String, double>? map) {
   if (map == null) {
     return 0;
   }
-  final List<String> keys = map.keys.toList()..sort();
-  return Object.hashAll(keys.map((String key) => Object.hash(key, map[key])));
+  return Object.hashAllUnordered(map.entries.map((MapEntry<String, double> e) => Object.hash(e.key, e.value)));
 }

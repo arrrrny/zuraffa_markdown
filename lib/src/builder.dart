@@ -215,6 +215,7 @@ class MarkdownBuilder implements md.NodeVisitor {
   final List<_InlineElement> _inlines = <_InlineElement>[];
   final List<GestureRecognizer> _linkHandlers = <GestureRecognizer>[];
   String? _currentBlockTag;
+  final List<String> _blockTagStack = <String>[];
   String? _lastVisitedTag;
   bool _isInBlockquote = false;
   double? _blankLineHeight;
@@ -228,6 +229,7 @@ class MarkdownBuilder implements md.NodeVisitor {
     _tables.clear();
     _inlines.clear();
     _linkHandlers.clear();
+    _blockTagStack.clear();
     _isInBlockquote = false;
     _blankLineHeight = null;
 
@@ -277,6 +279,7 @@ class MarkdownBuilder implements md.NodeVisitor {
     final bool isBlock = _isBlockTag(tag) || (builders.containsKey(tag) && builders[tag]!.isBlockElement());
     if (isBlock) {
       _addAnonymousBlockIfNeeded();
+      _blockTagStack.add(tag);
       if (_isListTag(tag)) {
         _listIndents.add(tag);
         if (element.attributes['start'] != null) {
@@ -437,6 +440,7 @@ class MarkdownBuilder implements md.NodeVisitor {
     final bool isBlock = _isBlockTag(tag) || (builders.containsKey(tag) && builders[tag]!.isBlockElement());
     if (isBlock) {
       _addAnonymousBlockIfNeeded();
+      _blockTagStack.removeLast();
 
       final _BlockElement current = _blocks.removeLast();
 
@@ -892,13 +896,19 @@ class MarkdownBuilder implements md.NodeVisitor {
     WrapAlignment blockAlignment = WrapAlignment.start;
     TextAlign textAlign = TextAlign.start;
     EdgeInsets textPadding = EdgeInsets.zero;
-    if (_isBlockTag(_currentBlockTag)) {
-      blockAlignment = _wrapAlignmentForBlockTag(_currentBlockTag);
-      textAlign = _textAlignForBlockTag(_currentBlockTag);
-      textPadding = _textPaddingForBlockTag(_currentBlockTag);
+    // The innermost open block owns this anonymous text: inside a list item
+    // that is `li`, not the enclosing `ul`/`ol`; inside a paragraph in a
+    // blockquote it is `p`, not `blockquote`. [_currentBlockTag] is only the
+    // outermost one, so per-tag spacing keyed on an inner element would never
+    // reach its own text.
+    final String? blockTag = _blockTagStack.isNotEmpty ? _blockTagStack.last : _currentBlockTag;
+    if (_isBlockTag(blockTag)) {
+      blockAlignment = _wrapAlignmentForBlockTag(blockTag);
+      textAlign = _textAlignForBlockTag(blockTag);
+      textPadding = _textPaddingForBlockTag(blockTag);
 
-      if (paddingBuilders.containsKey(_currentBlockTag)) {
-        textPadding = paddingBuilders[_currentBlockTag]!.getPadding();
+      if (paddingBuilders.containsKey(blockTag)) {
+        textPadding = paddingBuilders[blockTag]!.getPadding();
       }
     }
 
@@ -916,10 +926,10 @@ class MarkdownBuilder implements md.NodeVisitor {
         );
 
         if (textPadding == EdgeInsets.zero) {
-          _addBlockChild(wrap, tag: _currentBlockTag);
+          _addBlockChild(wrap, tag: blockTag);
         } else {
           final Padding padding = Padding(padding: textPadding, child: wrap);
-          _addBlockChild(padding, tag: _currentBlockTag);
+          _addBlockChild(padding, tag: blockTag);
         }
       }
     }

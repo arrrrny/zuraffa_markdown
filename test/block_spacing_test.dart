@@ -81,6 +81,26 @@ void defineTests() {
       expect(heights, contains(12));
       expect(heights, isNot(contains(20)));
     });
+
+    testWidgets('a nested list item is keyed by li, not the enclosing ul', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(
+            data: '- parent\n  - nested\n- sibling',
+            styleSheet: MarkdownStyleSheet(
+              blockSpacing: 4,
+              listSpacing: 6,
+              blockSpacingByTag: <String, double>{'li': 30},
+            ),
+          ),
+        ),
+      );
+
+      final List<double> heights = spacerHeights(tester);
+      // The gap between an item's text and its nested list belongs to the item.
+      expect(heights, contains(30));
+      expect(heights, isNot(contains(4)));
+    });
   });
 
   group('blockSpacingByTag on MarkdownStyleSheet', () {
@@ -90,11 +110,31 @@ void defineTests() {
       expect(style.blockSpacingByTag, spacing);
     });
 
+    test('merge carries the map', () {
+      final MarkdownStyleSheet base = MarkdownStyleSheet.fromTheme(ThemeData.light().copyWith(textTheme: textTheme));
+      final MarkdownStyleSheet merged = base.merge(base.copyWith(blockSpacingByTag: <String, double>{'h1': 20}));
+      expect(merged.blockSpacingByTag, <String, double>{'h1': 20});
+    });
+
     test('equality compares the map by value', () {
       final MarkdownStyleSheet a = MarkdownStyleSheet(blockSpacingByTag: <String, double>{'h1': 20});
       final MarkdownStyleSheet b = MarkdownStyleSheet(blockSpacingByTag: <String, double>{'h1': 20});
       expect(a, b);
       expect(a.hashCode, b.hashCode);
+    });
+
+    test('different maps are not equal', () {
+      final MarkdownStyleSheet a = MarkdownStyleSheet(blockSpacingByTag: <String, double>{'h1': 20});
+      final MarkdownStyleSheet b = MarkdownStyleSheet(blockSpacingByTag: <String, double>{'h1': 12});
+      expect(a, isNot(b));
+    });
+
+    test('the map is copied and unmodifiable', () {
+      final Map<String, double> source = <String, double>{'h1': 20};
+      final MarkdownStyleSheet style = MarkdownStyleSheet(blockSpacingByTag: source);
+      source['h1'] = 99;
+      expect(style.blockSpacingByTag, <String, double>{'h1': 20});
+      expect(() => style.blockSpacingByTag!['h2'] = 1, throwsUnsupportedError);
     });
   });
 }
