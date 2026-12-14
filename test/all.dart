@@ -29,6 +29,7 @@ import 'scrollable_test.dart' as scrollable_test;
 import 'selectable_multi_block_test.dart' as selectable_multi_block_test;
 import 'selection_area_compatibility_test.dart' as selection_area_test;
 import 'style_sheet_test.dart' as style_sheet_test;
+import 'syntax_configuration_test.dart' as syntax_configuration_test;
 import 'syntax_highlighter_test.dart' as syntax_highlighter_test;
 import 'table_test.dart' as table_test;
 import 'text_alignment_test.dart' as text_alignment_test;
@@ -66,6 +67,7 @@ void main() {
   selectable_multi_block_test.defineTests();
   selection_area_test.defineTests();
   style_sheet_test.defineTests();
+  syntax_configuration_test.defineTests();
   syntax_highlighter_test.defineTests();
   table_test.defineTests();
   text_test.defineTests();
