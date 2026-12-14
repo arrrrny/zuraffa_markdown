@@ -1,3 +1,7 @@
+## Unreleased
+
+* **Changed: blockquotes render as an indented block instead of a filled box** (#68). The default `blockquoteDecoration` is now only a left rule — no background fill, no rounded corners — and `blockquotePadding` indents the content from that rule on the left instead of padding it on every side. The previous boxed look is one `copyWith` away: pass a `blockquoteDecoration` with a `color` and `borderRadius` and a symmetric `blockquotePadding`.
+
 ## 7.6.2
 
 * **Added: per-element block spacing** (#81). `MarkdownStyleSheet.blockSpacingByTag` gives one block element (a heading, a list item, a code block, ...) its own margin instead of the single `blockSpacing`: the gap between two adjacent blocks is the larger of their two effective spacings, and a tag missing from the map keeps `blockSpacing` (or `listSpacing` inside a list).
