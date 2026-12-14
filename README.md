@@ -44,7 +44,7 @@ For historical context, see the [original flutter_markdown package](https://pub.
 - **Pluggable code-block highlighting** through `syntaxHighlighter`, with a ready-made `PatternSyntaxHighlighter` for rule-based coloring.
 - **Links** with a tap callback, and **images** from the network, local files, or bundled assets.
 - **Footnotes** and **emoji** (Unicode or `:shortcode:` syntax).
-- **Text selection** with `onSelectionChanged`, a tap handler, and a customisable selection toolbar via `contextMenuBuilder`.
+- **Text selection** with `onSelectionChanged`, a tap handler, customisable selection handles via `selectionControls`, and a customisable selection toolbar via `contextMenuBuilder`.
 - **Three widgets** for different layouts: scrollable `Markdown`, inline `MarkdownBody`, and unstyled `MarkdownRaw`.
 - **Deep styling** through `MarkdownStyleSheet`, plus **custom element and padding builders** for full control over rendering.
 - **`noScroll`** mode to embed rendered Markdown inside an existing scroll view.
@@ -207,6 +207,33 @@ To render inside an existing scroll view (for example a `CustomScrollView` or a
 `Column` in a `SingleChildScrollView`), use `Markdown` with `noScroll: true` so it
 lays out as a non-scrolling `Column` instead of managing its own scrolling.
 
+### Showing Markdown in a dialog
+
+`showDialog` builds its content from a widget. Use `MarkdownBody` there so the
+Markdown sizes itself to the dialog instead of managing its own scrolling, and
+wrap it in a `SingleChildScrollView` so long documents stay scrollable:
+
+<?code-excerpt "example/lib/readme_excerpts.dart (ShowMarkdownDialog)"?>
+```dart
+Future<void> showMarkdownDialog(BuildContext context, String markdownSource) {
+  return showDialog<void>(
+    context: context,
+    builder: (BuildContext context) => AlertDialog(
+      title: const Text('Markdown'),
+      content: SingleChildScrollView(child: MarkdownBody(data: markdownSource)),
+      actions: <Widget>[TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close'))],
+    ),
+  );
+}
+```
+
+Then call it with the Markdown source you want to display:
+
+<?code-excerpt "example/lib/readme_excerpts.dart (ShowMarkdownDialogCall)"?>
+```dart
+void openMarkdownDialog(BuildContext context) => showMarkdownDialog(context, '# Hello\n\nA **bold** statement.');
+```
+
 ## Handling Links
 
 Markdown links are not followed automatically — you decide what a tap does.
@@ -313,6 +340,11 @@ customize the selection behavior of Markdown:
   `SelectableText` implementation, since an editable-text toolbar cannot be
   hosted by the shared selection surface. When an ancestor selection surface
   owns selection, its toolbar is used and `contextMenuBuilder` is ignored.
+* Set `selectionControls` to override the selection handles used when
+  `selectable` is true, for example `materialTextSelectionHandleControls` to
+  force Material handles on every platform. It defaults to the
+  platform-adaptive controls and applies to both selection implementations;
+  the toolbar is customised separately with `contextMenuBuilder`.
 * Set `selectable` to false, and wrap Markdown with [`SelectionArea`](https://api.flutter.dev/flutter/material/SelectionArea-class.html) or [`SelectionRegion`](https://api.flutter.dev/flutter/widgets/SelectableRegion-class.html).
 * `selectable: true` inside a `SelectionArea` joins the area's selection surface instead of nesting a second one, so a drag can cross the Markdown's boundary and the area's `onSelectionChanged` reports its text. In that case listen on the area: the Markdown's own `onSelectionChanged` is only called when it owns the surface.
 * Inside a `SelectionArea`, set `joinSelectedBlocks` to true so a multi-block

@@ -127,6 +127,7 @@ class MarkdownBuilder implements md.NodeVisitor {
     this.onTapText,
     this.forceStrutHeight = true,
     this.contextMenuBuilder,
+    this.selectionControls,
     this.selectionArea = false,
     this.softLineBreak = false,
     this.hasLinkTapHandler = false,
@@ -202,6 +203,13 @@ class MarkdownBuilder implements md.NodeVisitor {
   ///
   /// Set this to null to suppress the text selection context menu.
   final EditableTextContextMenuBuilder? contextMenuBuilder;
+
+  /// The controls used to build the selection handles and the selection
+  /// toolbar for selectable content.
+  ///
+  /// When null, the per-block [SelectableText] keeps its platform-adaptive
+  /// controls.
+  final TextSelectionControls? selectionControls;
 
   /// Whether [selectable] content is rendered for a single selection surface
   /// (a [SelectableRegion]) instead of one [SelectableText] per block.
@@ -479,14 +487,18 @@ class MarkdownBuilder implements md.NodeVisitor {
         }
       }
 
+      Widget? builtChild;
+      Widget buildDefaultChild() => builtChild ??= defaultChild();
+
       Widget child =
-          builders[tag]?.visitElementAfterWithContext(
+          builders[tag]?.visitElementAfterWithContextAndChild(
             delegate.context,
             element,
             styleSheet.styles[tag],
             _inlines.isNotEmpty ? _inlines.last.style : null,
+            current.children.isEmpty ? null : buildDefaultChild(),
           ) ??
-          defaultChild();
+          buildDefaultChild();
 
       if (_isListTag(tag)) {
         assert(_listIndents.isNotEmpty);
@@ -1245,6 +1257,7 @@ class MarkdownBuilder implements md.NodeVisitor {
             : null,
         onTap: onTapText,
         contextMenuBuilder: contextMenuBuilder,
+        selectionControls: selectionControls,
         key: k,
       );
     } else {

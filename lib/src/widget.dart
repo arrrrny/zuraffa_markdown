@@ -128,6 +128,28 @@ abstract class MarkdownElementBuilder {
   }
 
   /// Called when an Element has been reached, after its children have been
+  /// visited, with the widget built for those children.
+  ///
+  /// [child] is the widget the default rendering would use for the element's
+  /// children: a [Column] of the children's widgets for a block element, or
+  /// `null` when the element produced no child widgets.
+  ///
+  /// Override this instead of [visitElementAfterWithContext] when the custom
+  /// widget must wrap the Markdown rendered inside the element — for example
+  /// a custom block syntax whose body is parsed as Markdown.
+  ///
+  /// If a widget build isn't needed, return null.
+  Widget? visitElementAfterWithContextAndChild(
+    BuildContext context,
+    md.Element element,
+    TextStyle? preferredStyle,
+    TextStyle? parentStyle,
+    Widget? child,
+  ) {
+    return visitElementAfterWithContext(context, element, preferredStyle, parentStyle);
+  }
+
+  /// Called when an Element has been reached, after its children have been
   /// visited.
   ///
   /// If [MarkdownWidget.styleSheet] has a style of this tag, will passing
@@ -165,9 +187,10 @@ enum MarkdownListItemCrossAxisAlignment {
   ///
   /// However, note that this alignment does not support intrinsic height
   /// measurements because [RenderFlex] does not support it for
-  /// [CrossAxisAlignment.baseline].
-  /// See https://github.com/flutter/flutter_markdown_plus/issues/311 for cases,
-  /// where this might be a problem for you.
+  /// [CrossAxisAlignment.baseline]. A widget that needs its height measured
+  /// intrinsically (for example a [MarkdownBody] inside a [SliverFillRemaining]
+  /// with `hasScrollBody: false`) can therefore fail to lay out; use [start]
+  /// in those cases.
   ///
   /// See also:
   /// * [start], which allows for intrinsic height measurements.
@@ -179,9 +202,8 @@ enum MarkdownListItemCrossAxisAlignment {
   /// This alignment will ensure that intrinsic height measurements work.
   ///
   /// However, note that this alignment might not line up the bullet with the
-  /// list text in the way you would expect in certain scenarios.
-  /// See https://github.com/flutter/flutter_markdown_plus/issues/169 for example
-  /// cases that do not produce expected results.
+  /// list text in the way you would expect in certain scenarios, for example
+  /// when the bullet and the first line of the item use different font sizes.
   ///
   /// See also:
   /// * [baseline], which will position the bullet and list item on the
@@ -215,6 +237,7 @@ abstract class MarkdownWidget extends StatefulWidget {
     this.onTapText,
     this.forceStrutHeight = true,
     this.contextMenuBuilder = _defaultContextMenuBuilder,
+    this.selectionControls,
     this.imageDirectory,
     this.blockSyntaxes,
     this.inlineSyntaxes,
@@ -312,6 +335,21 @@ abstract class MarkdownWidget extends StatefulWidget {
   /// surface owns selection, that surface's toolbar is used and this builder is
   /// ignored.
   final EditableTextContextMenuBuilder? contextMenuBuilder;
+
+  /// The controls used to build the selection handles and the selection
+  /// toolbar for selectable content.
+  ///
+  /// When null (the default), the platform-adaptive controls are used:
+  /// Material handles on Android and Fuchsia, desktop handles on Linux and
+  /// Windows, and Cupertino handles on iOS and macOS. Pass a custom
+  /// [TextSelectionControls] to override the handles, for example
+  /// [materialTextSelectionHandleControls] to force Material handles on every
+  /// platform.
+  ///
+  /// Only takes effect when [selectable] is true. It applies to both selection
+  /// implementations: the shared selection surface and the per-block
+  /// [SelectableText] used with a custom [contextMenuBuilder].
+  final TextSelectionControls? selectionControls;
 
   /// Builds the platform-adaptive selection toolbar for whichever Material
   /// family this tree actually uses.
@@ -556,6 +594,7 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
         widget.selectable != oldWidget.selectable ||
         widget.forceStrutHeight != oldWidget.forceStrutHeight ||
         widget.contextMenuBuilder != oldWidget.contextMenuBuilder ||
+        widget.selectionControls != oldWidget.selectionControls ||
         widget.relaxedEmphasis != oldWidget.relaxedEmphasis ||
         widget.maxLines != oldWidget.maxLines ||
         widget.overflow != oldWidget.overflow ||
@@ -638,6 +677,7 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
       onTapText: widget.onTapText,
       forceStrutHeight: widget.forceStrutHeight,
       contextMenuBuilder: widget.contextMenuBuilder,
+      selectionControls: widget.selectionControls,
       selectionArea: selectionArea,
       softLineBreak: widget.softLineBreak,
       hasLinkTapHandler: widget.onTapLink != null,
@@ -703,14 +743,16 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
     );
   }
 
-  /// Platform-adaptive selection handles, mirroring what [SelectionArea] picks.
+  /// Platform-adaptive selection handles, mirroring what [SelectionArea] picks,
+  /// unless the caller supplied their own controls.
   TextSelectionControls _selectionControls() {
-    return switch (defaultTargetPlatform) {
-      TargetPlatform.android || TargetPlatform.fuchsia => materialTextSelectionHandleControls,
-      TargetPlatform.linux || TargetPlatform.windows => desktopTextSelectionHandleControls,
-      TargetPlatform.iOS => cupertinoTextSelectionHandleControls,
-      TargetPlatform.macOS => cupertinoDesktopTextSelectionHandleControls,
-    };
+    return widget.selectionControls ??
+        switch (defaultTargetPlatform) {
+          TargetPlatform.android || TargetPlatform.fuchsia => materialTextSelectionHandleControls,
+          TargetPlatform.linux || TargetPlatform.windows => desktopTextSelectionHandleControls,
+          TargetPlatform.iOS => cupertinoTextSelectionHandleControls,
+          TargetPlatform.macOS => cupertinoDesktopTextSelectionHandleControls,
+        };
   }
 
   /// Builds the selection toolbar for whichever Material family this tree uses.
@@ -839,6 +881,7 @@ class MarkdownBody extends MarkdownWidget {
     super.onTapText,
     super.forceStrutHeight,
     super.contextMenuBuilder,
+    super.selectionControls,
     super.imageDirectory,
     super.blockSyntaxes,
     super.inlineSyntaxes,
@@ -900,6 +943,7 @@ class Markdown extends MarkdownWidget {
     super.onTapText,
     super.forceStrutHeight,
     super.contextMenuBuilder,
+    super.selectionControls,
     super.imageDirectory,
     super.blockSyntaxes,
     super.inlineSyntaxes,
