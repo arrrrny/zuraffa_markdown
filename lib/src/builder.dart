@@ -109,6 +109,7 @@ class MarkdownBuilder implements md.NodeVisitor {
     required this.styleSheet,
     required this.imageDirectory,
     required this.imageBuilder,
+    required this.imageErrorBuilder,
     required this.checkboxBuilder,
     required this.bulletBuilder,
     required this.builders,
@@ -145,6 +146,9 @@ class MarkdownBuilder implements md.NodeVisitor {
 
   /// Call when build an image widget.
   final MarkdownImageBuilder? imageBuilder;
+
+  /// Call when an image fails to load or decode.
+  final ImageErrorWidgetBuilder? imageErrorBuilder;
 
   /// Call when build a checkbox widget.
   final MarkdownCheckboxBuilder? checkboxBuilder;
@@ -683,16 +687,15 @@ class MarkdownBuilder implements md.NodeVisitor {
       // alternative the author gave for it, so render that instead of an
       // invisible box when the image cannot be decoded (issue #52).
       final String? altText = alt != null && alt.isNotEmpty ? alt : null;
-      child = kDefaultImageBuilder(
-        uri,
-        imageDirectory,
-        width,
-        height,
-        errorBuilder: altText == null
-            ? null
-            : (BuildContext context, Object error, StackTrace? stackTrace) =>
-                  _buildRichText(TextSpan(text: altText, style: style)),
-      );
+      // An explicit error builder wins over the alt-text fallback: the caller
+      // asked for its own error widget (issue #16).
+      final ImageErrorWidgetBuilder? errorBuilder =
+          imageErrorBuilder ??
+          (altText == null
+              ? null
+              : (BuildContext context, Object error, StackTrace? stackTrace) =>
+                    _buildRichText(TextSpan(text: altText, style: style)));
+      child = kDefaultImageBuilder(uri, imageDirectory, width, height, errorBuilder: errorBuilder);
     }
 
     if (_linkHandlers.isNotEmpty) {

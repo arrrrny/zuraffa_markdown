@@ -16,6 +16,9 @@ import 'utils.dart';
 
 final bool _inCi = !kIsWeb && io.Platform.environment['GITHUB_ACTIONS'] == 'true';
 
+Widget _customImageErrorBuilder(BuildContext context, Object error, StackTrace? stackTrace) =>
+    const Text('custom image error');
+
 void main() => defineTests();
 
 void defineTests() {
@@ -338,6 +341,33 @@ void defineTests() {
       expect(find.text('alt'), findsOneWidget);
       expect(tester.takeException(), isNull);
     }, skip: kIsWeb);
+
+    testWidgets('should use a custom image error builder when provided', (WidgetTester tester) async {
+      // Issue #16: a caller can supply its own error widget instead of the
+      // default alt-text fallback / empty box.
+      debugNetworkImageHttpClientProvider = () => createMockImageHttpClient(
+        null,
+        '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"/></svg>'.codeUnits,
+      );
+      addTearDown(() => debugNetworkImageHttpClientProvider = null);
+      await tester.pumpWidget(
+        boilerplate(
+          const MarkdownBody(
+            data: '![alt](https://not-an-image.example/object.svg)',
+            imageErrorBuilder: _customImageErrorBuilder,
+          ),
+        ),
+      );
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      });
+      await tester.pump();
+
+      expect(find.text('custom image error'), findsOneWidget);
+      expect(find.text('alt'), findsNothing);
+      expect(tester.takeException(), isNull);
+      imageCache.clear();
+    });
 
     testWidgets('should gracefully handle width parsing failures', (WidgetTester tester) async {
       const String data = '![alt](https://img#x50)';

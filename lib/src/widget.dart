@@ -219,6 +219,7 @@ abstract class MarkdownWidget extends StatefulWidget {
     this.inlineSyntaxes,
     this.extensionSet,
     this.imageBuilder,
+    this.imageErrorBuilder,
     this.checkboxBuilder,
     this.bulletBuilder,
     this.builders = const <String, MarkdownElementBuilder>{},
@@ -312,6 +313,14 @@ abstract class MarkdownWidget extends StatefulWidget {
 
   /// Call when build an image widget.
   final MarkdownImageBuilder? imageBuilder;
+
+  /// Call when an image fails to load or decode.
+  ///
+  /// When provided, it is used instead of the default error widget (which
+  /// renders the image's alt text, or an empty box when there is none). It
+  /// only applies when [imageBuilder] is null, since a custom [imageBuilder]
+  /// owns its own error handling.
+  final ImageErrorWidgetBuilder? imageErrorBuilder;
 
   /// Call when build a checkbox widget.
   final MarkdownCheckboxBuilder? checkboxBuilder;
@@ -502,6 +511,7 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
       styleSheet: styleSheet,
       imageDirectory: widget.imageDirectory,
       imageBuilder: widget.imageBuilder,
+      imageErrorBuilder: widget.imageErrorBuilder,
       checkboxBuilder: widget.checkboxBuilder,
       bulletBuilder: widget.bulletBuilder,
       builders: widget.builders,
@@ -714,6 +724,7 @@ class MarkdownBody extends MarkdownWidget {
     super.inlineSyntaxes,
     super.extensionSet,
     super.imageBuilder,
+    super.imageErrorBuilder,
     super.checkboxBuilder,
     super.bulletBuilder,
     super.builders,
@@ -770,6 +781,7 @@ class Markdown extends MarkdownWidget {
     super.inlineSyntaxes,
     super.extensionSet,
     super.imageBuilder,
+    super.imageErrorBuilder,
     super.checkboxBuilder,
     super.bulletBuilder,
     super.builders,
