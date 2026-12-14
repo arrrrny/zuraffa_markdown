@@ -229,6 +229,47 @@ void defineTests() {
       expect(table.defaultColumnWidth, columnWidth);
     });
 
+    testWidgets('tableMaxColumnWidth caps a content-sized column', (WidgetTester tester) async {
+      final ThemeData theme = ThemeData.light().copyWith(textTheme: textTheme);
+
+      const String data = '|Header|\n|----|\n|Lorem ipsum dolor sit amet, consectetur adipiscing elit|';
+      final MarkdownStyleSheet style = MarkdownStyleSheet.fromTheme(theme)
+          .copyWith(tableColumnWidth: const IntrinsicColumnWidth(), tableMaxColumnWidth: 100);
+
+      await tester.pumpWidget(boilerplate(MarkdownBody(data: data, styleSheet: style)));
+
+      expect(find.byType(SingleChildScrollView), findsOneWidget);
+      expect(tester.getSize(find.byType(Table)).width, lessThanOrEqualTo(100.0));
+    });
+
+    testWidgets('tableMaxColumnWidth leaves a column narrower than the cap unchanged', (WidgetTester tester) async {
+      final ThemeData theme = ThemeData.light().copyWith(textTheme: textTheme);
+
+      const String data = '|Header|\n|----|\n|short|';
+      final MarkdownStyleSheet style = MarkdownStyleSheet.fromTheme(theme)
+          .copyWith(tableColumnWidth: const IntrinsicColumnWidth(), tableMaxColumnWidth: 1000);
+
+      await tester.pumpWidget(boilerplate(MarkdownBody(data: data, styleSheet: style)));
+
+      expect(tester.getSize(find.byType(Table)).width, lessThan(1000.0));
+    });
+
+    testWidgets('composite column widths are horizontally scrollable', (WidgetTester tester) async {
+      final ThemeData theme = ThemeData.light().copyWith(textTheme: textTheme);
+
+      const String data = '|Header|\n|----|\n|Column|';
+      for (final TableColumnWidth columnWidth in <TableColumnWidth>[
+        const MinColumnWidth(IntrinsicColumnWidth(), FixedColumnWidth(100)),
+        const MaxColumnWidth(IntrinsicColumnWidth(), FixedColumnWidth(100)),
+      ]) {
+        final MarkdownStyleSheet style = MarkdownStyleSheet.fromTheme(theme).copyWith(tableColumnWidth: columnWidth);
+
+        await tester.pumpWidget(boilerplate(MarkdownBody(data: data, styleSheet: style)));
+
+        expect(find.byType(SingleChildScrollView), findsOneWidget, reason: '$columnWidth should scroll');
+      }
+    });
+
     group('GFM Examples', () {
       testWidgets(
         // Example 198 from GFM.

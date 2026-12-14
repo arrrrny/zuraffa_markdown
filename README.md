@@ -37,6 +37,7 @@ For historical context, see the [original flutter_markdown package](https://pub.
 ## Features
 
 - **GitHub Flavored Markdown** by default — headings, bold/italic, strikethrough, blockquotes, lists, and horizontal rules.
+- **Opt-in relaxed emphasis** (`relaxedEmphasis`) for suffix-attached languages such as Korean and Japanese, so `**"책 5권"**처럼` renders the phrase strong and the particle normal instead of showing the `**` markers literally.
 - **Tables** with customisable borders, cell alignment, and per-column widths.
 - **Task lists** rendered as checkboxes.
 - **Fenced and inline code** with independent per-block horizontal scrolling and selection highlighting.

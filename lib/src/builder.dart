@@ -125,6 +125,7 @@ class MarkdownBuilder implements md.NodeVisitor {
     this.fitContent = false,
     this.onSelectionChanged,
     this.onTapText,
+    this.forceStrutHeight = true,
     this.contextMenuBuilder,
     this.selectionArea = false,
     this.softLineBreak = false,
@@ -184,6 +185,16 @@ class MarkdownBuilder implements md.NodeVisitor {
 
   /// Default tap handler used when [selectable] is set to true
   final VoidCallback? onTapText;
+
+  /// Whether the strut height is forced onto every line of a text block.
+  ///
+  /// Defaults to true, which keeps a consistent line height within each block
+  /// so mixed font weights no longer shift it. Set to false to let lines grow
+  /// to their natural height; the [StrutStyle] is still applied as a minimum.
+  ///
+  /// The strut is never forced for a block containing a [WidgetSpan], which
+  /// may be taller than the strut and must be able to expand its line.
+  final bool forceStrutHeight;
 
   /// Builds the text selection toolbar when [selectable] is set to true.
   ///
@@ -523,7 +534,7 @@ class MarkdownBuilder implements md.NodeVisitor {
           }
         }
       } else if (tag == 'table') {
-        if (styleSheet.tableColumnWidth is FixedColumnWidth || styleSheet.tableColumnWidth is IntrinsicColumnWidth) {
+        if (_tableNeedsHorizontalScroll(_tableColumnWidth)) {
           child = _ScrollControllerBuilder(
             builder: (BuildContext context, ScrollController tableScrollController, Widget? child) {
               return Scrollbar(
@@ -678,9 +689,41 @@ class MarkdownBuilder implements md.NodeVisitor {
     _lastVisitedTag = tag;
   }
 
+  /// The column width used for every table cell.
+  ///
+  /// This is [MarkdownStyleSheet.tableColumnWidth], capped at
+  /// [MarkdownStyleSheet.tableMaxColumnWidth] when that is set. A flexible
+  /// column width already shares the viewport, so it is never capped.
+  TableColumnWidth get _tableColumnWidth {
+    final TableColumnWidth columnWidth = styleSheet.tableColumnWidth!;
+    final double? maxColumnWidth = styleSheet.tableMaxColumnWidth;
+    if (maxColumnWidth == null || columnWidth is FlexColumnWidth || columnWidth is FractionColumnWidth) {
+      return columnWidth;
+    }
+    return MinColumnWidth(columnWidth, FixedColumnWidth(maxColumnWidth));
+  }
+
+  /// Whether a table using [columnWidth] must scroll horizontally.
+  ///
+  /// Content-sized columns can grow past the viewport. A composite width
+  /// scrolls only when every part is content-sized: a width with any flex
+  /// part shares the viewport instead.
+  static bool _tableNeedsHorizontalScroll(TableColumnWidth columnWidth) {
+    if (columnWidth is FixedColumnWidth || columnWidth is IntrinsicColumnWidth) {
+      return true;
+    }
+    if (columnWidth is MinColumnWidth) {
+      return _tableNeedsHorizontalScroll(columnWidth.a) && _tableNeedsHorizontalScroll(columnWidth.b);
+    }
+    if (columnWidth is MaxColumnWidth) {
+      return _tableNeedsHorizontalScroll(columnWidth.a) && _tableNeedsHorizontalScroll(columnWidth.b);
+    }
+    return false;
+  }
+
   Widget _buildTable() {
     final Table table = Table(
-      defaultColumnWidth: styleSheet.tableColumnWidth!,
+      defaultColumnWidth: _tableColumnWidth,
       defaultVerticalAlignment: styleSheet.tableVerticalAlignment,
       border: styleSheet.tableBorder,
       children: _tables.removeLast().rows,
@@ -1131,9 +1174,10 @@ class MarkdownBuilder implements md.NodeVisitor {
   Widget _buildRichText(TextSpan text, {TextAlign? textAlign, String? key}) {
     //Adding a unique key prevents the problem of using the same link handler for text spans with the same text
     final Key k = key == null ? UniqueKey() : Key(key);
-    // Force a consistent line height within each text block, derived from the
+    // Keep a consistent line height within each text block, derived from the
     // span's own base style so headers/blockquotes keep their correct height
     // while mixed font weights within a block no longer shift line height.
+    // Callers can opt out and keep the strut as a minimum line height instead.
     final TextStyle? baseStyle = text.style ?? styleSheet.p;
     final StrutStyle? strutStyle = baseStyle != null
         ? StrutStyle(
@@ -1143,7 +1187,7 @@ class MarkdownBuilder implements md.NodeVisitor {
             leading: 0,
             // An inline widget may be taller than the strut; forcing the
             // strut height would clip it.
-            forceStrutHeight: !_hasWidgetSpan(text),
+            forceStrutHeight: forceStrutHeight && !_hasWidgetSpan(text),
           )
         : null;
     final Widget textWidget;
