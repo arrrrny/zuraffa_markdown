@@ -529,7 +529,7 @@ class MarkdownBuilder implements md.NodeVisitor {
           }
         }
       } else if (tag == 'table') {
-        if (styleSheet.tableColumnWidth is FixedColumnWidth || styleSheet.tableColumnWidth is IntrinsicColumnWidth) {
+        if (_tableNeedsHorizontalScroll(_tableColumnWidth)) {
           child = _ScrollControllerBuilder(
             builder: (BuildContext context, ScrollController tableScrollController, Widget? child) {
               return Scrollbar(
@@ -684,9 +684,41 @@ class MarkdownBuilder implements md.NodeVisitor {
     _lastVisitedTag = tag;
   }
 
+  /// The column width used for every table cell.
+  ///
+  /// This is [MarkdownStyleSheet.tableColumnWidth], capped at
+  /// [MarkdownStyleSheet.tableMaxColumnWidth] when that is set. A flexible
+  /// column width already shares the viewport, so it is never capped.
+  TableColumnWidth get _tableColumnWidth {
+    final TableColumnWidth columnWidth = styleSheet.tableColumnWidth!;
+    final double? maxColumnWidth = styleSheet.tableMaxColumnWidth;
+    if (maxColumnWidth == null || columnWidth is FlexColumnWidth || columnWidth is FractionColumnWidth) {
+      return columnWidth;
+    }
+    return MinColumnWidth(columnWidth, FixedColumnWidth(maxColumnWidth));
+  }
+
+  /// Whether a table using [columnWidth] must scroll horizontally.
+  ///
+  /// Content-sized columns can grow past the viewport. A composite width
+  /// scrolls only when every part is content-sized: a width with any flex
+  /// part shares the viewport instead.
+  static bool _tableNeedsHorizontalScroll(TableColumnWidth columnWidth) {
+    if (columnWidth is FixedColumnWidth || columnWidth is IntrinsicColumnWidth) {
+      return true;
+    }
+    if (columnWidth is MinColumnWidth) {
+      return _tableNeedsHorizontalScroll(columnWidth.a) && _tableNeedsHorizontalScroll(columnWidth.b);
+    }
+    if (columnWidth is MaxColumnWidth) {
+      return _tableNeedsHorizontalScroll(columnWidth.a) && _tableNeedsHorizontalScroll(columnWidth.b);
+    }
+    return false;
+  }
+
   Widget _buildTable() {
     final Table table = Table(
-      defaultColumnWidth: styleSheet.tableColumnWidth!,
+      defaultColumnWidth: _tableColumnWidth,
       defaultVerticalAlignment: styleSheet.tableVerticalAlignment,
       border: styleSheet.tableBorder,
       children: _tables.removeLast().rows,
