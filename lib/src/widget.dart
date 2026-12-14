@@ -213,12 +213,14 @@ abstract class MarkdownWidget extends StatefulWidget {
     this.onSelectionChanged,
     this.onTapLink,
     this.onTapText,
+    this.forceStrutHeight = true,
     this.contextMenuBuilder = _defaultContextMenuBuilder,
     this.imageDirectory,
     this.blockSyntaxes,
     this.inlineSyntaxes,
     this.extensionSet,
     this.imageBuilder,
+    this.imageErrorBuilder,
     this.checkboxBuilder,
     this.bulletBuilder,
     this.builders = const <String, MarkdownElementBuilder>{},
@@ -272,6 +274,18 @@ abstract class MarkdownWidget extends StatefulWidget {
   /// Default tap handler used when [selectable] is set to true
   final VoidCallback? onTapText;
 
+  /// Whether the strut height is forced onto every line of a text block.
+  ///
+  /// Defaults to true, which keeps a consistent line height within each block
+  /// so mixed font weights no longer shift it. Set to false to let lines grow
+  /// to their natural height; the [StrutStyle] is still applied as a minimum.
+  ///
+  /// The strut is never forced for a block containing a [WidgetSpan], which
+  /// may be taller than the strut and must be able to expand its line.
+  ///
+  /// Changing this re-parses the Markdown.
+  final bool forceStrutHeight;
+
   /// Builds the text selection toolbar when [selectable] is set to true.
   ///
   /// Defaults to the platform-adaptive Flutter text selection toolbar. Set this
@@ -313,6 +327,14 @@ abstract class MarkdownWidget extends StatefulWidget {
 
   /// Call when build an image widget.
   final MarkdownImageBuilder? imageBuilder;
+
+  /// Call when an image fails to load or decode.
+  ///
+  /// When provided, it is used instead of the default error widget (which
+  /// renders the image's alt text, or an empty box when there is none). It
+  /// only applies when [imageBuilder] is null, since a custom [imageBuilder]
+  /// owns its own error handling.
+  final ImageErrorWidgetBuilder? imageErrorBuilder;
 
   /// Call when build a checkbox widget.
   final MarkdownCheckboxBuilder? checkboxBuilder;
@@ -465,6 +487,7 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
     if (widget.data != oldWidget.data ||
         widget.styleSheet != oldWidget.styleSheet ||
         widget.selectable != oldWidget.selectable ||
+        widget.forceStrutHeight != oldWidget.forceStrutHeight ||
         widget.contextMenuBuilder != oldWidget.contextMenuBuilder ||
         widget.relaxedEmphasis != oldWidget.relaxedEmphasis) {
       _parseMarkdown();
@@ -529,6 +552,7 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
       styleSheet: styleSheet,
       imageDirectory: widget.imageDirectory,
       imageBuilder: widget.imageBuilder,
+      imageErrorBuilder: widget.imageErrorBuilder,
       checkboxBuilder: widget.checkboxBuilder,
       bulletBuilder: widget.bulletBuilder,
       builders: widget.builders,
@@ -537,6 +561,7 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
       listItemCrossAxisAlignment: widget.listItemCrossAxisAlignment,
       onSelectionChanged: widget.onSelectionChanged,
       onTapText: widget.onTapText,
+      forceStrutHeight: widget.forceStrutHeight,
       contextMenuBuilder: widget.contextMenuBuilder,
       selectionArea: usesSelectableRegion,
       softLineBreak: widget.softLineBreak,
@@ -735,12 +760,14 @@ class MarkdownBody extends MarkdownWidget {
     super.onSelectionChanged,
     super.onTapLink,
     super.onTapText,
+    super.forceStrutHeight,
     super.contextMenuBuilder,
     super.imageDirectory,
     super.blockSyntaxes,
     super.inlineSyntaxes,
     super.extensionSet,
     super.imageBuilder,
+    super.imageErrorBuilder,
     super.checkboxBuilder,
     super.bulletBuilder,
     super.builders,
@@ -792,12 +819,14 @@ class Markdown extends MarkdownWidget {
     super.onSelectionChanged,
     super.onTapLink,
     super.onTapText,
+    super.forceStrutHeight,
     super.contextMenuBuilder,
     super.imageDirectory,
     super.blockSyntaxes,
     super.inlineSyntaxes,
     super.extensionSet,
     super.imageBuilder,
+    super.imageErrorBuilder,
     super.checkboxBuilder,
     super.bulletBuilder,
     super.builders,

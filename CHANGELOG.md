@@ -1,6 +1,7 @@
 ## 7.6.2
 
 * **Fixed: a paragraph followed by a lone hyphen is no longer swallowed by an empty bullet** (#17). Text ending in a break line and a `-` line rendered as just `•`, dropping everything before it: `markdown` 7.3.1 parsed the hyphen as an empty list item instead of a setext heading underline. The dependency is now `markdown` `^7.4.0`, which keeps the paragraph text (matching GitHub's rendering) and is covered by a regression test in `test/list_test.dart`.
+* **Added a `forceStrutHeight` opt-out for the forced line height** (#89). Every text block was laid out with a forced `StrutStyle`, which clips lines when a block mixes font sizes or uses custom fonts. `Markdown`, `MarkdownBody`, `MarkdownWidget` and `MarkdownBuilder` now take `forceStrutHeight` (default `true`); set it to `false` and the strut still applies as a minimum line height while lines grow to their natural height. Blocks containing an inline `WidgetSpan` remain exempt from forcing. Changing the parameter re-parses the Markdown.
 * **Fixed: an image source that is not an image no longer disappears** (#52). `MarkdownBody` built an `Image` for every `![alt](src)` and, when the source was not decodable as an image (the reported case was an SVG document served over HTTP), the decode error was swallowed by an empty error widget. The image error now renders the alt text instead, for network, asset, file and `data:` image sources; a source with no usable scheme (e.g. `mailto:`) renders its alt text too instead of being dropped.
 * **Fixed: the README's migration guide named the wrong source package.** The
   "Migrating from" section and both of its diffs read `zuraffa_markdown` on both
@@ -8,6 +9,7 @@
   The source is `flutter_markdown_plus` 1.0.12. This corrects the text that shipped
   in 7.6.1's pub.dev listing (review finding on #1).
 * **Fixed: an application on the SDK's `MaterialApp` now keeps its own theme** (review finding on #1). `kFallbackStyle` read `material_ui`'s `Theme.of(context)` unconditionally, but that only resolves a `material_ui` ancestor — under an SDK `MaterialApp` it silently returned `material_ui`'s built-in fallback theme, so the app's colours and typography were dropped from rendered Markdown without any error. Both fallbacks now pick the family from the tree: `MarkdownStyleSheet.fromSdkTheme` / `fromSdkCupertinoTheme` read the SDK theme when an SDK `Theme`/`CupertinoTheme` ancestor is present, otherwise the `material_ui`/`cupertino_ui` one. Both theme families now work in the same package, and both are covered by `test/theme_family_test.dart`.
+* **Added: a custom image error builder** (#16). `MarkdownWidget.imageErrorBuilder` lets a caller supply its own error widget for an image that fails to load or decode, instead of the default alt-text fallback (or empty box). It applies only when `imageBuilder` is null, since a custom image builder owns its own error handling.
 
 ## 7.6.1
 

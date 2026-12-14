@@ -115,6 +115,7 @@ class MarkdownBuilder implements md.NodeVisitor {
     required this.styleSheet,
     required this.imageDirectory,
     required this.imageBuilder,
+    this.imageErrorBuilder,
     required this.checkboxBuilder,
     required this.bulletBuilder,
     required this.builders,
@@ -123,6 +124,7 @@ class MarkdownBuilder implements md.NodeVisitor {
     this.fitContent = false,
     this.onSelectionChanged,
     this.onTapText,
+    this.forceStrutHeight = true,
     this.contextMenuBuilder,
     this.selectionArea = false,
     this.softLineBreak = false,
@@ -152,6 +154,9 @@ class MarkdownBuilder implements md.NodeVisitor {
   /// Call when build an image widget.
   final MarkdownImageBuilder? imageBuilder;
 
+  /// Call when an image fails to load or decode.
+  final ImageErrorWidgetBuilder? imageErrorBuilder;
+
   /// Call when build a checkbox widget.
   final MarkdownCheckboxBuilder? checkboxBuilder;
 
@@ -179,6 +184,16 @@ class MarkdownBuilder implements md.NodeVisitor {
 
   /// Default tap handler used when [selectable] is set to true
   final VoidCallback? onTapText;
+
+  /// Whether the strut height is forced onto every line of a text block.
+  ///
+  /// Defaults to true, which keeps a consistent line height within each block
+  /// so mixed font weights no longer shift it. Set to false to let lines grow
+  /// to their natural height; the [StrutStyle] is still applied as a minimum.
+  ///
+  /// The strut is never forced for a block containing a [WidgetSpan], which
+  /// may be taller than the strut and must be able to expand its line.
+  final bool forceStrutHeight;
 
   /// Builds the text selection toolbar when [selectable] is set to true.
   ///
@@ -560,6 +575,17 @@ class MarkdownBuilder implements md.NodeVisitor {
 
       _addBlockChild(child);
     } else {
+      // An unknown container element (the `div` behind `> [!NOTE]`) can reach
+      // here with too few inlines to unwind: `.removeLast()` then threw
+      // RangeError and `.last` would too. Nothing to close in that case (#21).
+      if (_inlines.length < 2) {
+        _addAnonymousBlockIfNeeded();
+        if (_currentBlockTag == tag) {
+          _currentBlockTag = null;
+        }
+        _lastVisitedTag = tag;
+        return;
+      }
       final _InlineElement current = _inlines.removeLast();
       final _InlineElement parent = _inlines.last;
       EdgeInsets padding = EdgeInsets.zero;
@@ -707,16 +733,15 @@ class MarkdownBuilder implements md.NodeVisitor {
       // alternative the author gave for it, so render that instead of an
       // invisible box when the image cannot be decoded (issue #52).
       final String? altText = alt != null && alt.isNotEmpty ? alt : null;
-      child = kDefaultImageBuilder(
-        uri,
-        imageDirectory,
-        width,
-        height,
-        errorBuilder: altText == null
-            ? null
-            : (BuildContext context, Object error, StackTrace? stackTrace) =>
-                  _buildRichText(TextSpan(text: altText, style: style)),
-      );
+      // An explicit error builder wins over the alt-text fallback: the caller
+      // asked for its own error widget (issue #16).
+      final ImageErrorWidgetBuilder? errorBuilder =
+          imageErrorBuilder ??
+          (altText == null
+              ? null
+              : (BuildContext context, Object error, StackTrace? stackTrace) =>
+                    _buildRichText(TextSpan(text: altText, style: style)));
+      child = kDefaultImageBuilder(uri, imageDirectory, width, height, errorBuilder: errorBuilder);
     }
 
     if (_linkHandlers.isNotEmpty) {
@@ -874,20 +899,25 @@ class MarkdownBuilder implements md.NodeVisitor {
       }
     }
 
-    final _InlineElement inline = _inlines.single;
-    if (inline.children.isNotEmpty) {
-      final List<Widget> mergedInlines = _mergeInlineChildren(inline.children, textAlign);
-      final Wrap wrap = Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        alignment: blockAlignment,
-        children: mergedInlines,
-      );
+    // Not `.single`: an unknown container element (e.g. the `div` that
+    // `> [!NOTE]` alert syntax produces) can leave more than one inline here,
+    // and `.single` threw "Bad state: Too many elements" (#21). Emit one Wrap
+    // per inline instead; this preserves the single-element behaviour exactly.
+    for (final _InlineElement inline in _inlines) {
+      if (inline.children.isNotEmpty) {
+        final List<Widget> mergedInlines = _mergeInlineChildren(inline.children, textAlign);
+        final Wrap wrap = Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          alignment: blockAlignment,
+          children: mergedInlines,
+        );
 
-      if (textPadding == EdgeInsets.zero) {
-        _addBlockChild(wrap);
-      } else {
-        final Padding padding = Padding(padding: textPadding, child: wrap);
-        _addBlockChild(padding);
+        if (textPadding == EdgeInsets.zero) {
+          _addBlockChild(wrap);
+        } else {
+          final Padding padding = Padding(padding: textPadding, child: wrap);
+          _addBlockChild(padding);
+        }
       }
     }
 
@@ -1088,9 +1118,10 @@ class MarkdownBuilder implements md.NodeVisitor {
   Widget _buildRichText(TextSpan text, {TextAlign? textAlign, String? key}) {
     //Adding a unique key prevents the problem of using the same link handler for text spans with the same text
     final Key k = key == null ? UniqueKey() : Key(key);
-    // Force a consistent line height within each text block, derived from the
+    // Keep a consistent line height within each text block, derived from the
     // span's own base style so headers/blockquotes keep their correct height
     // while mixed font weights within a block no longer shift line height.
+    // Callers can opt out and keep the strut as a minimum line height instead.
     final TextStyle? baseStyle = text.style ?? styleSheet.p;
     final StrutStyle? strutStyle = baseStyle != null
         ? StrutStyle(
@@ -1100,7 +1131,7 @@ class MarkdownBuilder implements md.NodeVisitor {
             leading: 0,
             // An inline widget may be taller than the strut; forcing the
             // strut height would clip it.
-            forceStrutHeight: !_hasWidgetSpan(text),
+            forceStrutHeight: forceStrutHeight && !_hasWidgetSpan(text),
           )
         : null;
     final Widget textWidget;
