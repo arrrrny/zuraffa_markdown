@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../demos/basic_markdown_demo.dart';
 import '../demos/centered_header_demo.dart';
+import '../demos/custom_block_markdown_demo.dart';
 import '../demos/custom_bullet_list_demo.dart';
 import '../demos/extended_emoji_demo.dart';
 import '../demos/link_parameters_demo.dart';
@@ -37,6 +38,7 @@ class HomeScreen extends StatelessWidget {
     const CenteredHeaderDemo(),
     const MarkdownBodyShrinkWrapDemo(),
     const CustomBulletListDemo(),
+    const CustomBlockMarkdownDemo(),
   ];
 
   @override
