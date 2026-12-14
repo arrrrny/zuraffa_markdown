@@ -38,6 +38,7 @@ import 'unknown_container_test.dart' as unknown_container_test;
 import 'text_test.dart' as text_test;
 import 'theme_family_test.dart' as theme_family_test;
 import 'uri_test.dart' as uri_test;
+import 'video_test.dart' as video_test;
 
 void main() {
   accessibility_test.defineTests();
@@ -76,4 +77,5 @@ void main() {
   text_scaler.defineTests();
   unknown_container_test.defineTests();
   uri_test.defineTests();
+  video_test.defineTests();
 }

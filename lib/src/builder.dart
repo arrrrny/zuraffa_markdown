@@ -117,6 +117,7 @@ class MarkdownBuilder implements md.NodeVisitor {
     required this.imageDirectory,
     required this.imageBuilder,
     this.imageErrorBuilder,
+    this.videoBuilder,
     required this.checkboxBuilder,
     required this.bulletBuilder,
     required this.builders,
@@ -159,6 +160,14 @@ class MarkdownBuilder implements md.NodeVisitor {
 
   /// Call when an image fails to load or decode.
   final ImageErrorWidgetBuilder? imageErrorBuilder;
+
+  /// Call when building a video widget.
+  ///
+  /// A video is a link (`a`) or image (`img`) whose target ends with a video
+  /// file extension. The package ships no video player, so a custom builder is
+  /// the only way a video is rendered as anything other than its link text or
+  /// image source.
+  final MarkdownVideoBuilder? videoBuilder;
 
   /// Call when build a checkbox widget.
   final MarkdownCheckboxBuilder? checkboxBuilder;
@@ -668,6 +677,13 @@ class MarkdownBuilder implements md.NodeVisitor {
         if (!builders.containsKey('a')) {
           _linkHandlers.removeLast();
         }
+        final Uri? destination = Uri.tryParse(element.attributes['href'] ?? '');
+        if (videoBuilder != null && destination != null && _isVideoUri(destination)) {
+          final String text = element.textContent;
+          current.children
+            ..clear()
+            ..add(videoBuilder!(destination, element.attributes['title'], text.isEmpty ? null : text));
+        }
       } else if (tag == 'sup') {
         final Widget c = current.children.last;
         final InlineSpan? inlineSpan = _getInlineSpanFromText(c);
@@ -750,6 +766,16 @@ class MarkdownBuilder implements md.NodeVisitor {
     return table;
   }
 
+  /// Video file extensions recognized by [_isVideoUri].
+  static const Set<String> _videoExtensions = <String>{'mp4', 'm4v', 'mov', 'webm', 'ogv'};
+
+  /// Whether [uri] points at a video file, judged by its path extension.
+  static bool _isVideoUri(Uri uri) {
+    final String path = uri.path.toLowerCase();
+    final int dot = path.lastIndexOf('.');
+    return dot >= 0 && _videoExtensions.contains(path.substring(dot + 1));
+  }
+
   Widget _buildImage(String src, String? title, String? alt, TextStyle? style) {
     final List<String> parts = src.split('#');
     if (parts.isEmpty) {
@@ -774,7 +800,9 @@ class MarkdownBuilder implements md.NodeVisitor {
     }
 
     Widget child;
-    if (imageBuilder != null) {
+    if (videoBuilder != null && _isVideoUri(uri)) {
+      child = videoBuilder!(uri, title, alt);
+    } else if (imageBuilder != null) {
       child = imageBuilder!(uri, title, alt);
     } else {
       // A source that turns out not to be an image (an SVG document, an HTML
