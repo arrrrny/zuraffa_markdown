@@ -1236,6 +1236,8 @@ class MarkdownBuilder implements md.NodeVisitor {
         textScaler: styleSheet.textScaler,
         textAlign: textAlign ?? TextAlign.start,
         strutStyle: strutStyle,
+        // SelectableText has no overflow parameter: maxLines is forwarded,
+        // overflow is intentionally dropped on this path (see Text.rich below).
         maxLines: maxLines,
         onSelectionChanged: onSelectionChanged != null
             ? (TextSelection selection, SelectionChangedCause? cause) =>

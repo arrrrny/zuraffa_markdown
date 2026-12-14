@@ -58,10 +58,15 @@ void defineTests() {
         'Then each SelectableText carries maxLines', (WidgetTester tester) async {
       // A bare tree has no Overlay, so selection keeps the legacy per-block
       // SelectableText implementation.
-      await tester.pumpWidget(boilerplate(const MarkdownBody(data: 'Hello', selectable: true, maxLines: 1)));
+      await tester.pumpWidget(
+        boilerplate(const MarkdownBody(data: 'Hello', selectable: true, maxLines: 1, overflow: TextOverflow.ellipsis)),
+      );
 
       final SelectableText text = tester.widget<SelectableText>(find.byType(SelectableText));
       expect(text.maxLines, 1);
+      // SelectableText exposes no overflow property, so the widget's overflow
+      // has no channel on this path and cannot be asserted; passing it here
+      // pins that it is accepted without error.
     });
 
     testWidgets('Given a selectable MarkdownBody on the shared selection surface '
