@@ -364,6 +364,45 @@ void defineTests() {
       // the header text would be vertically clipped.
       expect(headerText.strutStyle!.fontSize! > bodyText.strutStyle!.fontSize!, isTrue);
     });
+
+    testWidgets('MarkdownBody can opt out of the forced strut height', (WidgetTester tester) async {
+      // A custom font or hard line breaks can lay out differently under a
+      // forced strut height, so callers can keep the strut as a minimum line
+      // height instead (issue #89).
+      const double paragraphFontSize = 17.0;
+      final MarkdownStyleSheet styleSheet = MarkdownStyleSheet(
+        p: const TextStyle(fontSize: paragraphFontSize, height: 1.5),
+      );
+
+      await tester.pumpWidget(
+        boilerplate(MarkdownBody(data: 'normal **bold** text', styleSheet: styleSheet, forceStrutHeight: false)),
+      );
+
+      final Text text = tester.widget<Text>(find.byType(Text));
+      expect(text.strutStyle, isNotNull);
+      expect(text.strutStyle!.forceStrutHeight, isFalse);
+      expect(text.strutStyle!.fontSize, paragraphFontSize);
+      expect(text.strutStyle!.height, 1.5);
+    });
+
+    testWidgets('Markdown forwards the forceStrutHeight opt-out', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const Markdown(data: 'text', forceStrutHeight: false)));
+
+      final Text text = tester.widget<Text>(find.byType(Text));
+      expect(text.strutStyle, isNotNull);
+      expect(text.strutStyle!.forceStrutHeight, isFalse);
+    });
+
+    testWidgets('changing forceStrutHeight re-parses the markdown', (WidgetTester tester) async {
+      Widget build(bool forceStrutHeight) =>
+          boilerplate(MarkdownBody(data: 'text', forceStrutHeight: forceStrutHeight));
+
+      await tester.pumpWidget(build(true));
+      expect(tester.widget<Text>(find.byType(Text)).strutStyle!.forceStrutHeight, isTrue);
+
+      await tester.pumpWidget(build(false));
+      expect(tester.widget<Text>(find.byType(Text)).strutStyle!.forceStrutHeight, isFalse);
+    });
   });
 
   group('Code', () {
