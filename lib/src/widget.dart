@@ -987,18 +987,16 @@ class _RelaxedStrongEmphasisSyntax extends md.InlineSyntax {
   /// delimiters).
   static bool _canOpen(String source, int start, String first) {
     final String? before = start == 0 ? null : source.substring(start - 1, start);
-    final bool precededByWhitespace =
-        before == null || md.DelimiterRun.unicodeWhitespace.contains(before);
-    final bool precededByPunctuation = before != null &&
-        !precededByWhitespace &&
-        md.DelimiterRun.unicodePunctuationPattern.hasMatch(before);
+    final bool precededByWhitespace = before == null || md.DelimiterRun.unicodeWhitespace.contains(before);
+    final bool precededByPunctuation =
+        before != null && !precededByWhitespace && md.DelimiterRun.unicodePunctuationPattern.hasMatch(before);
     final bool followedByWhitespace = md.DelimiterRun.unicodeWhitespace.contains(first);
-    final bool followedByPunctuation = !followedByWhitespace &&
-        md.DelimiterRun.unicodePunctuationPattern.hasMatch(first);
+    final bool followedByPunctuation =
+        !followedByWhitespace && md.DelimiterRun.unicodePunctuationPattern.hasMatch(first);
     final bool isLeftFlanking =
         !followedByWhitespace && (!followedByPunctuation || precededByWhitespace || precededByPunctuation);
-    final bool isRightFlanking = !precededByWhitespace &&
-        (!precededByPunctuation || followedByWhitespace || followedByPunctuation);
+    final bool isRightFlanking =
+        !precededByWhitespace && (!precededByPunctuation || followedByWhitespace || followedByPunctuation);
     return isLeftFlanking && (!isRightFlanking || precededByPunctuation);
   }
 
