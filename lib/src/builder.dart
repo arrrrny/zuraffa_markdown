@@ -189,11 +189,13 @@ class MarkdownBuilder implements md.NodeVisitor {
   /// Defaults to false.
   final bool selectionArea;
 
-  /// The soft line break is used to identify the spaces at the end of aline of
-  /// text and the leading spaces in the immediately following the line of text.
+  /// Whether to keep the spaces at the end of a line and at the start of the
+  /// next line around a soft line break.
   ///
-  /// Default these spaces are removed in accordance with the Markdown
-  /// specification on soft line breaks when lines of text are joined.
+  /// When false (the default) those spaces are removed, as the Markdown
+  /// specification requires. The line break itself is always kept: soft line
+  /// breaks render as line breaks (CommonMark allows either a space or a line
+  /// break, and a Flutter reader expects the line they typed).
   final bool softLineBreak;
 
   final List<String> _listIndents = <String>[];
@@ -347,7 +349,7 @@ class MarkdownBuilder implements md.NodeVisitor {
       // The soft line break is used to identify the spaces at the end of a line
       // of text and the leading spaces in the immediately following the line
       // of text. These spaces are removed in accordance with the Markdown
-      // specification on soft line breaks when lines of text are joined.
+      // specification on soft line breaks.
       final RegExp softLineBreakPattern = RegExp(r' ?\n *');
 
       // Leading spaces following a hard line break are ignored.
@@ -362,7 +364,10 @@ class MarkdownBuilder implements md.NodeVisitor {
       if (softLineBreak) {
         return text;
       }
-      return text.replaceAll(softLineBreakPattern, ' ');
+      // A soft line break renders as a line break. CommonMark allows either a
+      // space or a line break here, and Flutter text is not HTML: a reader
+      // expects the line they typed to stay a line.
+      return text.replaceAll(softLineBreakPattern, '\n');
     }
 
     Widget? child;

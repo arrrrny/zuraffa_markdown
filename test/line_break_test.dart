@@ -263,7 +263,9 @@ void defineTests() {
 
   group('Soft Line Breaks', () {
     testWidgets(
-      // Example 669 from GFM.
+      // Example 669 from GFM. A soft line break renders as a line break:
+      // CommonMark allows either a space or a line break, and Flutter text
+      // shows the line the reader typed.
       'lines of text in paragraph',
       (WidgetTester tester) async {
         const String data = 'foo\nbaz';
@@ -274,7 +276,7 @@ void defineTests() {
 
         final RichText richText = richTextFinder.evaluate().first.widget as RichText;
         final String text = richText.text.toPlainText();
-        expect(text, 'foo baz');
+        expect(text, 'foo\nbaz');
       },
     );
 
@@ -290,9 +292,52 @@ void defineTests() {
 
         final RichText richText = richTextFinder.evaluate().first.widget as RichText;
         final String text = richText.text.toPlainText();
-        expect(text, 'foo baz');
+        expect(text, 'foo\nbaz');
       },
     );
+  });
+
+  group('Preserved Blank Lines', () {
+    testWidgets('two newlines remain a paragraph separator', (WidgetTester tester) async {
+      const String data = 'a\n\nb';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+      final Iterable<Widget> widgets = selfAndDescendantWidgetsOf(find.byType(MarkdownBody), tester);
+      expectTextStrings(widgets, <String>['a', 'b']);
+    });
+
+    testWidgets('three newlines keep one blank line', (WidgetTester tester) async {
+      const String data = 'a\n\n\nb';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+      final Iterable<Widget> widgets = selfAndDescendantWidgetsOf(find.byType(MarkdownBody), tester);
+      expectTextStrings(widgets, <String>['a', '\u200B', 'b']);
+    });
+
+    testWidgets('four newlines keep two blank lines', (WidgetTester tester) async {
+      const String data = 'a\n\n\n\nb';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+      final Iterable<Widget> widgets = selfAndDescendantWidgetsOf(find.byType(MarkdownBody), tester);
+      expectTextStrings(widgets, <String>['a', '\u200B', '\u200B', 'b']);
+    });
+
+    testWidgets('blank lines inside a fenced code block are untouched', (WidgetTester tester) async {
+      const String data = '```\na\n\n\nb\n```';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+      final Iterable<Widget> widgets = selfAndDescendantWidgetsOf(find.byType(MarkdownBody), tester);
+      expectTextStrings(widgets, <String>['a\n\n\nb']);
+    });
+
+    testWidgets('blank lines between list items do not split the list', (WidgetTester tester) async {
+      const String data = '- a\n\n\n- b';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+      final Iterable<Widget> widgets = selfAndDescendantWidgetsOf(find.byType(MarkdownBody), tester);
+      expectTextStrings(widgets, <String>['•', 'a', '•', 'b']);
+      expect(widgets.whereType<RichText>().any((RichText w) => w.text.toPlainText().contains('\u200B')), isFalse);
+    });
   });
 
   group('HTML Line Breaks', () {

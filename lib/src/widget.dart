@@ -355,11 +355,13 @@ abstract class MarkdownWidget extends StatefulWidget {
   /// does not allow for intrinsic height measurements.
   final MarkdownListItemCrossAxisAlignment listItemCrossAxisAlignment;
 
-  /// The soft line break is used to identify the spaces at the end of aline of
-  /// text and the leading spaces in the immediately following the line of text.
+  /// Whether to keep the spaces at the end of a line and at the start of the
+  /// next line around a soft line break.
   ///
-  /// Default these spaces are removed in accordance with the Markdown
-  /// specification on soft line breaks when lines of text are joined.
+  /// When false (the default) those spaces are removed, as the Markdown
+  /// specification requires. The line break itself is always kept: soft line
+  /// breaks render as line breaks (CommonMark allows either a space or a line
+  /// break, and a Flutter reader expects the line they typed).
   final bool softLineBreak;
 
   /// Whether to keep block separators when text is copied from several blocks.
@@ -491,7 +493,10 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
     );
 
     // Parse the source Markdown data into nodes of an Abstract Syntax Tree.
-    final List<String> lines = const LineSplitter().convert(widget.data);
+    // Extra blank lines are preserved first: the Markdown parser treats every
+    // run of blank lines as a single block separator, so three or four
+    // newlines would otherwise render exactly like two.
+    final List<String> lines = _withPreservedBlankLines(const LineSplitter().convert(widget.data));
     final List<md.Node> astNodes = document.parseLines(lines);
 
     // Configure a Markdown widget builder to traverse the AST nodes and
@@ -917,4 +922,70 @@ class _ThematicBreakSyntax extends md.BlockSyntax {
 
   @override
   md.Node parse(md.BlockParser parser) => _rule.parse(parser);
+}
+
+/// Zero-width space used as the text of a preserved blank line. It renders as
+/// an empty line without adding visible characters.
+const String _blankLineMarker = '\u200B';
+
+final RegExp _fencePattern = RegExp(r'^ {0,3}(`{3,}|~{3,})');
+final RegExp _containerLinePattern = RegExp(r'^( {0,3}([-*+]|\d{1,9}[.)])(\s|$)| {0,3}>| {0,3}\|| )');
+
+/// Re-inserts blank lines the Markdown block parser would collapse.
+///
+/// The parser treats any run of blank lines as one block separator, so three
+/// or four newlines render exactly like two. For each run of two or more blank
+/// lines between two top-level blocks, this keeps the first as the normal
+/// separator and turns every extra one into an empty paragraph (a zero-width
+/// space line). Fenced code blocks are left byte-for-byte untouched, and runs
+/// that touch a list, blockquote, table or indented continuation are skipped so
+/// the inserted line cannot break a container block apart.
+List<String> _withPreservedBlankLines(List<String> lines) {
+  final List<String> result = <String>[];
+  String? fence;
+  int index = 0;
+  while (index < lines.length) {
+    final String line = lines[index];
+    final RegExpMatch? fenceMatch = _fencePattern.firstMatch(line);
+    if (fenceMatch != null) {
+      final String marker = fenceMatch.group(1)!;
+      if (fence == null) {
+        fence = marker[0];
+      } else if (marker[0] == fence) {
+        fence = null;
+      }
+      result.add(line);
+      index++;
+      continue;
+    }
+    if (fence != null || line.trim().isNotEmpty) {
+      result.add(line);
+      index++;
+      continue;
+    }
+    int end = index;
+    while (end < lines.length && lines[end].trim().isEmpty) {
+      end++;
+    }
+    final int run = end - index;
+    final String? previous = result.isEmpty ? null : result.last;
+    final String? next = end < lines.length ? lines[end] : null;
+    final bool preserve =
+        run >= 2 &&
+        previous != null &&
+        next != null &&
+        !_containerLinePattern.hasMatch(previous) &&
+        !_containerLinePattern.hasMatch(next);
+    if (preserve) {
+      result.add('');
+      for (int extra = 1; extra < run; extra++) {
+        result.add(_blankLineMarker);
+        result.add('');
+      }
+    } else {
+      result.addAll(lines.sublist(index, end));
+    }
+    index = end;
+  }
+  return result;
 }

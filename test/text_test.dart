@@ -58,7 +58,7 @@ void defineTests() {
 
         final Iterable<Widget> widgets = selfAndDescendantWidgetsOf(find.byType(MarkdownBody), tester);
         expectWidgetTypes(widgets, <Type>[MarkdownBody, Column, Wrap, Text, RichText]);
-        expectTextStrings(widgets, <String>['aaa bbb']);
+        expectTextStrings(widgets, <String>['aaa\nbbb']);
       },
     );
   });
@@ -96,7 +96,7 @@ void defineTests() {
 
       final Iterable<Widget> widgets = selfAndDescendantWidgetsOf(find.byType(MarkdownBody), tester);
       expectWidgetTypes(widgets, <Type>[MarkdownBody, Column, Wrap, Text, RichText]);
-      expectTextStrings(widgets, <String>['line 1. line 2.']);
+      expectTextStrings(widgets, <String>['line 1.\nline 2.']);
     });
 
     testWidgets('non-applicable line break', (WidgetTester tester) async {
@@ -105,7 +105,7 @@ void defineTests() {
 
       final Iterable<Widget> widgets = selfAndDescendantWidgetsOf(find.byType(MarkdownBody), tester);
       expectWidgetTypes(widgets, <Type>[MarkdownBody, Column, Wrap, Text, RichText]);
-      expectTextStrings(widgets, <String>['line 1. line 2.']);
+      expectTextStrings(widgets, <String>['line 1.\nline 2.']);
     });
 
     testWidgets('soft line break', (WidgetTester tester) async {
