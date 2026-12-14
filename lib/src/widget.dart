@@ -42,6 +42,14 @@ typedef MarkdownTapLinkCallback = void Function(String text, String? href, Strin
 /// Used by [MarkdownWidget.imageBuilder]
 typedef MarkdownImageBuilder = Widget Function(Uri uri, String? title, String? alt);
 
+/// Signature for custom video widget.
+///
+/// [alt] is the image's alt text for `img` elements, and the link text for
+/// `a` elements.
+///
+/// Used by [MarkdownWidget.videoBuilder]
+typedef MarkdownVideoBuilder = Widget Function(Uri uri, String? title, String? alt);
+
 /// Signature for custom checkbox widget.
 ///
 /// Used by [MarkdownWidget.checkboxBuilder]
@@ -244,6 +252,7 @@ abstract class MarkdownWidget extends StatefulWidget {
     this.extensionSet,
     this.imageBuilder,
     this.imageErrorBuilder,
+    this.videoBuilder,
     this.checkboxBuilder,
     this.bulletBuilder,
     this.builders = const <String, MarkdownElementBuilder>{},
@@ -396,6 +405,19 @@ abstract class MarkdownWidget extends StatefulWidget {
   /// only applies when [imageBuilder] is null, since a custom [imageBuilder]
   /// owns its own error handling.
   final ImageErrorWidgetBuilder? imageErrorBuilder;
+
+  /// Call when building a video widget.
+  ///
+  /// A video is a link (`a`) or image (`img`) whose target ends with one of
+  /// the extensions in [MarkdownBuilder.videoExtensions]. The package
+  /// ships no video player; provide one here (for example backed by
+  /// `video_player`). When this is null such elements render as usual: a link
+  /// stays a link, and an image source is handed to [imageBuilder] or the
+  /// default image builder.
+  ///
+  /// `alt` is the image's alt text for `img` elements, and the link text for
+  /// `a` elements.
+  final MarkdownVideoBuilder? videoBuilder;
 
   /// Call when build a checkbox widget.
   final MarkdownCheckboxBuilder? checkboxBuilder;
@@ -667,6 +689,7 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
       imageDirectory: widget.imageDirectory,
       imageBuilder: widget.imageBuilder,
       imageErrorBuilder: widget.imageErrorBuilder,
+      videoBuilder: widget.videoBuilder,
       checkboxBuilder: widget.checkboxBuilder,
       bulletBuilder: widget.bulletBuilder,
       builders: widget.builders,
@@ -888,6 +911,7 @@ class MarkdownBody extends MarkdownWidget {
     super.extensionSet,
     super.imageBuilder,
     super.imageErrorBuilder,
+    super.videoBuilder,
     super.checkboxBuilder,
     super.bulletBuilder,
     super.builders,
@@ -950,6 +974,7 @@ class Markdown extends MarkdownWidget {
     super.extensionSet,
     super.imageBuilder,
     super.imageErrorBuilder,
+    super.videoBuilder,
     super.checkboxBuilder,
     super.bulletBuilder,
     super.builders,
