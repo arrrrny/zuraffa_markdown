@@ -72,6 +72,21 @@ void defineTests() {
         'Item 5',
       ]);
     });
+
+    testWidgets('custom bullet builder without intrinsic dimensions', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(
+            data: '- Item 1',
+            bulletBuilder: (MarkdownBulletParameters parameters) => LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints constraints) => const SizedBox(width: 4, height: 4),
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('Ordered List', () {
@@ -135,9 +150,11 @@ void defineTests() {
 
       await tester.pumpWidget(
         boilerplate(
-          const MediaQuery(
-            data: MediaQueryData(textScaler: TextScaler.linear(2.0)),
-            child: MarkdownBody(data: data),
+          Builder(
+            builder: (BuildContext context) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(2.0)),
+              child: MarkdownBody(data: data),
+            ),
           ),
         ),
       );
@@ -150,11 +167,19 @@ void defineTests() {
         hasLength(1),
         reason: 'a scaled ordinal must stay on one line instead of wrapping its period',
       );
-      expect(
-        ordinal.size.width,
-        greaterThanOrEqualTo(ordinal.getMaxIntrinsicWidth(double.infinity)),
-        reason: 'the ordinal column must grow to fit the scaled text',
+      final RenderBox markerCell = tester.renderObject<RenderBox>(
+        find.ancestor(of: find.text('10.'), matching: find.byType(IntrinsicWidth)),
       );
+      final double indentWidth = tester
+          .widget<ConstrainedBox>(find.ancestor(of: find.text('10.'), matching: find.byType(ConstrainedBox)).first)
+          .constraints
+          .minWidth;
+      expect(
+        markerCell.size.width,
+        greaterThan(indentWidth),
+        reason: 'a scaled two-digit ordinal must grow the marker cell past the indent',
+      );
+      expect(tester.takeException(), isNull, reason: 'the list row must not overflow');
     });
   });
 
