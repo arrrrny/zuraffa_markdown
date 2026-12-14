@@ -69,11 +69,30 @@ class WarningBuilder extends MarkdownElementBuilder {
   ) {
     return ColoredBox(
       color: Colors.orange,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[const Text('WARNING'), ?child],
-      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[const Text('WARNING'), ?child]),
     );
+  }
+}
+
+/// Records the child widget the new hook receives, without altering it.
+class ChildRecordingBuilder extends MarkdownElementBuilder {
+  bool called = false;
+  Widget? child;
+
+  @override
+  bool isBlockElement() => true;
+
+  @override
+  Widget? visitElementAfterWithContextAndChild(
+    BuildContext context,
+    md.Element element,
+    TextStyle? preferredStyle,
+    TextStyle? parentStyle,
+    Widget? child,
+  ) {
+    called = true;
+    this.child = child;
+    return child;
   }
 }
 
@@ -100,6 +119,44 @@ void defineTests() {
       expect(rendered, contains('Hello bold world'));
       expect(rendered, contains('one'));
       expect(rendered, contains('two'));
+    });
+
+    testWidgets('a blank block body reaches the builder as a null child', (WidgetTester tester) async {
+      final ChildRecordingBuilder builder = ChildRecordingBuilder();
+      await tester.pumpWidget(
+        boilerplate(
+          Markdown(
+            data: '::: warning\n\n:::\n',
+            extensionSet: md.ExtensionSet.none,
+            blockSyntaxes: <md.BlockSyntax>[WarningBlockSyntax()],
+            builders: <String, MarkdownElementBuilder>{'warning': builder},
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(builder.called, isTrue);
+      expect(builder.child, isNull);
+    });
+
+    testWidgets('self-nesting is bounded by the markdown parser', (WidgetTester tester) async {
+      final String data = <String>[
+        ...List<String>.filled(200, '::: warning\n'),
+        'body\n',
+        ...List<String>.filled(200, ':::\n'),
+      ].join();
+      await tester.pumpWidget(
+        boilerplate(
+          Markdown(
+            data: data,
+            extensionSet: md.ExtensionSet.none,
+            blockSyntaxes: <md.BlockSyntax>[WarningBlockSyntax()],
+            builders: <String, MarkdownElementBuilder>{'warning': WarningBuilder()},
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
     });
   });
 }

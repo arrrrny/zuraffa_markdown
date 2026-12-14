@@ -132,7 +132,7 @@ abstract class MarkdownElementBuilder {
   ///
   /// [child] is the widget the default rendering would use for the element's
   /// children: a [Column] of the children's widgets for a block element, or
-  /// `null` when the element has no children.
+  /// `null` when the element produced no child widgets.
   ///
   /// Override this instead of [visitElementAfterWithContext] when the custom
   /// widget must wrap the Markdown rendered inside the element — for example
