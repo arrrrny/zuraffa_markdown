@@ -62,7 +62,8 @@ void defineTests() {
     await gesture.up();
     await tester.pump();
 
-    // The second block was part of the same drag, so it was reported too.
+    // Both ends of the drag were part of the same selection.
+    expect(reported.any((String text) => text.startsWith('First paragraph')), isTrue);
     expect(reported.any((String text) => text.startsWith('Second paragraph')), isTrue);
   });
 

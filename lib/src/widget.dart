@@ -391,6 +391,10 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
   List<Widget>? _children;
   final List<GestureRecognizer> _recognizers = <GestureRecognizer>[];
   NewlineJoiningSelectionDelegate? _selectionDelegate;
+  // Resolving a selectable's paragraph text walks its render subtree, and
+  // selection callbacks fire on every drag update, so the result is cached for
+  // the lifetime of one parse.
+  final Map<Selectable, String> _plainTextCache = <Selectable, String>{};
 
   @override
   void initState() {
@@ -451,6 +455,7 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
   }
 
   void _parseMarkdown() {
+    _plainTextCache.clear();
     final MarkdownStyleSheet fallbackStyleSheet = kFallbackStyle(context, widget.styleSheetTheme);
     final MarkdownStyleSheet styleSheet = fallbackStyleSheet.merge(widget.styleSheet);
 
@@ -542,7 +547,12 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
     return SelectableRegion(
       selectionControls: _selectionControls(),
       magnifierConfiguration: TextMagnifier.adaptiveMagnifierConfiguration,
-      contextMenuBuilder: widget.contextMenuBuilder == null ? null : _buildSelectionContextMenu,
+      // A null builder means "suppress the context menu" for this widget, but
+      // [SelectableRegion] force-unwraps its builder when a toolbar is shown,
+      // so suppression is an empty widget instead of null.
+      contextMenuBuilder: widget.contextMenuBuilder == null
+          ? (BuildContext context, SelectableRegionState selectableRegionState) => const SizedBox.shrink()
+          : _buildSelectionContextMenu,
       onSelectionChanged: widget.onSelectionChanged == null ? null : _onSelectionChanged,
       child: child,
     );
@@ -593,7 +603,16 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
         }
         String fullText = _plainTextOf(selectable, part.plainText);
         final SelectedContentRange? range = selectable.getSelection();
-        final bool rangeFits = range != null && range.startOffset >= 0 && range.endOffset <= fullText.length;
+        // Bounds alone do not prove the offsets belong to [fullText]: an
+        // aggregated selectable (a scroll view container, for example)
+        // returns offsets into its aggregated content, which can fit inside
+        // the first paragraph's length while pointing at different text.
+        final bool rangeFits =
+            range != null &&
+            range.startOffset >= 0 &&
+            range.endOffset <= fullText.length &&
+            range.startOffset <= range.endOffset &&
+            fullText.substring(range.startOffset, range.endOffset) == part.plainText;
         if (!rangeFits) {
           // The selectable aggregates more content than its first paragraph
           // (a scroll view's container, for example), so the offsets cannot be
@@ -619,10 +638,14 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
   /// builds, so the paragraph is found in its render subtree; a selectable that
   /// is itself a paragraph exposes its span directly.
   String _plainTextOf(Selectable selectable, String fallback) {
-    if (selectable is RenderParagraph) {
-      return (selectable as RenderParagraph).text.toPlainText();
+    final String? cached = _plainTextCache[selectable];
+    if (cached != null) {
+      return cached;
     }
-    if (selectable is State) {
+    String resolved = fallback;
+    if (selectable is RenderParagraph) {
+      resolved = (selectable as RenderParagraph).text.toPlainText();
+    } else if (selectable is State) {
       final RenderObject? root = (selectable as State).context.findRenderObject();
       RenderParagraph? paragraph;
       void visit(RenderObject object) {
@@ -640,10 +663,11 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
         visit(root);
       }
       if (paragraph != null) {
-        return paragraph!.text.toPlainText();
+        resolved = paragraph!.text.toPlainText();
       }
     }
-    return fallback;
+    _plainTextCache[selectable] = resolved;
+    return resolved;
   }
 }
 

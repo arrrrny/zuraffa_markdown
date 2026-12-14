@@ -28,8 +28,13 @@ void defineTests() {
       );
 
       final SelectableRegion region = tester.widget<SelectableRegion>(find.byType(SelectableRegion));
+      final SelectableRegionState state = tester.state<SelectableRegionState>(find.byType(SelectableRegion));
+      final BuildContext context = tester.element(find.byType(SelectableRegion));
 
-      expect(region.contextMenuBuilder, isNull);
+      // SelectableRegion force-unwraps its builder when the toolbar is shown,
+      // so suppression is an empty widget rather than a null builder.
+      expect(region.contextMenuBuilder, isNotNull);
+      expect(region.contextMenuBuilder!(context, state), isA<SizedBox>());
     });
 
     testWidgets('passes a custom context menu builder to selectable text', (WidgetTester tester) async {

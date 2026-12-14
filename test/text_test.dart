@@ -163,6 +163,47 @@ void defineTests() {
       expect(textTapResults == 'Text has been tapped.', true);
     });
 
+    testWidgets('region path reports onTapText for plain text', (WidgetTester tester) async {
+      int taps = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MarkdownBody(data: 'Plain text block', selectable: true, onTapText: () => taps++),
+        ),
+      );
+
+      // The shared selection surface is in use, so the tap is carried by the
+      // ancestor gesture detector rather than SelectableText.onTap.
+      expect(find.byType(SelectableRegion), findsOneWidget);
+      expect(find.byType(SelectableText), findsNothing);
+
+      await tester.tap(find.text('Plain text block'));
+      await tester.pump();
+      expect(taps, 1);
+    });
+
+    testWidgets('region path lets a link win the tap over onTapText', (WidgetTester tester) async {
+      int textTaps = 0;
+      final List<MarkdownLink> linkTaps = <MarkdownLink>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MarkdownBody(
+            data: 'Tap [the link](https://example.com).',
+            selectable: true,
+            onTapText: () => textTaps++,
+            onTapLink: (String text, String? href, String title) => linkTaps.add(MarkdownLink(text, href, title)),
+          ),
+        ),
+      );
+
+      expect(find.byType(SelectableRegion), findsOneWidget);
+
+      await tester.tapOnText(find.textRange.ofSubstring('the link'));
+      await tester.pump();
+      expect(linkTaps, hasLength(1));
+      expect(linkTaps.single.destination, 'https://example.com');
+      expect(textTaps, 0);
+    });
+
     testWidgets('Selectable without onSelectionChanged', (WidgetTester tester) async {
       const String data = '# abc def ghi\njkl opq';
 
@@ -177,8 +218,6 @@ void defineTests() {
       // the pointer is inside the text's hit-test area.
       final Offset dPos = positionInRenderedParagraph(tester, 'abc def ghi', 4) + const Offset(0, 5);
       final Offset fPos = positionInRenderedParagraph(tester, 'abc def ghi', 6) + const Offset(0, 5);
-      // ignore: avoid_print
-      print('DEBUG dPos=$dPos fPos=$fPos textRect=${tester.getRect(find.text('abc def ghi'))}');
       // Select from 'd' until 'f'.
       final TestGesture firstGesture = await tester.startGesture(dPos, kind: PointerDeviceKind.mouse);
       addTearDown(firstGesture.removePointer);

@@ -65,9 +65,14 @@ Offset positionInRenderedText(WidgetTester tester, String text, int textOffset) 
 // is [text]. The SelectionArea-backed selection surface renders plain text
 // (RenderParagraph) instead of an EditableText.
 Offset positionInRenderedParagraph(WidgetTester tester, String text, int textOffset) {
-  final RenderParagraph paragraph = tester
-      .renderObjectList<RenderParagraph>(find.byType(RichText))
-      .firstWhere((RenderParagraph candidate) => candidate.text.toPlainText() == text);
+  final List<RenderParagraph> paragraphs = tester.renderObjectList<RenderParagraph>(find.byType(RichText)).toList();
+  final RenderParagraph paragraph = paragraphs.firstWhere(
+    (RenderParagraph candidate) => candidate.text.toPlainText() == text,
+    orElse: () => throw StateError(
+      'No rendered paragraph with text "$text". Rendered paragraphs: '
+      '${paragraphs.map((RenderParagraph p) => p.text.toPlainText()).toList()}',
+    ),
+  );
   return paragraph.localToGlobal(paragraph.getOffsetForCaret(TextPosition(offset: textOffset), Rect.zero));
 }
 
