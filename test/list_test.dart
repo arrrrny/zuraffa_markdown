@@ -30,6 +30,19 @@ void defineTests() {
     });
 
     testWidgets(
+      // A lone hyphen after a paragraph is a setext heading underline, not an
+      // empty list item that swallows the paragraph (issue #17).
+      'hyphen after a paragraph keeps the paragraph text',
+      (WidgetTester tester) async {
+        const String data = 'Best Regards,  \nSally McMahon\n-';
+        await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+        final Iterable<Widget> widgets = tester.allWidgets;
+        expectTextStrings(widgets, <String>['Best Regards,\nSally McMahon']);
+      },
+    );
+
+    testWidgets(
       // Example 236 from the GitHub Flavored Markdown specification.
       'leading space are ignored',
       (WidgetTester tester) async {

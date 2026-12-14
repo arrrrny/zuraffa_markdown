@@ -359,7 +359,7 @@ void defineTests() {
 
           final Text textWidget = textFinder.evaluate().first.widget as Text;
           final String text = textWidget.textSpan!.toPlainText();
-          expect(text, '*foo bar *');
+          expect(text, '*foo bar\n*');
 
           expectTextSpanStyle(textWidget.textSpan! as TextSpan, null, FontWeight.normal);
         },
@@ -712,7 +712,7 @@ void defineTests() {
 
           final Text textWidget = textFinder.evaluate().first.widget as Text;
           final String text = textWidget.textSpan!.toPlainText();
-          expect(text, '__ foo bar__');
+          expect(text, '__\nfoo bar__');
 
           expectTextSpanStyle(textWidget.textSpan! as TextSpan, null, FontWeight.normal);
         },
@@ -1227,7 +1227,7 @@ void defineTests() {
 
           final Text textWidget = textFinder.evaluate().first.widget as Text;
           final String text = textWidget.textSpan!.toPlainText();
-          expect(text, 'foo bar');
+          expect(text, 'foo\nbar');
 
           expectTextSpanStyle(textWidget.textSpan! as TextSpan, FontStyle.italic, FontWeight.normal);
         },
@@ -1569,7 +1569,7 @@ void defineTests() {
 
           final Text textWidget = textFinder.evaluate().first.widget as Text;
           final String text = textWidget.textSpan!.toPlainText();
-          expect(text, 'foo bar baz bim bop');
+          expect(text, 'foo bar baz\nbim bop');
 
           // There should be five spans of text.
           final TextSpan textSpan = textWidget.textSpan! as TextSpan;
@@ -1706,7 +1706,7 @@ void defineTests() {
 
           final Text textWidget = textFinder.evaluate().first.widget as Text;
           final String text = textWidget.textSpan!.toPlainText();
-          expect(text, 'foo bar');
+          expect(text, 'foo\nbar');
 
           expectTextSpanStyle(textWidget.textSpan! as TextSpan, null, FontWeight.bold);
         },
@@ -1935,7 +1935,7 @@ void defineTests() {
 
           final Text textWidget = textFinder.evaluate().first.widget as Text;
           final String text = textWidget.textSpan!.toPlainText();
-          expect(text, 'foo bar baz bim bop');
+          expect(text, 'foo bar baz\nbim bop');
 
           // There should be five spans of text.
           final TextSpan textSpan = textWidget.textSpan! as TextSpan;

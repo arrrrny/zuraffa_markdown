@@ -427,7 +427,7 @@ void defineTests() {
               .cast<TextSpan>()
               .map((TextSpan e) => e.text)
               .toList();
-          expect(text[0], '| abc | def | | --- | | bar |');
+          expect(text[0], '| abc | def |\n| --- |\n| bar |');
         },
       );
 
