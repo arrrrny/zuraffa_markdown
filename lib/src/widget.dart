@@ -386,7 +386,10 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
 
     final md.Document document = md.Document(
       blockSyntaxes: widget.blockSyntaxes,
-      inlineSyntaxes: widget.inlineSyntaxes,
+      // The `<br>` syntax goes before the extension set so it wins over
+      // [md.InlineHtmlSyntax], which would otherwise pass the tag through as
+      // literal text.
+      inlineSyntaxes: <md.InlineSyntax>[...?widget.inlineSyntaxes, _BrSyntax()],
       extensionSet: widget.extensionSet ?? md.ExtensionSet.gitHubFlavored,
       encodeHtml: false,
     );
@@ -589,6 +592,22 @@ class Markdown extends MarkdownWidget {
       shrinkWrap: shrinkWrap,
       children: children!,
     );
+  }
+}
+
+/// Recognises the inline HTML line-break tags `<br>`, `<br/>` and `<br />` and
+/// emits a `br` element, which the builder renders as a newline.
+///
+/// The Markdown parser treats inline HTML as literal text, so without this the
+/// tag is displayed verbatim. Inline syntaxes are never evaluated inside code
+/// spans or code blocks, so `<br>` there stays literal.
+class _BrSyntax extends md.InlineSyntax {
+  _BrSyntax() : super(r'<br\s*/?>', startCharacter: 0x3C, caseSensitive: false);
+
+  @override
+  bool onMatch(md.InlineParser parser, Match match) {
+    parser.addNode(md.Element('br', <md.Node>[]));
+    return true;
   }
 }
 
