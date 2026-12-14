@@ -245,6 +245,13 @@ abstract class MarkdownWidget extends StatefulWidget {
   /// separators. The per-block [onSelectionChanged] callback still reports
   /// each block's own text and selection.
   ///
+  /// Inside an ancestor selection surface (for example a [SelectionArea]
+  /// wrapping this widget), no second surface is created: the Markdown joins
+  /// the ancestor's selection instead, so a drag can cross its boundary and
+  /// the ancestor's `onSelectionChanged` reports the Markdown text too. In
+  /// that case [onSelectionChanged] is not called; listen on the ancestor
+  /// instead.
+  ///
   /// A custom [contextMenuBuilder] keeps the legacy per-block
   /// [SelectableText] implementation, since an editable-text toolbar cannot be
   /// hosted by the shared selection surface.
@@ -463,7 +470,7 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
   final List<GestureRecognizer> _recognizers = <GestureRecognizer>[];
   NewlineJoiningSelectionDelegate? _selectionDelegate;
   MarkdownStyleSheet? _lastFallbackStyleSheet;
-  bool? _lastUsesSelectableRegion;
+  bool? _lastSelectionArea;
   // Resolving a selectable's paragraph text walks its render subtree, and
   // selection callbacks fire on every drag update, so the result is cached for
   // the lifetime of one parse.
@@ -489,11 +496,26 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
   /// [SelectableText] can host, so it keeps the legacy per-block
   /// implementation. A bare tree (no [Overlay], which [SelectableRegion]
   /// requires) also keeps it, so selection keeps working outside an app shell.
+  /// An ancestor selection surface (a [SelectionArea], a [SelectableRegion] or
+  /// any enabled [SelectionContainer]) already owns selection for this
+  /// subtree, and nesting a second region would partition it: the outer
+  /// surface could neither extend a selection into the Markdown nor report it
+  /// through its `onSelectionChanged`. In that case the Markdown joins the
+  /// ancestor surface instead.
   bool get _usesSelectableRegion =>
       widget.selectable &&
       (widget.contextMenuBuilder == null ||
           identical(widget.contextMenuBuilder, MarkdownWidget._defaultContextMenuBuilder)) &&
-      sdk_material.Overlay.maybeOf(context) != null;
+      sdk_material.Overlay.maybeOf(context) != null &&
+      !_hasAncestorSelectionSurface;
+
+  /// Whether an enabled [SelectionContainer] above this widget already owns
+  /// selection (the registrar [SelectionArea] installs).
+  bool get _hasAncestorSelectionSurface => SelectionContainer.maybeOf(context) != null;
+
+  /// Whether text is laid out for a shared selection surface, either the one
+  /// this widget builds or an ancestor's.
+  bool get _selectionArea => _usesSelectableRegion || (widget.selectable && _hasAncestorSelectionSurface);
 
   @override
   void didChangeDependencies() {
@@ -503,10 +525,8 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
     // be tracking an in-flight pointer, so only reparse when the resolved
     // inputs actually differ.
     final MarkdownStyleSheet fallbackStyleSheet = kFallbackStyle(context, widget.styleSheetTheme);
-    final bool usesSelectableRegion = _usesSelectableRegion;
-    if (_children == null ||
-        fallbackStyleSheet != _lastFallbackStyleSheet ||
-        usesSelectableRegion != _lastUsesSelectableRegion) {
+    final bool selectionArea = _selectionArea;
+    if (_children == null || fallbackStyleSheet != _lastFallbackStyleSheet || selectionArea != _lastSelectionArea) {
       _parseMarkdown();
     }
     super.didChangeDependencies();
@@ -558,9 +578,9 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
     _plainTextCache.clear();
     final MarkdownStyleSheet fallbackStyleSheet = kFallbackStyle(context, widget.styleSheetTheme);
     final MarkdownStyleSheet styleSheet = fallbackStyleSheet.merge(widget.styleSheet);
-    final bool usesSelectableRegion = _usesSelectableRegion;
+    final bool selectionArea = _selectionArea;
     _lastFallbackStyleSheet = fallbackStyleSheet;
-    _lastUsesSelectableRegion = usesSelectableRegion;
+    _lastSelectionArea = selectionArea;
 
     _disposeRecognizers();
 
@@ -608,7 +628,7 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
       onTapText: widget.onTapText,
       forceStrutHeight: widget.forceStrutHeight,
       contextMenuBuilder: widget.contextMenuBuilder,
-      selectionArea: usesSelectableRegion,
+      selectionArea: selectionArea,
       softLineBreak: widget.softLineBreak,
       hasLinkTapHandler: widget.onTapLink != null,
       maxLines: widget.maxLines,

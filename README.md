@@ -313,6 +313,7 @@ customize the selection behavior of Markdown:
   `SelectableText` implementation, since an editable-text toolbar cannot be
   hosted by the shared selection surface.
 * Set `selectable` to false, and wrap Markdown with [`SelectionArea`](https://api.flutter.dev/flutter/material/SelectionArea-class.html) or [`SelectionRegion`](https://api.flutter.dev/flutter/widgets/SelectableRegion-class.html).
+* `selectable: true` inside a `SelectionArea` joins the area's selection surface instead of nesting a second one, so a drag can cross the Markdown's boundary and the area's `onSelectionChanged` reports its text. In that case listen on the area: the Markdown's own `onSelectionChanged` is only called when it owns the surface.
 * Inside a `SelectionArea`, set `joinSelectedBlocks` to true so a multi-block
   copy keeps its block separators (newlines between blocks, a space between
   selectables on the same line) instead of running every block together. This

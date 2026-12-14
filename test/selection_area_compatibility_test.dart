@@ -69,6 +69,61 @@ void defineTests() {
     });
   });
 
+  group('selectable Markdown inside SelectionArea participates in it', () {
+    const String data = 'Alpha paragraph.\n\nBeta paragraph.';
+
+    Future<SelectedContent?> pumpAndSelectAll(WidgetTester tester) async {
+      SelectedContent? content;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SelectionArea(
+            onSelectionChanged: (SelectedContent? selectedContent) => content = selectedContent,
+            child: const MarkdownBody(data: data, selectable: true),
+          ),
+        ),
+      );
+      await tester.pump();
+      tester.state<SelectionAreaState>(find.byType(SelectionArea)).selectableRegion.selectAll();
+      await tester.pump();
+      return content;
+    }
+
+    testWidgets('select-all through the ancestor reports the Markdown text', (WidgetTester tester) async {
+      final SelectedContent? content = await pumpAndSelectAll(tester);
+
+      expect(content, isNotNull);
+      expect(content!.plainText, contains('Alpha paragraph.'));
+      expect(content.plainText, contains('Beta paragraph.'));
+    });
+
+    testWidgets('a drag reports through the ancestor SelectionArea', (WidgetTester tester) async {
+      SelectedContent? content;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SelectionArea(
+            onSelectionChanged: (SelectedContent? selectedContent) => content = selectedContent,
+            child: const MarkdownBody(data: data, selectable: true),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final TestGesture gesture = await tester.startGesture(
+        tester.getTopLeft(find.text('Alpha paragraph.')),
+        kind: PointerDeviceKind.mouse,
+      );
+      addTearDown(gesture.removePointer);
+      await tester.pump();
+      await gesture.moveTo(tester.getBottomRight(find.text('Beta paragraph.')));
+      await gesture.up();
+      await tester.pump();
+
+      expect(content, isNotNull);
+      expect(content!.plainText, contains('Alpha paragraph.'));
+      expect(content!.plainText, contains('Beta paragraph.'));
+    });
+  });
+
   group('Multi-block copy under SelectionArea', () {
     testWidgets('select-all joins blocks with separators', (WidgetTester tester) async {
       SelectedContent? content;
