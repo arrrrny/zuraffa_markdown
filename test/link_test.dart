@@ -4,9 +4,11 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:zuraffa_markdown/zuraffa_markdown.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show kMinInteractiveDimension, SelectableText;
 
 import 'utils.dart';
 
@@ -2506,6 +2508,148 @@ void defineTests() {
         isTrue,
         reason: 'a linked image must show the click cursor',
       );
+    });
+
+    group('tap target', () {
+      // The first link run's text range in the span tree, in painted-text offsets.
+      TextSelection firstLinkSelection(InlineSpan root) {
+        int offset = 0;
+        TextSelection? selection;
+        void visit(InlineSpan span) {
+          if (selection != null) {
+            return;
+          }
+          if (span is TextSpan) {
+            final String? text = span.text;
+            if (text != null) {
+              if (span.recognizer != null && text.isNotEmpty) {
+                selection = TextSelection(baseOffset: offset, extentOffset: offset + text.length);
+              }
+              offset += text.length;
+            }
+            for (final InlineSpan child in span.children ?? const <InlineSpan>[]) {
+              visit(child);
+            }
+          } else {
+            offset += span.toPlainText(includeSemanticsLabels: false).length;
+          }
+        }
+
+        visit(root);
+        expect(selection, isNotNull, reason: 'the markdown should have produced a link span');
+        return selection!;
+      }
+
+      RenderParagraph paragraphOf(WidgetTester tester) =>
+          tester.renderObject<RenderParagraph>(find.byType(RichText).first);
+
+      Rect linkGlyphRect(WidgetTester tester) {
+        final TextSpan root = tester.widget<RichText>(find.byType(RichText).first).text as TextSpan;
+        return paragraphOf(tester).getBoxesForSelection(firstLinkSelection(root)).first.toRect();
+      }
+
+      testWidgets('link tap target is at least kMinInteractiveDimension tall', (WidgetTester tester) async {
+        final List<MarkdownLink> linkTapResults = <MarkdownLink>[];
+        await tester.pumpWidget(
+          boilerplate(
+            MarkdownBody(
+              data: '[x](https://example.com)',
+              onTapLink: (String text, String? href, String title) =>
+                  linkTapResults.add(MarkdownLink(text, href, title)),
+            ),
+          ),
+        );
+
+        final Rect glyph = linkGlyphRect(tester);
+        // Outside the glyph, but inside a 48px-tall target centred on it.
+        final Offset target = Offset(glyph.center.dx, glyph.center.dy - 18);
+        expect(glyph.contains(target), isFalse, reason: 'precondition: the probe is outside the glyph');
+
+        await tester.tapAt(paragraphOf(tester).localToGlobal(target));
+        await tester.pump();
+
+        expect(linkTapResults, hasLength(1));
+        expectLinkTap(linkTapResults.single, const MarkdownLink('x', 'https://example.com'));
+      });
+
+      testWidgets('link tap target is at least kMinInteractiveDimension wide', (WidgetTester tester) async {
+        final List<MarkdownLink> linkTapResults = <MarkdownLink>[];
+        await tester.pumpWidget(
+          boilerplate(
+            MarkdownBody(
+              data: '[x](https://example.com)',
+              onTapLink: (String text, String? href, String title) =>
+                  linkTapResults.add(MarkdownLink(text, href, title)),
+            ),
+          ),
+        );
+
+        final Rect glyph = linkGlyphRect(tester);
+        // Outside the glyph, but inside a 48px-wide target centred on it.
+        final Offset target = Offset(glyph.center.dx + 20, glyph.center.dy);
+        expect(glyph.contains(target), isFalse, reason: 'precondition: the probe is outside the glyph');
+
+        await tester.tapAt(paragraphOf(tester).localToGlobal(target));
+        await tester.pump();
+
+        expect(linkTapResults, hasLength(1));
+        expectLinkTap(linkTapResults.single, const MarkdownLink('x', 'https://example.com'));
+      });
+
+      testWidgets('a tap outside the minimum target does not activate the link', (WidgetTester tester) async {
+        final List<MarkdownLink> linkTapResults = <MarkdownLink>[];
+        await tester.pumpWidget(
+          boilerplate(
+            MarkdownBody(
+              data: '[x](https://example.com)',
+              onTapLink: (String text, String? href, String title) =>
+                  linkTapResults.add(MarkdownLink(text, href, title)),
+            ),
+          ),
+        );
+
+        final Rect glyph = linkGlyphRect(tester);
+        final Offset target = Offset(glyph.center.dx, glyph.center.dy - 40);
+
+        await tester.tapAt(paragraphOf(tester).localToGlobal(target));
+        await tester.pump();
+
+        expect(linkTapResults, isEmpty);
+      });
+
+      testWidgets('a non-interactive link keeps the compact layout', (WidgetTester tester) async {
+        await tester.pumpWidget(boilerplate(const MarkdownBody(data: '[x](https://example.com)')));
+
+        // Without an onTapLink handler there is no tap target to enlarge, so
+        // the rendered text must keep its natural height.
+        expect(paragraphOf(tester).size.height, lessThan(kMinInteractiveDimension));
+      });
+
+      testWidgets('selectable link tap target is at least kMinInteractiveDimension tall', (WidgetTester tester) async {
+        final List<MarkdownLink> linkTapResults = <MarkdownLink>[];
+        await tester.pumpWidget(
+          boilerplate(
+            MarkdownBody(
+              selectable: true,
+              data: '[x](https://example.com)',
+              onTapLink: (String text, String? href, String title) =>
+                  linkTapResults.add(MarkdownLink(text, href, title)),
+            ),
+          ),
+        );
+
+        final RenderEditable editable = findRenderEditableWithText(tester, 'x');
+        final SelectableText selectableText = tester.widget(find.byType(SelectableText));
+        final Rect glyph = editable.getBoxesForSelection(firstLinkSelection(selectableText.textSpan!)).first.toRect();
+        final Offset target = Offset(glyph.center.dx, glyph.center.dy - 18);
+        expect(glyph.contains(target), isFalse, reason: 'precondition: the probe is outside the glyph');
+
+        await tester.tapAt(editable.localToGlobal(target));
+        await tester.pump();
+
+        expect(linkTapResults, hasLength(1));
+        expectLinkTap(linkTapResults.single, const MarkdownLink('x', 'https://example.com'));
+      });
     });
   });
 }
