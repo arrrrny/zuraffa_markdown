@@ -1199,7 +1199,9 @@ class _RenderLinkTapTarget extends RenderProxyBox {
       return super.hitTestChildren(result, position: position);
     }
     final Matrix4 transform = text.getTransformTo(this);
-    final Offset local = MatrixUtils.transformPoint(transform, position);
+    // [transform] maps text space to this render object's space; the glyph
+    // queries below need the opposite direction.
+    final Offset local = text.globalToLocal(localToGlobal(position));
 
     // Selectable text always claims pointer events (for selection), so the
     // span hit has to be inspected before deciding whether to widen it.
@@ -1268,7 +1270,13 @@ class _RenderLinkTapTarget extends RenderProxyBox {
     return Rect.fromLTWH(left, top, width, height);
   }
 
-  /// Whether [local] falls on a painted glyph of [text].
+  /// Whether [local] falls on a painted character of [text].
+  ///
+  /// Selection boxes are per line, so a whole-text selection reports every
+  /// position on a line as "on a glyph" and swallows the widened target of a
+  /// link embedded in a sentence. The character under the pointer is resolved
+  /// through the text's caret API instead; whitespace counts as empty space
+  /// because it paints nothing, so the link may claim it.
   bool _isOnGlyph(RenderBox text, Offset local) {
     final String plain = switch (text) {
       RenderEditable() => text.plainText,
@@ -1278,8 +1286,24 @@ class _RenderLinkTapTarget extends RenderProxyBox {
     if (plain.isEmpty) {
       return false;
     }
-    for (final Rect box in _glyphRects(text, TextSelection(baseOffset: 0, extentOffset: plain.length))) {
-      if (box.contains(local)) {
+    final TextPosition? position = switch (text) {
+      RenderEditable() => text.getPositionForPoint(text.localToGlobal(local)),
+      RenderParagraph() => text.getPositionForOffset(local),
+      _ => null,
+    };
+    if (position == null) {
+      return false;
+    }
+    // The caret position can be the boundary after the character under the
+    // pointer, so both neighbours are candidates.
+    for (final int index in <int>{position.offset, position.offset - 1}) {
+      if (index < 0 || index >= plain.length || plain[index].trim().isEmpty) {
+        continue;
+      }
+      if (_glyphRects(
+        text,
+        TextSelection(baseOffset: index, extentOffset: index + 1),
+      ).any((Rect box) => box.contains(local))) {
         return true;
       }
     }

@@ -2747,6 +2747,99 @@ void defineTests() {
         expect(children, isNotNull);
         expect(children![1].style?.fontFeatures?.first.feature, 'sups');
       });
+
+      testWidgets('link tap target widens into the gap after a link inside a sentence', (WidgetTester tester) async {
+        final List<MarkdownLink> linkTapResults = <MarkdownLink>[];
+        await tester.pumpWidget(
+          boilerplate(
+            MarkdownBody(
+              data: 'prefix words [x](https://example.com) suffix words here',
+              onTapLink: (String text, String? href, String title) =>
+                  linkTapResults.add(MarkdownLink(text, href, title)),
+            ),
+          ),
+        );
+
+        final RenderParagraph paragraph = paragraphOf(tester);
+        final TextSpan root = tester.widget<RichText>(find.byType(RichText).first).text as TextSpan;
+        final TextSelection link = firstLinkSelection(root);
+        final Rect glyph = paragraph.getBoxesForSelection(link).first.toRect();
+        // The space after the link: still inside the 48px target, but no
+        // painted glyph.
+        final Rect gap = paragraph
+            .getBoxesForSelection(TextSelection(baseOffset: link.extentOffset, extentOffset: link.extentOffset + 1))
+            .first
+            .toRect();
+        final Offset target = gap.center;
+        expect(
+          target.dx - glyph.center.dx,
+          lessThan(kMinInteractiveDimension / 2),
+          reason: 'precondition: inside the target',
+        );
+
+        await tester.tapAt(paragraph.localToGlobal(target));
+        await tester.pump();
+
+        expect(linkTapResults, hasLength(1));
+        expectLinkTap(linkTapResults.single, const MarkdownLink('x', 'https://example.com'));
+      });
+
+      testWidgets('a non-link glyph inside the minimum target keeps its own handling', (WidgetTester tester) async {
+        final List<MarkdownLink> linkTapResults = <MarkdownLink>[];
+        await tester.pumpWidget(
+          boilerplate(
+            MarkdownBody(
+              data: 'prefix words [x](https://example.com) suffix words here',
+              onTapLink: (String text, String? href, String title) =>
+                  linkTapResults.add(MarkdownLink(text, href, title)),
+            ),
+          ),
+        );
+
+        final RenderParagraph paragraph = paragraphOf(tester);
+        final TextSpan root = tester.widget<RichText>(find.byType(RichText).first).text as TextSpan;
+        final TextSelection link = firstLinkSelection(root);
+        final Rect glyph = paragraph.getBoxesForSelection(link).first.toRect();
+        // The first character of the following word: its glyph is inside the
+        // link's 48px target, but it is not the link.
+        final Rect neighbour = paragraph
+            .getBoxesForSelection(TextSelection(baseOffset: link.extentOffset + 1, extentOffset: link.extentOffset + 2))
+            .first
+            .toRect();
+        final Offset target = Offset(neighbour.left + 1, neighbour.center.dy);
+        expect(
+          target.dx - glyph.center.dx,
+          lessThan(kMinInteractiveDimension / 2),
+          reason: 'precondition: the neighbour glyph is inside the link target',
+        );
+
+        await tester.tapAt(paragraph.localToGlobal(target));
+        await tester.pump();
+
+        expect(linkTapResults, isEmpty);
+      });
+
+      testWidgets('a linked block reserves a symmetric minimum target around its text', (WidgetTester tester) async {
+        await tester.pumpWidget(
+          boilerplate(
+            MarkdownBody(data: '[x](https://example.com)', onTapLink: (String text, String? href, String title) {}),
+          ),
+        );
+
+        final Finder target = find.byWidgetPredicate(
+          (Widget widget) => widget is ConstrainedBox && widget.constraints.minHeight == kMinInteractiveDimension,
+        );
+        final Rect targetRect = tester.getRect(target);
+        final Rect textRect = tester.getRect(find.byType(RichText).first);
+
+        expect(targetRect.height, kMinInteractiveDimension);
+        expect(textRect.height, lessThan(kMinInteractiveDimension));
+        // Deliberate trade-off: the block grows to the minimum target and the
+        // text stays centred in it, so the extra space is split evenly and the
+        // target is symmetric around the link.
+        expect(textRect.center.dy, moreOrLessEquals(targetRect.center.dy));
+        expect(textRect.left, moreOrLessEquals(targetRect.left));
+      });
     });
   });
 }
