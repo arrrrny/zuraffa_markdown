@@ -68,4 +68,31 @@ void defineTests() {
       expect(content!.plainText, '•Item 1•Item 2•Item 3');
     });
   });
+
+  group('Multi-block copy under SelectionArea', () {
+    testWidgets('select-all joins blocks with separators', (WidgetTester tester) async {
+      SelectedContent? content;
+
+      const String data =
+          '# Title\n\nFirst paragraph alpha.\n\nSecond **bold** paragraph bravo.\n\n- item one\n- item two\n\n> A quoted line.\n\nThird paragraph charlie.';
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SelectionArea(
+            onSelectionChanged: (SelectedContent? selectedContent) => content = selectedContent,
+            child: const MarkdownBody(data: data, joinSelectedBlocks: true),
+          ),
+        ),
+      );
+
+      await tester.pump();
+      tester.state<SelectableRegionState>(find.byType(SelectableRegion)).selectAll();
+      await tester.pump();
+
+      expect(content, isNotNull);
+      expect(
+        content!.plainText,
+        'Title\n\nFirst paragraph alpha.\n\nSecond bold paragraph bravo.\n\n• item one\n\n• item two\n\nA quoted line.\n\nThird paragraph charlie.',
+      );
+    });
+  });
 }
