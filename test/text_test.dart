@@ -330,6 +330,25 @@ void defineTests() {
       expect(text.strutStyle!.height, 1.5);
     });
 
+    testWidgets('a stylesheet strutStyle replaces the derived strut for every block', (WidgetTester tester) async {
+      // A caller-supplied strut is used verbatim, so mixed-language text can
+      // set its own minimum line height instead of the one derived from each
+      // block's text style (issue #65).
+      const StrutStyle custom = StrutStyle(fontSize: 21, height: 2, leading: 4, forceStrutHeight: false);
+      final MarkdownStyleSheet styleSheet = MarkdownStyleSheet(
+        p: const TextStyle(fontSize: 17, height: 1.5),
+        strutStyle: custom,
+      );
+
+      await tester.pumpWidget(boilerplate(MarkdownBody(data: '# Heading\n\nbody', styleSheet: styleSheet)));
+
+      // The first Text is the header, the second is the paragraph body.
+      final List<Text> texts = tester.widgetList<Text>(find.byType(Text)).toList();
+      expect(texts, hasLength(2));
+      expect(texts.first.strutStyle, custom);
+      expect(texts.last.strutStyle, custom);
+    });
+
     testWidgets('header strut is derived from the header style, not the paragraph style', (WidgetTester tester) async {
       // Regression guard: _buildRichText is the generic rich-text builder used
       // for headers/blockquotes/list items as well as paragraphs. The strut

@@ -1178,18 +1178,22 @@ class MarkdownBuilder implements md.NodeVisitor {
     // span's own base style so headers/blockquotes keep their correct height
     // while mixed font weights within a block no longer shift line height.
     // Callers can opt out and keep the strut as a minimum line height instead.
+    // A stylesheet strut, when supplied, replaces the derived one verbatim so
+    // callers fully control the minimum line height (issue #65).
     final TextStyle? baseStyle = text.style ?? styleSheet.p;
-    final StrutStyle? strutStyle = baseStyle != null
-        ? StrutStyle(
-            fontFamily: baseStyle.fontFamily,
-            fontSize: baseStyle.fontSize ?? styleSheet.p?.fontSize,
-            height: baseStyle.height ?? styleSheet.p?.height,
-            leading: 0,
-            // An inline widget may be taller than the strut; forcing the
-            // strut height would clip it.
-            forceStrutHeight: forceStrutHeight && !_hasWidgetSpan(text),
-          )
-        : null;
+    final StrutStyle? strutStyle =
+        styleSheet.strutStyle ??
+        (baseStyle != null
+            ? StrutStyle(
+                fontFamily: baseStyle.fontFamily,
+                fontSize: baseStyle.fontSize ?? styleSheet.p?.fontSize,
+                height: baseStyle.height ?? styleSheet.p?.height,
+                leading: 0,
+                // An inline widget may be taller than the strut; forcing the
+                // strut height would clip it.
+                forceStrutHeight: forceStrutHeight && !_hasWidgetSpan(text),
+              )
+            : null);
     final Widget textWidget;
     if (selectable && !selectionArea) {
       textWidget = SelectableText.rich(

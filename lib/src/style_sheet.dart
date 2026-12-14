@@ -93,6 +93,7 @@ class MarkdownStyleSheet {
     this.blockquoteAlign = WrapAlignment.start,
     this.codeblockAlign = WrapAlignment.start,
     this.superscriptFontFeatureTag,
+    this.strutStyle,
     @Deprecated('Use textScaler instead.') this.textScaleFactor,
     TextScaler? textScaler,
   }) : assert(
@@ -545,6 +546,7 @@ class MarkdownStyleSheet {
     String? superscriptFontFeatureTag,
     @Deprecated('Use textScaler instead.') double? textScaleFactor,
     TextScaler? textScaler,
+    StrutStyle? strutStyle,
   }) {
     assert(
       textScaler == null || textScaleFactor == null,
@@ -614,6 +616,7 @@ class MarkdownStyleSheet {
       blockquoteAlign: blockquoteAlign ?? this.blockquoteAlign,
       codeblockAlign: codeblockAlign ?? this.codeblockAlign,
       superscriptFontFeatureTag: superscriptFontFeatureTag ?? this.superscriptFontFeatureTag,
+      strutStyle: strutStyle ?? this.strutStyle,
       textScaler: newTextScaler,
       textScaleFactor: nextTextScaleFactor,
     );
@@ -686,6 +689,7 @@ class MarkdownStyleSheet {
       codeblockAlign: other.codeblockAlign,
       textScaleFactor: other.textScaleFactor,
       superscriptFontFeatureTag: other.superscriptFontFeatureTag,
+      strutStyle: other.strutStyle,
       // Only one of textScaler and textScaleFactor can be passed. If
       // other.textScaleFactor is non-null, then the sheet was created with a
       // textScaleFactor and the textScaler was derived from that, so should be
@@ -909,6 +913,16 @@ class MarkdownStyleSheet {
   /// feature to create superscript in footnotes.
   final String? superscriptFontFeatureTag;
 
+  /// The strut style to use for text blocks.
+  ///
+  /// When non-null it replaces the [StrutStyle] the builder derives from each
+  /// block's text style, giving control over the minimum line height (useful
+  /// for mixed-language text). Its [StrutStyle.forceStrutHeight] is used as
+  /// given; the widget's `forceStrutHeight` only shapes the derived strut.
+  ///
+  /// Defaults to null, which keeps the derived strut.
+  final StrutStyle? strutStyle;
+
   /// A [Map] from element name to the corresponding [TextStyle] object.
   Map<String, TextStyle?> get styles => _styles;
   Map<String, TextStyle?> _styles;
@@ -981,6 +995,7 @@ class MarkdownStyleSheet {
         other.blockquoteAlign == blockquoteAlign &&
         other.codeblockAlign == codeblockAlign &&
         other.superscriptFontFeatureTag == superscriptFontFeatureTag &&
+        other.strutStyle == strutStyle &&
         other.textScaler == textScaler;
   }
 
@@ -1048,6 +1063,7 @@ class MarkdownStyleSheet {
       textScaler,
       textScaleFactor,
       superscriptFontFeatureTag,
+      strutStyle,
     ]);
   }
 }

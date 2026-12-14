@@ -209,6 +209,27 @@ void defineTests() {
       expect(merged.blockquote!.color, theme.textTheme.bodyMedium!.color);
     });
 
+    testWidgets('strutStyle survives copyWith and merge', (WidgetTester tester) async {
+      final ThemeData theme = ThemeData.light().copyWith(textTheme: textTheme);
+      final MarkdownStyleSheet style = MarkdownStyleSheet.fromTheme(theme);
+      const StrutStyle strut = StrutStyle(fontSize: 18, height: 1.4);
+
+      expect(style.strutStyle, isNull);
+      expect(style.copyWith(strutStyle: strut).strutStyle, strut);
+      expect(style.merge(MarkdownStyleSheet(strutStyle: strut)).strutStyle, strut);
+      // A sheet without a strut leaves the merged one untouched.
+      expect(style.copyWith(strutStyle: strut).merge(style).strutStyle, strut);
+    });
+
+    testWidgets('strutStyle participates in equality', (WidgetTester tester) async {
+      const StrutStyle strut = StrutStyle(fontSize: 18, height: 1.4);
+      final MarkdownStyleSheet style = MarkdownStyleSheet(strutStyle: strut);
+
+      expect(style, MarkdownStyleSheet(strutStyle: strut));
+      expect(style, isNot(MarkdownStyleSheet(strutStyle: const StrutStyle(fontSize: 20))));
+      expect(style.hashCode, MarkdownStyleSheet(strutStyle: strut).hashCode);
+    });
+
     testWidgets('tableMaxColumnWidth survives copyWith and merge', (WidgetTester tester) async {
       final ThemeData theme = ThemeData.light().copyWith(textTheme: textTheme);
       final MarkdownStyleSheet style = MarkdownStyleSheet.fromTheme(theme);
