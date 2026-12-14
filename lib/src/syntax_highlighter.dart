@@ -76,21 +76,24 @@ class PatternSyntaxHighlighter extends SyntaxHighlighter {
         }
       }
     }
-    candidates.sort((_MatchCandidate a, _MatchCandidate b) {
-      final int byStart = a.start.compareTo(b.start);
-      if (byStart != 0) {
-        return byStart;
+    // Claim in rule order so the documented "earlier rule wins" contract holds.
+    // Candidates are gathered rule by rule, so a match overlapping text an
+    // earlier rule already claimed is dropped whole.
+    final List<_MatchCandidate> claimed = <_MatchCandidate>[];
+    for (final _MatchCandidate candidate in candidates) {
+      final bool overlaps = claimed.any(
+        (_MatchCandidate c) => candidate.start < c.end && c.start < candidate.end,
+      );
+      if (!overlaps) {
+        claimed.add(candidate);
       }
-      final int byRule = a.ruleIndex.compareTo(b.ruleIndex);
-      if (byRule != 0) {
-        return byRule;
-      }
-      return b.end.compareTo(a.end);
-    });
+    }
+    // Emission walks the source left to right; the claimed spans do not overlap.
+    claimed.sort((_MatchCandidate a, _MatchCandidate b) => a.start.compareTo(b.start));
 
     final List<TextSpan> children = <TextSpan>[];
     int cursor = 0;
-    for (final _MatchCandidate candidate in candidates) {
+    for (final _MatchCandidate candidate in claimed) {
       if (candidate.start < cursor) {
         continue;
       }

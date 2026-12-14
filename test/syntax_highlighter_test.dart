@@ -70,6 +70,26 @@ void defineTests() {
       expect(children.single.style!.color, const Color(0xFF111111));
     });
 
+    test('a later rule that starts earlier does not steal an earlier rule\'s match', () {
+      final SyntaxHighlighter highlighter = PatternSyntaxHighlighter(
+        rules: <SyntaxHighlightRule>[
+          SyntaxHighlightRule(
+            pattern: RegExp(r'world'),
+            style: const TextStyle(color: Color(0xFF111111)),
+          ),
+          SyntaxHighlightRule(
+            pattern: RegExp(r'hello world'),
+            style: const TextStyle(color: Color(0xFF222222)),
+          ),
+        ],
+      );
+
+      final TextSpan span = highlighter.format('hello world');
+      final List<TextSpan> children = span.children!.cast<TextSpan>().toList();
+      expect(children.map((TextSpan child) => child.text), <String>['hello ', 'world']);
+      expect(children[1].style!.color, const Color(0xFF111111));
+    });
+
     test('a partly overlapping match keeps the text the earlier rule did not claim', () {
       final SyntaxHighlighter highlighter = PatternSyntaxHighlighter(
         rules: <SyntaxHighlightRule>[
