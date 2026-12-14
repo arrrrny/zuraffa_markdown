@@ -8,19 +8,24 @@ import 'dart:io';
 import 'package:mockito/mockito.dart';
 
 class TestHttpOverrides extends HttpOverrides {
+  TestHttpOverrides({this.imageData});
+
+  /// The bytes served for every request; defaults to a valid transparent PNG.
+  final List<int>? imageData;
+
   @override
   HttpClient createHttpClient(SecurityContext? context) {
-    return createMockImageHttpClient(context);
+    return createMockImageHttpClient(context, imageData);
   }
 }
 
-MockHttpClient createMockImageHttpClient(SecurityContext? _) {
+MockHttpClient createMockImageHttpClient(SecurityContext? _, [List<int>? imageData]) {
   final MockHttpClient client = MockHttpClient();
   final MockHttpClientRequest request = MockHttpClientRequest();
   final MockHttpClientResponse response = MockHttpClientResponse();
   final MockHttpHeaders headers = MockHttpHeaders();
 
-  final List<int> transparentImage = getTestImageData();
+  final List<int> transparentImage = imageData ?? getTestImageData();
 
   when(client.getUrl(any)).thenAnswer((_) => Future<MockHttpClientRequest>.value(request));
 
