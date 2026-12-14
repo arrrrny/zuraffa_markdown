@@ -3,6 +3,7 @@
 // found in the LICENSE file.
 
 import 'accessibility_test.dart' as accessibility_test;
+import 'alert_syntax_test.dart' as alert_syntax_test;
 import 'blockquote_test.dart' as blockquote_test;
 import 'context_menu_builder_test.dart' as context_menu_builder_test;
 import 'custom_block_null_safety_test.dart' as custom_block_null_safety_test;
@@ -33,6 +34,7 @@ import 'uri_test.dart' as uri_test;
 
 void main() {
   accessibility_test.defineTests();
+  alert_syntax_test.defineTests();
   blockquote_test.defineTests();
   context_menu_builder_test.defineTests();
   custom_block_null_safety_test.defineTests();
