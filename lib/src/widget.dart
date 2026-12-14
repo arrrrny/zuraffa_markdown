@@ -215,6 +215,7 @@ abstract class MarkdownWidget extends StatefulWidget {
     this.onTapText,
     this.forceStrutHeight = true,
     this.contextMenuBuilder = _defaultContextMenuBuilder,
+    this.selectionControls,
     this.imageDirectory,
     this.blockSyntaxes,
     this.inlineSyntaxes,
@@ -301,6 +302,21 @@ abstract class MarkdownWidget extends StatefulWidget {
   /// because an editable-text toolbar cannot be hosted by the shared selection
   /// surface that cross-block selection uses.
   final EditableTextContextMenuBuilder? contextMenuBuilder;
+
+  /// The controls used to build the selection handles and the selection
+  /// toolbar for selectable content.
+  ///
+  /// When null (the default), the platform-adaptive controls are used:
+  /// Material handles on Android and Fuchsia, desktop handles on Linux and
+  /// Windows, and Cupertino handles on iOS and macOS. Pass a custom
+  /// [TextSelectionControls] to override the handles, for example
+  /// [materialTextSelectionHandleControls] to force Material handles on every
+  /// platform.
+  ///
+  /// Only takes effect when [selectable] is true. It applies to both selection
+  /// implementations: the shared selection surface and the per-block
+  /// [SelectableText] used with a custom [contextMenuBuilder].
+  final TextSelectionControls? selectionControls;
 
   /// Builds the platform-adaptive selection toolbar for whichever Material
   /// family this tree actually uses.
@@ -526,6 +542,7 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
         widget.selectable != oldWidget.selectable ||
         widget.forceStrutHeight != oldWidget.forceStrutHeight ||
         widget.contextMenuBuilder != oldWidget.contextMenuBuilder ||
+        widget.selectionControls != oldWidget.selectionControls ||
         widget.relaxedEmphasis != oldWidget.relaxedEmphasis ||
         widget.maxLines != oldWidget.maxLines ||
         widget.overflow != oldWidget.overflow ||
@@ -608,6 +625,7 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
       onTapText: widget.onTapText,
       forceStrutHeight: widget.forceStrutHeight,
       contextMenuBuilder: widget.contextMenuBuilder,
+      selectionControls: widget.selectionControls,
       selectionArea: usesSelectableRegion,
       softLineBreak: widget.softLineBreak,
       hasLinkTapHandler: widget.onTapLink != null,
@@ -673,14 +691,16 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
     );
   }
 
-  /// Platform-adaptive selection handles, mirroring what [SelectionArea] picks.
+  /// Platform-adaptive selection handles, mirroring what [SelectionArea] picks,
+  /// unless the caller supplied their own controls.
   TextSelectionControls _selectionControls() {
-    return switch (defaultTargetPlatform) {
-      TargetPlatform.android || TargetPlatform.fuchsia => materialTextSelectionHandleControls,
-      TargetPlatform.linux || TargetPlatform.windows => desktopTextSelectionHandleControls,
-      TargetPlatform.iOS => cupertinoTextSelectionHandleControls,
-      TargetPlatform.macOS => cupertinoDesktopTextSelectionHandleControls,
-    };
+    return widget.selectionControls ??
+        switch (defaultTargetPlatform) {
+          TargetPlatform.android || TargetPlatform.fuchsia => materialTextSelectionHandleControls,
+          TargetPlatform.linux || TargetPlatform.windows => desktopTextSelectionHandleControls,
+          TargetPlatform.iOS => cupertinoTextSelectionHandleControls,
+          TargetPlatform.macOS => cupertinoDesktopTextSelectionHandleControls,
+        };
   }
 
   /// Builds the selection toolbar for whichever Material family this tree uses.
@@ -809,6 +829,7 @@ class MarkdownBody extends MarkdownWidget {
     super.onTapText,
     super.forceStrutHeight,
     super.contextMenuBuilder,
+    super.selectionControls,
     super.imageDirectory,
     super.blockSyntaxes,
     super.inlineSyntaxes,
@@ -870,6 +891,7 @@ class Markdown extends MarkdownWidget {
     super.onTapText,
     super.forceStrutHeight,
     super.contextMenuBuilder,
+    super.selectionControls,
     super.imageDirectory,
     super.blockSyntaxes,
     super.inlineSyntaxes,

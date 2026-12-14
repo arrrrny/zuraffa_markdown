@@ -44,7 +44,7 @@ For historical context, see the [original flutter_markdown package](https://pub.
 - **Pluggable code-block highlighting** through `syntaxHighlighter`, with a ready-made `PatternSyntaxHighlighter` for rule-based coloring.
 - **Links** with a tap callback, and **images** from the network, local files, or bundled assets.
 - **Footnotes** and **emoji** (Unicode or `:shortcode:` syntax).
-- **Text selection** with `onSelectionChanged`, a tap handler, and a customisable selection toolbar via `contextMenuBuilder`.
+- **Text selection** with `onSelectionChanged`, a tap handler, customisable selection handles via `selectionControls`, and a customisable selection toolbar via `contextMenuBuilder`.
 - **Three widgets** for different layouts: scrollable `Markdown`, inline `MarkdownBody`, and unstyled `MarkdownRaw`.
 - **Deep styling** through `MarkdownStyleSheet`, plus **custom element and padding builders** for full control over rendering.
 - **`noScroll`** mode to embed rendered Markdown inside an existing scroll view.
@@ -339,6 +339,11 @@ customize the selection behavior of Markdown:
   block separators. A custom `contextMenuBuilder` keeps the per-block
   `SelectableText` implementation, since an editable-text toolbar cannot be
   hosted by the shared selection surface.
+* Set `selectionControls` to override the selection handles used when
+  `selectable` is true, for example `materialTextSelectionHandleControls` to
+  force Material handles on every platform. It defaults to the
+  platform-adaptive controls and applies to both selection implementations;
+  the toolbar is customised separately with `contextMenuBuilder`.
 * Set `selectable` to false, and wrap Markdown with [`SelectionArea`](https://api.flutter.dev/flutter/material/SelectionArea-class.html) or [`SelectionRegion`](https://api.flutter.dev/flutter/widgets/SelectableRegion-class.html).
 * Inside a `SelectionArea`, set `joinSelectedBlocks` to true so a multi-block
   copy keeps its block separators (newlines between blocks, a space between
