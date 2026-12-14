@@ -100,7 +100,6 @@ class _BasicMarkdownDemoState extends State<BasicMarkdownDemo> {
               ),
               Expanded(
                 child: Markdown(
-                  key: Key(_extensionSet.name),
                   data: snapshot.data!,
                   imageDirectory: 'https://raw.githubusercontent.com',
                   extensionSet: _extensionSet.value,
