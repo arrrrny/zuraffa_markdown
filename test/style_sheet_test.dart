@@ -229,10 +229,7 @@ void defineTests() {
 
     testWidgets('tableMaxColumnWidth rejects a negative value', (WidgetTester tester) async {
       expect(() => MarkdownStyleSheet(tableMaxColumnWidth: -10), throwsAssertionError);
-      expect(
-        () => MarkdownStyleSheet().copyWith(tableMaxColumnWidth: -10),
-        throwsAssertionError,
-      );
+      expect(() => MarkdownStyleSheet().copyWith(tableMaxColumnWidth: -10), throwsAssertionError);
     });
 
     testWidgets('create based on which theme', (WidgetTester tester) async {
