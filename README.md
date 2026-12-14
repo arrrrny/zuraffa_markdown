@@ -293,6 +293,27 @@ MarkdownBody(
 );
 ```
 
+## Right-to-left (RTL) support
+
+The renderer has no direction of its own: it reads the ambient
+`Directionality`, so wrapping it in a right-to-left subtree is all that RTL
+content needs.
+
+```dart
+Directionality(
+  textDirection: TextDirection.rtl,
+  child: MarkdownBody(data: 'مرحبا بالعالم'),
+);
+```
+
+Under RTL, block text aligns to the start (right) edge, ordered and unordered
+list markers, task-list checkboxes and list indentation sit on the right, and
+table body cells follow the ambient direction (an explicit `align` attribute on
+a table cell stays physical: `align="left"` is still the left side). Paragraph
+direction follows the ambient `Directionality` for the whole block; mixed
+LTR/RTL text inside a block is handled by Flutter's bidirectional text layout,
+but the package does not auto-detect a direction per line.
+
 ## Custom Rendering
 
 For full control over how a specific tag renders, supply a
