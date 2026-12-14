@@ -391,6 +391,8 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
   List<Widget>? _children;
   final List<GestureRecognizer> _recognizers = <GestureRecognizer>[];
   NewlineJoiningSelectionDelegate? _selectionDelegate;
+  MarkdownStyleSheet? _lastFallbackStyleSheet;
+  bool? _lastUsesSelectableRegion;
   // Resolving a selectable's paragraph text walks its render subtree, and
   // selection callbacks fire on every drag update, so the result is cached for
   // the lifetime of one parse.
@@ -424,7 +426,18 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
 
   @override
   void didChangeDependencies() {
-    _parseMarkdown();
+    // Reparenting deactivates and reactivates the element, and activation
+    // calls didChangeDependencies even though nothing the parse depends on
+    // changed. Reparsing there disposes the link recognizers that may still
+    // be tracking an in-flight pointer, so only reparse when the resolved
+    // inputs actually differ.
+    final MarkdownStyleSheet fallbackStyleSheet = kFallbackStyle(context, widget.styleSheetTheme);
+    final bool usesSelectableRegion = _usesSelectableRegion;
+    if (_children == null ||
+        fallbackStyleSheet != _lastFallbackStyleSheet ||
+        usesSelectableRegion != _lastUsesSelectableRegion) {
+      _parseMarkdown();
+    }
     super.didChangeDependencies();
   }
 
@@ -458,6 +471,9 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
     _plainTextCache.clear();
     final MarkdownStyleSheet fallbackStyleSheet = kFallbackStyle(context, widget.styleSheetTheme);
     final MarkdownStyleSheet styleSheet = fallbackStyleSheet.merge(widget.styleSheet);
+    final bool usesSelectableRegion = _usesSelectableRegion;
+    _lastFallbackStyleSheet = fallbackStyleSheet;
+    _lastUsesSelectableRegion = usesSelectableRegion;
 
     _disposeRecognizers();
 
@@ -495,7 +511,7 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
       onSelectionChanged: widget.onSelectionChanged,
       onTapText: widget.onTapText,
       contextMenuBuilder: widget.contextMenuBuilder,
-      selectionArea: _usesSelectableRegion,
+      selectionArea: usesSelectableRegion,
       softLineBreak: widget.softLineBreak,
       hasLinkTapHandler: widget.onTapLink != null,
     );
