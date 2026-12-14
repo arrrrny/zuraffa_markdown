@@ -4,6 +4,7 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:zuraffa_markdown/zuraffa_markdown.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'utils.dart';
@@ -125,6 +126,35 @@ void defineTests() {
         '1 ordered 0',
         'Item 5',
       ]);
+    });
+
+    testWidgets('ordinal keeps its full width when text is scaled', (WidgetTester tester) async {
+      const String data =
+          '1. Item 1\n2. Item 2\n3. Item 3\n4. Item 4\n5. Item 5\n'
+          '6. Item 6\n7. Item 7\n8. Item 8\n9. Item 9\n10. Item 10';
+
+      await tester.pumpWidget(
+        boilerplate(
+          const MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(2.0)),
+            child: MarkdownBody(data: data),
+          ),
+        ),
+      );
+
+      final RenderParagraph ordinal = tester.renderObject<RenderParagraph>(find.text('10.'));
+      final List<TextBox> boxes = ordinal.getBoxesForSelection(const TextSelection(baseOffset: 0, extentOffset: 3));
+
+      expect(
+        boxes.map((TextBox box) => box.top).toSet(),
+        hasLength(1),
+        reason: 'a scaled ordinal must stay on one line instead of wrapping its period',
+      );
+      expect(
+        ordinal.size.width,
+        greaterThanOrEqualTo(ordinal.getMaxIntrinsicWidth(double.infinity)),
+        reason: 'the ordinal column must grow to fit the scaled text',
+      );
     });
   });
 

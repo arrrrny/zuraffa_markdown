@@ -435,10 +435,15 @@ class MarkdownBuilder implements md.NodeVisitor {
                 ? CrossAxisAlignment.start
                 : CrossAxisAlignment.baseline,
             children: <Widget>[
-              SizedBox(
-                width:
-                    styleSheet.listIndent! + styleSheet.listBulletPadding!.left + styleSheet.listBulletPadding!.right,
-                child: bullet,
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  minWidth:
+                      styleSheet.listIndent! + styleSheet.listBulletPadding!.left + styleSheet.listBulletPadding!.right,
+                ),
+                // A tight width keeps the marker's own text alignment inside the
+                // indent; IntrinsicWidth only lets the cell grow when the scaled
+                // marker is wider than the indent.
+                child: IntrinsicWidth(child: bullet),
               ),
               Flexible(fit: fitContent ? FlexFit.loose : FlexFit.tight, child: child),
             ],
