@@ -33,6 +33,11 @@ Future<void> showMarkdownDialog(BuildContext context, String markdownSource) {
 }
 // #enddocregion ShowMarkdownDialog
 
+/// Call `showMarkdownDialog` with the Markdown source to display.
+// #docregion ShowMarkdownDialogCall
+void openMarkdownDialog(BuildContext context) => showMarkdownDialog(context, '# Hello\n\nA **bold** statement.');
+// #enddocregion ShowMarkdownDialogCall
+
 /// Create a simple `MarkdownBody` widget.
 void createMarkdownBody() {
   const String markdownSource = '';

@@ -209,7 +209,7 @@ lays out as a non-scrolling `Column` instead of managing its own scrolling.
 
 ### Showing Markdown in a dialog
 
-`showDialog` takes a widget for its content. Use `MarkdownBody` there so the
+`showDialog` builds its content from a widget. Use `MarkdownBody` there so the
 Markdown sizes itself to the dialog instead of managing its own scrolling, and
 wrap it in a `SingleChildScrollView` so long documents stay scrollable:
 
@@ -229,8 +229,9 @@ Future<void> showMarkdownDialog(BuildContext context, String markdownSource) {
 
 Then call it with the Markdown source you want to display:
 
+<?code-excerpt "example/lib/readme_excerpts.dart (ShowMarkdownDialogCall)"?>
 ```dart
-onPressed: () => showMarkdownDialog(context, '# Hello\n\nA **bold** statement.'),
+void openMarkdownDialog(BuildContext context) => showMarkdownDialog(context, '# Hello\n\nA **bold** statement.');
 ```
 
 ## Handling Links
