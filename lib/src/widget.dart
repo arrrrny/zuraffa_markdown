@@ -389,7 +389,7 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
       // The `<br>` syntax goes before the extension set so it wins over
       // [md.InlineHtmlSyntax], which would otherwise pass the tag through as
       // literal text.
-      inlineSyntaxes: <md.InlineSyntax>[...?widget.inlineSyntaxes, _BrSyntax()],
+      inlineSyntaxes: <md.InlineSyntax>[...?widget.inlineSyntaxes, _BrSyntax(), _AsteriskRunSyntax()],
       extensionSet: widget.extensionSet ?? md.ExtensionSet.gitHubFlavored,
       encodeHtml: false,
     );
@@ -607,6 +607,27 @@ class _BrSyntax extends md.InlineSyntax {
   @override
   bool onMatch(md.InlineParser parser, Match match) {
     parser.addNode(md.Element('br', <md.Node>[]));
+    return true;
+  }
+}
+
+/// Recognises a strong emphasis run closed and immediately reopened by four
+/// asterisks, where the reopened run ends in punctuation: `**word****:**`.
+///
+/// The Markdown parser treats the `****` as a closing run only, so it closes
+/// the emphasis and leaves the remaining `**` as literal text
+/// (`<strong>word</strong>**:**`). Splitting the run into a close and an open
+/// keeps the punctuation bold instead: `<strong>word:</strong>`.
+/// Inline syntaxes are never evaluated inside code spans or code blocks, so
+/// asterisks there stay literal.
+class _AsteriskRunSyntax extends md.InlineSyntax {
+  _AsteriskRunSyntax() : super(r'\*\*([^*\n]+?)\*\*\*\*([^\w\s*]+)\*\*', startCharacter: 0x2A);
+
+  @override
+  bool onMatch(md.InlineParser parser, Match match) {
+    // Parse the merged content so any inline markup inside it still renders.
+    final List<md.Node> children = parser.document.parseInline('${match[1]}${match[2]}');
+    parser.addNode(md.Element('strong', children));
     return true;
   }
 }

@@ -2999,6 +2999,53 @@ void defineTests() {
       );
     });
 
+    group('Unbalanced asterisk runs', () {
+      // Issue #55: a run of four asterisks between a word and punctuation
+      // closes the strong emphasis and reopens it, so the punctuation stays
+      // bold instead of leaking as literal `**` markers.
+      testWidgets('four asterisks between a word and punctuation keep it bold', (WidgetTester tester) async {
+        const String data = '**Ajamila das****:** I remember';
+        await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+        final Finder textFinder = find.byType(Text);
+        expect(textFinder, findsOneWidget);
+
+        final Text textWidget = textFinder.evaluate().first.widget as Text;
+        final TextSpan textSpan = textWidget.textSpan! as TextSpan;
+        expect(textSpan.toPlainText(), 'Ajamila das: I remember');
+
+        // First span is the reopened strong emphasis, including the colon.
+        final TextSpan firstSpan = textSpan.children![0] as TextSpan;
+        expect(firstSpan.text, 'Ajamila das:');
+        expectTextSpanStyle(firstSpan, null, FontWeight.bold);
+
+        // Second span is the remaining plain text.
+        final TextSpan secondSpan = textSpan.children![1] as TextSpan;
+        expect(secondSpan.text, ' I remember');
+        expectTextSpanStyle(secondSpan, null, FontWeight.normal);
+      });
+
+      testWidgets('four asterisks between two words stay inside strong emphasis', (WidgetTester tester) async {
+        const String data = '**a****b**';
+        await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+        final Text textWidget = tester.widget<Text>(find.byType(Text).first);
+        final TextSpan textSpan = textWidget.textSpan! as TextSpan;
+        expect(textSpan.toPlainText(), 'a****b');
+        expectTextSpanStyle(textSpan, null, FontWeight.bold);
+      });
+
+      testWidgets('asterisks inside a code span are left alone', (WidgetTester tester) async {
+        const String data = '`**a****:**`';
+        await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+        final Text textWidget = tester.widget<Text>(find.byType(Text).first);
+        final TextSpan textSpan = textWidget.textSpan! as TextSpan;
+        expect(textSpan.toPlainText(), '**a****:**');
+        expectTextSpanStyle(textSpan, null, FontWeight.normal);
+      });
+    });
+
     group('Rule 17', () {
       // The markdown package does not follow rule 17. Sam Rawlins made the
       // following comment on issue #280 on March 7, 2020:
