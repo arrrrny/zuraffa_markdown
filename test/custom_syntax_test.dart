@@ -129,6 +129,40 @@ void defineTests() {
       expect(secondSpan.style!.fontSize, firstSpan.style!.fontSize);
       expect(secondSpan.style!.fontSize, thirdSpan.style!.fontSize);
     });
+
+    testWidgets('inline widget stays inside its paragraph (issue #50)', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(
+            data: 'before ++middle++ after',
+            extensionSet: md.ExtensionSet.none,
+            inlineSyntaxes: <md.InlineSyntax>[CommentSyntax()],
+            builders: <String, MarkdownElementBuilder>{'comment': CommentBoxBuilder()},
+          ),
+        ),
+      );
+
+      // The custom element must share one text layout with the surrounding
+      // text: a Wrap with separate children re-flows the paragraph into
+      // pieces depending on width.
+      final Wrap wrap = tester.widget<Wrap>(find.byType(Wrap));
+      expect(wrap.children, hasLength(1));
+
+      final Text textWidget = tester.widget(find.byType(Text));
+      final List<InlineSpan> spans = <InlineSpan>[];
+      void collect(InlineSpan span) {
+        if (span is TextSpan && span.children != null) {
+          span.children!.forEach(collect);
+        } else {
+          spans.add(span);
+        }
+      }
+
+      collect(textWidget.textSpan!);
+      expect(spans[0].toPlainText(), 'before ');
+      expect(spans[1], isA<WidgetSpan>());
+      expect(spans[2].toPlainText(), ' after');
+    });
   });
 
   testWidgets('TextSpan and WidgetSpan as children in Text.rich are handled correctly', (WidgetTester tester) async {
@@ -262,6 +296,23 @@ class ContainerSyntax extends md.InlineSyntax {
   bool onMatch(md.InlineParser parser, Match match) {
     parser.addNode(md.Element.text('container', ''));
     return true;
+  }
+}
+
+class CommentSyntax extends md.InlineSyntax {
+  CommentSyntax() : super(r'\+\+(.*?)\+\+');
+
+  @override
+  bool onMatch(md.InlineParser parser, Match match) {
+    parser.addNode(md.Element.text('comment', match[1]!));
+    return true;
+  }
+}
+
+class CommentBoxBuilder extends MarkdownElementBuilder {
+  @override
+  Widget visitElementAfter(md.Element element, TextStyle? preferredStyle) {
+    return Container(width: 10, height: 10, color: Colors.green);
   }
 }
 

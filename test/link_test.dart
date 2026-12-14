@@ -133,17 +133,16 @@ void defineTests() {
       //Act
       await tester.pumpWidget(toBePumped);
 
-      //Assert
-      final Finder widgetFinder = find.byType(Text, skipOffstage: false);
-      final List<Element> elements = widgetFinder.evaluate().toList();
-      final List<Widget> widgets = elements.map((Element e) => e.widget).toList();
-
-      final List<String> keys = widgets
-          .where((Widget w) => w.key != null && w.key.toString().isNotEmpty)
-          .map((Widget w) => w.key.toString())
+      // The paragraph folds into one text layout: the three image links are
+      // WidgetSpans inside a single Text, each with its own tap handler.
+      expect(find.byType(Text, skipOffstage: false), findsOneWidget);
+      expect(find.byType(Image, skipOffstage: false), findsNWidgets(3));
+      final List<GestureTapCallback?> taps = tester
+          .widgetList<GestureDetector>(find.byType(GestureDetector, skipOffstage: false))
+          .map((GestureDetector detector) => detector.onTap)
           .toList();
-      expect(keys.length, 3); //all three links.
-      expect(keys.toSet().length, 3); // all three unique.
+      expect(taps.length, 3); // all three links.
+      expect(taps.toSet().length, 3); // all three unique.
     });
 
     testWidgets(
