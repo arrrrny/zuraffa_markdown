@@ -4,9 +4,11 @@
 
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart' as sdk_material;
 import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:markdown/markdown.dart' as md;
 
@@ -232,6 +234,16 @@ abstract class MarkdownWidget extends StatefulWidget {
 
   /// If true, the text is selectable.
   ///
+  /// Selection runs over the whole document rather than one block at a time:
+  /// the content is wrapped in a single selection surface so a drag can span
+  /// paragraphs, and copying a multi-block selection keeps the block
+  /// separators. The per-block [onSelectionChanged] callback still reports
+  /// each block's own text and selection.
+  ///
+  /// A custom [contextMenuBuilder] keeps the legacy per-block
+  /// [SelectableText] implementation, since an editable-text toolbar cannot be
+  /// hosted by the shared selection surface.
+  ///
   /// Defaults to false.
   final bool selectable;
 
@@ -263,6 +275,10 @@ abstract class MarkdownWidget extends StatefulWidget {
   ///
   /// Defaults to the platform-adaptive Flutter text selection toolbar. Set this
   /// to null to suppress the text selection context menu.
+  ///
+  /// A custom builder keeps the per-block [SelectableText] implementation,
+  /// because an editable-text toolbar cannot be hosted by the shared selection
+  /// surface that cross-block selection uses.
   final EditableTextContextMenuBuilder? contextMenuBuilder;
 
   /// Builds the platform-adaptive selection toolbar for whichever Material
@@ -375,14 +391,36 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
   List<Widget>? _children;
   final List<GestureRecognizer> _recognizers = <GestureRecognizer>[];
   NewlineJoiningSelectionDelegate? _selectionDelegate;
+  // Resolving a selectable's paragraph text walks its render subtree, and
+  // selection callbacks fire on every drag update, so the result is cached for
+  // the lifetime of one parse.
+  final Map<Selectable, String> _plainTextCache = <Selectable, String>{};
 
   @override
   void initState() {
     super.initState();
-    if (widget.joinSelectedBlocks) {
+    if (_needsSelectionDelegate) {
       _selectionDelegate = NewlineJoiningSelectionDelegate();
     }
   }
+
+  /// The joining delegate is needed both for the explicit
+  /// [MarkdownWidget.joinSelectedBlocks] opt-in and for the shared selection
+  /// surface that [MarkdownWidget.selectable] builds.
+  bool get _needsSelectionDelegate => widget.joinSelectedBlocks || widget.selectable;
+
+  /// Whether [MarkdownWidget.selectable] content is rendered for a single
+  /// selection surface instead of one [SelectableText] per block.
+  ///
+  /// A custom context menu is an editable-text toolbar, which only a
+  /// [SelectableText] can host, so it keeps the legacy per-block
+  /// implementation. A bare tree (no [Overlay], which [SelectableRegion]
+  /// requires) also keeps it, so selection keeps working outside an app shell.
+  bool get _usesSelectableRegion =>
+      widget.selectable &&
+      (widget.contextMenuBuilder == null ||
+          identical(widget.contextMenuBuilder, MarkdownWidget._defaultContextMenuBuilder)) &&
+      sdk_material.Overlay.maybeOf(context) != null;
 
   @override
   void didChangeDependencies() {
@@ -393,11 +431,14 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
   @override
   void didUpdateWidget(MarkdownWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.data != oldWidget.data || widget.styleSheet != oldWidget.styleSheet) {
+    if (widget.data != oldWidget.data ||
+        widget.styleSheet != oldWidget.styleSheet ||
+        widget.selectable != oldWidget.selectable ||
+        widget.contextMenuBuilder != oldWidget.contextMenuBuilder) {
       _parseMarkdown();
     }
-    if (widget.joinSelectedBlocks != oldWidget.joinSelectedBlocks) {
-      if (widget.joinSelectedBlocks) {
+    if (_needsSelectionDelegate != (oldWidget.joinSelectedBlocks || oldWidget.selectable)) {
+      if (_needsSelectionDelegate) {
         _selectionDelegate ??= NewlineJoiningSelectionDelegate();
       } else {
         _selectionDelegate?.dispose();
@@ -414,6 +455,7 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
   }
 
   void _parseMarkdown() {
+    _plainTextCache.clear();
     final MarkdownStyleSheet fallbackStyleSheet = kFallbackStyle(context, widget.styleSheetTheme);
     final MarkdownStyleSheet styleSheet = fallbackStyleSheet.merge(widget.styleSheet);
 
@@ -453,6 +495,7 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
       onSelectionChanged: widget.onSelectionChanged,
       onTapText: widget.onTapText,
       contextMenuBuilder: widget.contextMenuBuilder,
+      selectionArea: _usesSelectableRegion,
       softLineBreak: widget.softLineBreak,
       hasLinkTapHandler: widget.onTapLink != null,
     );
@@ -494,11 +537,137 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
 
   @override
   Widget build(BuildContext context) {
-    final Widget child = widget.build(context, _children);
-    if (!widget.joinSelectedBlocks) {
+    Widget child = widget.build(context, _children);
+    if (_selectionDelegate != null) {
+      child = SelectionContainer(delegate: _selectionDelegate!, child: child);
+    }
+    if (!_usesSelectableRegion) {
       return child;
     }
-    return SelectionContainer(delegate: _selectionDelegate!, child: child);
+    return SelectableRegion(
+      selectionControls: _selectionControls(),
+      magnifierConfiguration: TextMagnifier.adaptiveMagnifierConfiguration,
+      // A null builder means "suppress the context menu" for this widget, but
+      // [SelectableRegion] force-unwraps its builder when a toolbar is shown,
+      // so suppression is an empty widget instead of null.
+      contextMenuBuilder: widget.contextMenuBuilder == null
+          ? (BuildContext context, SelectableRegionState selectableRegionState) => const SizedBox.shrink()
+          : _buildSelectionContextMenu,
+      onSelectionChanged: widget.onSelectionChanged == null ? null : _onSelectionChanged,
+      child: child,
+    );
+  }
+
+  /// Platform-adaptive selection handles, mirroring what [SelectionArea] picks.
+  TextSelectionControls _selectionControls() {
+    return switch (defaultTargetPlatform) {
+      TargetPlatform.android || TargetPlatform.fuchsia => materialTextSelectionHandleControls,
+      TargetPlatform.linux || TargetPlatform.windows => desktopTextSelectionHandleControls,
+      TargetPlatform.iOS => cupertinoTextSelectionHandleControls,
+      TargetPlatform.macOS => cupertinoDesktopTextSelectionHandleControls,
+    };
+  }
+
+  /// Builds the selection toolbar for whichever Material family this tree uses.
+  ///
+  /// Same family discriminator as [MarkdownWidget._defaultContextMenuBuilder]:
+  /// the ancestor [Theme] widget, since both families fall back to a default
+  /// theme when none is present.
+  Widget _buildSelectionContextMenu(BuildContext context, SelectableRegionState selectableRegionState) {
+    if (context.findAncestorWidgetOfExactType<sdk_material.Theme>() != null) {
+      return sdk_material.AdaptiveTextSelectionToolbar.selectableRegion(selectableRegionState: selectableRegionState);
+    }
+    return AdaptiveTextSelectionToolbar.selectableRegion(selectableRegionState: selectableRegionState);
+  }
+
+  /// Reports a shared-surface selection through the per-block callback.
+  ///
+  /// Each selected block is reported with its own full text and the selection
+  /// of that text, matching what the legacy per-[SelectableText] path reported.
+  /// The selection cause is not available from [SelectableRegion], so it is
+  /// null. A selection the delegate cannot attribute falls back to the joined
+  /// content.
+  void _onSelectionChanged(SelectedContent? content) {
+    final MarkdownOnSelectionChangedCallback? callback = widget.onSelectionChanged;
+    if (callback == null || content == null || content.plainText.isEmpty) {
+      return;
+    }
+
+    bool reported = false;
+    final NewlineJoiningSelectionDelegate? delegate = _selectionDelegate;
+    if (delegate != null) {
+      for (final Selectable selectable in delegate.registeredSelectables) {
+        final SelectedContent? part = selectable.getSelectedContent();
+        if (part == null || part.plainText.isEmpty) {
+          continue;
+        }
+        String fullText = _plainTextOf(selectable, part.plainText);
+        final SelectedContentRange? range = selectable.getSelection();
+        // Bounds alone do not prove the offsets belong to [fullText]: an
+        // aggregated selectable (a scroll view container, for example)
+        // returns offsets into its aggregated content, which can fit inside
+        // the first paragraph's length while pointing at different text.
+        final bool rangeFits =
+            range != null &&
+            range.startOffset >= 0 &&
+            range.endOffset <= fullText.length &&
+            range.startOffset <= range.endOffset &&
+            fullText.substring(range.startOffset, range.endOffset) == part.plainText;
+        if (!rangeFits) {
+          // The selectable aggregates more content than its first paragraph
+          // (a scroll view's container, for example), so the offsets cannot be
+          // mapped onto a single block. Report the selected text itself.
+          fullText = part.plainText;
+        }
+        final TextSelection selection = rangeFits
+            ? TextSelection(baseOffset: range.startOffset, extentOffset: range.endOffset)
+            : TextSelection(baseOffset: 0, extentOffset: part.plainText.length);
+        callback(fullText, selection, null);
+        reported = true;
+      }
+    }
+
+    if (!reported) {
+      callback(content.plainText, TextSelection(baseOffset: 0, extentOffset: content.plainText.length), null);
+    }
+  }
+
+  /// The full plain text of [selectable], used to report a block's selection.
+  ///
+  /// A text block registers through the internal selection container [Text]
+  /// builds, so the paragraph is found in its render subtree; a selectable that
+  /// is itself a paragraph exposes its span directly.
+  String _plainTextOf(Selectable selectable, String fallback) {
+    final String? cached = _plainTextCache[selectable];
+    if (cached != null) {
+      return cached;
+    }
+    String resolved = fallback;
+    if (selectable is RenderParagraph) {
+      resolved = (selectable as RenderParagraph).text.toPlainText();
+    } else if (selectable is State) {
+      final RenderObject? root = (selectable as State).context.findRenderObject();
+      RenderParagraph? paragraph;
+      void visit(RenderObject object) {
+        if (paragraph != null) {
+          return;
+        }
+        if (object is RenderParagraph) {
+          paragraph = object;
+          return;
+        }
+        object.visitChildren(visit);
+      }
+
+      if (root != null) {
+        visit(root);
+      }
+      if (paragraph != null) {
+        resolved = paragraph!.text.toPlainText();
+      }
+    }
+    _plainTextCache[selectable] = resolved;
+    return resolved;
   }
 }
 

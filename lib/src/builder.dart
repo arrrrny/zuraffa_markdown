@@ -118,6 +118,7 @@ class MarkdownBuilder implements md.NodeVisitor {
     this.onSelectionChanged,
     this.onTapText,
     this.contextMenuBuilder,
+    this.selectionArea = false,
     this.softLineBreak = false,
     this.hasLinkTapHandler = false,
   });
@@ -177,6 +178,16 @@ class MarkdownBuilder implements md.NodeVisitor {
   ///
   /// Set this to null to suppress the text selection context menu.
   final EditableTextContextMenuBuilder? contextMenuBuilder;
+
+  /// Whether [selectable] content is rendered for a single selection surface
+  /// (a [SelectableRegion]) instead of one [SelectableText] per block.
+  ///
+  /// When true, blocks are plain text so a selection can span block
+  /// boundaries; [onTapText] is wired through a gesture detector because
+  /// there is no per-block [SelectableText] to carry the tap handler.
+  ///
+  /// Defaults to false.
+  final bool selectionArea;
 
   /// The soft line break is used to identify the spaces at the end of aline of
   /// text and the leading spaces in the immediately following the line of text.
@@ -1055,7 +1066,7 @@ class MarkdownBuilder implements md.NodeVisitor {
           )
         : null;
     final Widget textWidget;
-    if (selectable) {
+    if (selectable && !selectionArea) {
       textWidget = SelectableText.rich(
         text,
         textScaler: styleSheet.textScaler,
@@ -1083,21 +1094,30 @@ class MarkdownBuilder implements md.NodeVisitor {
     // dimension; an inert link has no tap target to enlarge and keeps the
     // text's natural layout.
     final List<_LinkSpanRun> linkRuns = hasLinkTapHandler ? _linkSpanRuns(text) : const <_LinkSpanRun>[];
-    if (linkRuns.isEmpty) {
-      return textWidget;
+    Widget result = textWidget;
+    if (linkRuns.isNotEmpty) {
+      result = _LinkTapTarget(
+        linkRuns: linkRuns,
+        textSpan: text,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: kMinInteractiveDimension, minHeight: kMinInteractiveDimension),
+          // The text stays centred in the reserved box: a symmetric target
+          // around the link is the point of the minimum size, and it is the
+          // Material convention for tap targets. `centerStart` keeps the text on
+          // the reading edge for RTL too.
+          child: Align(alignment: AlignmentDirectional.centerStart, widthFactor: 1, child: textWidget),
+        ),
+      );
     }
-    return _LinkTapTarget(
-      linkRuns: linkRuns,
-      textSpan: text,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minWidth: kMinInteractiveDimension, minHeight: kMinInteractiveDimension),
-        // The text stays centred in the reserved box: a symmetric target
-        // around the link is the point of the minimum size, and it is the
-        // Material convention for tap targets. `centerStart` keeps the text on
-        // the reading edge for RTL too.
-        child: Align(alignment: AlignmentDirectional.centerStart, widthFactor: 1, child: textWidget),
-      ),
-    );
+
+    // Under a shared selection surface there is no per-block SelectableText to
+    // carry `onTapText`, so the block's text widget handles the tap itself. A
+    // link recognizer inside the span still wins the gesture arena over this
+    // ancestor detector.
+    if (selectable && selectionArea && onTapText != null) {
+      return GestureDetector(onTap: onTapText, child: result);
+    }
+    return result;
   }
 }
 

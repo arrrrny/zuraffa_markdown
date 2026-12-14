@@ -61,6 +61,21 @@ Offset positionInRenderedText(WidgetTester tester, String text, int textOffset) 
   return endpoints[0].point + const Offset(kIsWeb ? 1.0 : 0.0, -2.0);
 }
 
+// Returns the [textOffset] position in the rendered paragraph whose plain text
+// is [text]. The SelectionArea-backed selection surface renders plain text
+// (RenderParagraph) instead of an EditableText.
+Offset positionInRenderedParagraph(WidgetTester tester, String text, int textOffset) {
+  final List<RenderParagraph> paragraphs = tester.renderObjectList<RenderParagraph>(find.byType(RichText)).toList();
+  final RenderParagraph paragraph = paragraphs.firstWhere(
+    (RenderParagraph candidate) => candidate.text.toPlainText() == text,
+    orElse: () => throw StateError(
+      'No rendered paragraph with text "$text". Rendered paragraphs: '
+      '${paragraphs.map((RenderParagraph p) => p.text.toPlainText()).toList()}',
+    ),
+  );
+  return paragraph.localToGlobal(paragraph.getOffsetForCaret(TextPosition(offset: textOffset), Rect.zero));
+}
+
 void expectWidgetTypes(Iterable<Widget> widgets, List<Type> expected) {
   final List<Type> actual = widgets.map((Widget w) => w.runtimeType).toList();
   expect(actual, expected);

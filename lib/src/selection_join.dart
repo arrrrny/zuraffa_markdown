@@ -46,6 +46,12 @@ class NewlineJoiningSelectionDelegate extends StaticSelectionContainerDelegate {
   /// Overrides [defaultBlankLineGap] for this delegate.
   final double? blankLineGap;
 
+  /// The [Selectable]s registered in this container, in selection order.
+  ///
+  /// Exposed so a selection host can map joined content back to the blocks
+  /// that produced it.
+  Iterable<Selectable> get registeredSelectables => selectables;
+
   @override
   SelectedContent? getSelectedContent() {
     final List<({Selectable selectable, SelectedContent content})> parts =

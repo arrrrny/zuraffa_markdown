@@ -163,6 +163,47 @@ void defineTests() {
       expect(textTapResults == 'Text has been tapped.', true);
     });
 
+    testWidgets('region path reports onTapText for plain text', (WidgetTester tester) async {
+      int taps = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MarkdownBody(data: 'Plain text block', selectable: true, onTapText: () => taps++),
+        ),
+      );
+
+      // The shared selection surface is in use, so the tap is carried by the
+      // ancestor gesture detector rather than SelectableText.onTap.
+      expect(find.byType(SelectableRegion), findsOneWidget);
+      expect(find.byType(SelectableText), findsNothing);
+
+      await tester.tap(find.text('Plain text block'));
+      await tester.pump();
+      expect(taps, 1);
+    });
+
+    testWidgets('region path lets a link win the tap over onTapText', (WidgetTester tester) async {
+      int textTaps = 0;
+      final List<MarkdownLink> linkTaps = <MarkdownLink>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MarkdownBody(
+            data: 'Tap [the link](https://example.com).',
+            selectable: true,
+            onTapText: () => textTaps++,
+            onTapLink: (String text, String? href, String title) => linkTaps.add(MarkdownLink(text, href, title)),
+          ),
+        ),
+      );
+
+      expect(find.byType(SelectableRegion), findsOneWidget);
+
+      await tester.tapOnText(find.textRange.ofSubstring('the link'));
+      await tester.pump();
+      expect(linkTaps, hasLength(1));
+      expect(linkTaps.single.destination, 'https://example.com');
+      expect(textTaps, 0);
+    });
+
     testWidgets('Selectable without onSelectionChanged', (WidgetTester tester) async {
       const String data = '# abc def ghi\njkl opq';
 
@@ -173,22 +214,28 @@ void defineTests() {
       );
 
       // Find the positions before character 'd' and 'f'.
-      final Offset dPos = positionInRenderedText(tester, 'abc def ghi', 4);
-      final Offset fPos = positionInRenderedText(tester, 'abc def ghi', 6);
+      // The caret origin sits on the line's top edge; nudge into the glyphs so
+      // the pointer is inside the text's hit-test area.
+      final Offset dPos = positionInRenderedParagraph(tester, 'abc def ghi', 4) + const Offset(0, 5);
+      final Offset fPos = positionInRenderedParagraph(tester, 'abc def ghi', 6) + const Offset(0, 5);
       // Select from 'd' until 'f'.
       final TestGesture firstGesture = await tester.startGesture(dPos, kind: PointerDeviceKind.mouse);
       addTearDown(firstGesture.removePointer);
+      await tester.pump();
+      await firstGesture.moveTo(Offset.lerp(dPos, fPos, 0.5)!);
       await tester.pump();
       await firstGesture.moveTo(fPos);
       await firstGesture.up();
       await tester.pump();
 
       // Find the positions before character 'j' and 'o'.
-      final Offset jPos = positionInRenderedText(tester, 'jkl opq', 0);
-      final Offset oPos = positionInRenderedText(tester, 'jkl opq', 4);
+      final Offset jPos = positionInRenderedParagraph(tester, 'jkl opq', 0);
+      final Offset oPos = positionInRenderedParagraph(tester, 'jkl opq', 4);
       // Select from 'j' until 'o'.
       final TestGesture secondGesture = await tester.startGesture(jPos, kind: PointerDeviceKind.mouse);
       addTearDown(secondGesture.removePointer);
+      await tester.pump();
+      await secondGesture.moveTo(Offset.lerp(jPos, oPos, 0.5)!);
       await tester.pump();
       await secondGesture.moveTo(oPos);
       await secondGesture.up();
@@ -215,11 +262,15 @@ void defineTests() {
       );
 
       // Find the positions before character 'd' and 'f'.
-      final Offset dPos = positionInRenderedText(tester, 'abc def ghi', 4);
-      final Offset fPos = positionInRenderedText(tester, 'abc def ghi', 6);
+      // The caret origin sits on the line's top edge; nudge into the glyphs so
+      // the pointer is inside the text's hit-test area.
+      final Offset dPos = positionInRenderedParagraph(tester, 'abc def ghi', 4) + const Offset(0, 5);
+      final Offset fPos = positionInRenderedParagraph(tester, 'abc def ghi', 6) + const Offset(0, 5);
       // Select from 'd' until 'f'.
       final TestGesture firstGesture = await tester.startGesture(dPos, kind: PointerDeviceKind.mouse);
       addTearDown(firstGesture.removePointer);
+      await tester.pump();
+      await firstGesture.moveTo(Offset.lerp(dPos, fPos, 0.5)!);
       await tester.pump();
       await firstGesture.moveTo(fPos);
       await firstGesture.up();
@@ -229,11 +280,13 @@ void defineTests() {
       expect(selectedText, 'de');
 
       // Find the positions before character 'j' and 'o'.
-      final Offset jPos = positionInRenderedText(tester, 'jkl opq', 0);
-      final Offset oPos = positionInRenderedText(tester, 'jkl opq', 4);
+      final Offset jPos = positionInRenderedParagraph(tester, 'jkl opq', 0);
+      final Offset oPos = positionInRenderedParagraph(tester, 'jkl opq', 4);
       // Select from 'j' until 'o'.
       final TestGesture secondGesture = await tester.startGesture(jPos, kind: PointerDeviceKind.mouse);
       addTearDown(secondGesture.removePointer);
+      await tester.pump();
+      await secondGesture.moveTo(Offset.lerp(jPos, oPos, 0.5)!);
       await tester.pump();
       await secondGesture.moveTo(oPos);
       await secondGesture.up();
