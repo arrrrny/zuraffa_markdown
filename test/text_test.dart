@@ -365,4 +365,53 @@ void defineTests() {
       expect(headerText.strutStyle!.fontSize! > bodyText.strutStyle!.fontSize!, isTrue);
     });
   });
+
+  group('Code', () {
+    // Regression for #29: a code block must reach the platform's monospace
+    // font. `monospace` alone resolves on Android/Linux but not on Windows,
+    // macOS or the CanvasKit renderer, where the text fell back to the body
+    // font and rendered as ordinary (slightly smaller) text.
+    testWidgets('code block and code span carry a cross-platform monospace fallback', (WidgetTester tester) async {
+      const String data = 'Inline `code` span.\n\n```dart\nvoid main() {}\n```';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+      final List<TextSpan> codeSpans = <TextSpan>[];
+      for (final RichText richText in tester.widgetList<RichText>(find.byType(RichText))) {
+        void visit(InlineSpan span) {
+          if (span is TextSpan) {
+            if (span.style?.fontFamily == 'monospace') {
+              codeSpans.add(span);
+            }
+            for (final InlineSpan child in span.children ?? const <InlineSpan>[]) {
+              visit(child);
+            }
+          }
+        }
+
+        visit(richText.text);
+      }
+
+      // One span for the inline code and one for the fenced block. Select
+      // them by text so future span-splitting changes do not fail this test
+      // for reasons unrelated to the fallback behavior it guards.
+      for (final String expectedText in <String>['code', 'void main() {}']) {
+        final Iterable<TextSpan> matching = codeSpans.where(
+          (TextSpan span) => (span.text ?? '').trim() == expectedText,
+        );
+        expect(
+          matching,
+          isNotEmpty,
+          reason:
+              'no monospace span for "$expectedText"; saw '
+              '${codeSpans.map((TextSpan span) => span.text).toList()}',
+        );
+        for (final TextSpan span in matching) {
+          expect(
+            span.style!.fontFamilyFallback,
+            containsAll(<String>['Menlo', 'Consolas', 'DejaVu Sans Mono', 'Liberation Mono', 'Courier New']),
+          );
+        }
+      }
+    });
+  });
 }

@@ -178,6 +178,23 @@ void defineTests() {
       expect(style.tableBody, theme.textTheme.bodyMedium);
     });
 
+    testWidgets('code style falls back to platform monospace fonts', (WidgetTester tester) async {
+      final ThemeData theme = ThemeData.light().copyWith(textTheme: textTheme);
+      const CupertinoThemeData cTheme = CupertinoThemeData(brightness: Brightness.light);
+
+      for (final MarkdownStyleSheet style in <MarkdownStyleSheet>[
+        MarkdownStyleSheet.fromTheme(theme),
+        MarkdownStyleSheet.fromCupertinoTheme(cTheme),
+        MarkdownStyleSheet.largeFromTheme(theme),
+      ]) {
+        expect(style.code!.fontFamily, 'monospace');
+        expect(
+          style.code!.fontFamilyFallback,
+          containsAll(<String>['Menlo', 'Consolas', 'DejaVu Sans Mono', 'Liberation Mono', 'Courier New']),
+        );
+      }
+    });
+
     testWidgets('merge 2 style sheets', (WidgetTester tester) async {
       final ThemeData theme = ThemeData.light().copyWith(textTheme: textTheme);
       final MarkdownStyleSheet style1 = MarkdownStyleSheet.fromTheme(theme);
