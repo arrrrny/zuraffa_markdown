@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:markdown/markdown.dart' as md;
 
 import '_functions_io.dart' if (dart.library.js_interop) '_functions_web.dart';
+import 'anchor.dart';
 import 'style_sheet.dart';
 import 'widget.dart';
 
@@ -129,6 +130,7 @@ class MarkdownBuilder implements md.NodeVisitor {
     this.selectionArea = false,
     this.softLineBreak = false,
     this.hasLinkTapHandler = false,
+    this.anchorKeys,
   });
 
   /// A delegate that controls how link and `pre` elements behave.
@@ -144,6 +146,13 @@ class MarkdownBuilder implements md.NodeVisitor {
   /// Only an interactive link needs a minimum tap target; when this is false
   /// the rendered text keeps its natural, compact layout.
   final bool hasLinkTapHandler;
+
+  /// Optional registry that receives a [GlobalKey] for every heading anchor.
+  ///
+  /// The key is attached to the heading's block widget so the owning
+  /// [MarkdownWidget] can scroll a tapped `#fragment` link into view. Keys are
+  /// added with [Map.putIfAbsent], so the caller owns their lifetime.
+  final Map<String, GlobalKey>? anchorKeys;
 
   /// Defines which [TextStyle] objects to use for each type of element.
   final MarkdownStyleSheet styleSheet;
@@ -224,6 +233,9 @@ class MarkdownBuilder implements md.NodeVisitor {
   final List<_TableElement> _tables = <_TableElement>[];
   final List<_InlineElement> _inlines = <_InlineElement>[];
   final List<GestureRecognizer> _linkHandlers = <GestureRecognizer>[];
+  final Map<String, int> _anchorIndices = <String, int>{};
+  final Map<String, Widget> _anchorWidgets = <String, Widget>{};
+  final Set<String> _usedAnchors = <String>{};
   String? _currentBlockTag;
   String? _lastVisitedTag;
   bool _isInBlockquote = false;
@@ -238,6 +250,9 @@ class MarkdownBuilder implements md.NodeVisitor {
     _tables.clear();
     _inlines.clear();
     _linkHandlers.clear();
+    _anchorIndices.clear();
+    _anchorWidgets.clear();
+    _usedAnchors.clear();
     _isInBlockquote = false;
     _blankLineHeight = null;
 
@@ -259,7 +274,46 @@ class MarkdownBuilder implements md.NodeVisitor {
     assert(_tables.isEmpty);
     assert(_inlines.isEmpty);
     assert(!_isInBlockquote);
-    return _blocks.single.children;
+    final List<Widget> children = _blocks.single.children;
+    // Only direct children of the returned list can be located by index; a
+    // heading nested inside another block has no entry and is scrolled to
+    // through its own key alone.
+    for (final MapEntry<String, Widget> anchor in _anchorWidgets.entries) {
+      final int index = children.indexOf(anchor.value);
+      if (index != -1) {
+        _anchorIndices[anchor.key] = index;
+      }
+    }
+    return children;
+  }
+
+  /// The position in [build]'s returned list of every heading anchor widget.
+  ///
+  /// Filled by [build]. A heading nested inside another block is missing,
+  /// since only direct children of the list can be located by index.
+  Map<String, int> get anchorIndices => _anchorIndices;
+
+  static const List<String> _kHeadingTags = <String>['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
+
+  /// Registers a unique GitHub-style anchor id for a heading and returns it.
+  ///
+  /// Returns null when anchor registration is off or [tag] is not a heading.
+  String? _registerAnchor(String tag, md.Element element) {
+    final Map<String, GlobalKey>? keys = anchorKeys;
+    if (keys == null || !_kHeadingTags.contains(tag)) {
+      return null;
+    }
+    final String base = markdownAnchorId(element.textContent);
+    final String stem = base.isEmpty ? 'section' : base;
+    String id = stem;
+    int suffix = 0;
+    while (_usedAnchors.contains(id)) {
+      suffix += 1;
+      id = '$stem-$suffix';
+    }
+    _usedAnchors.add(id);
+    keys.putIfAbsent(id, GlobalKey.new);
+    return id;
   }
 
   @override
@@ -452,11 +506,17 @@ class MarkdownBuilder implements md.NodeVisitor {
 
       Widget defaultChild() {
         if (current.children.isNotEmpty) {
-          return Column(
+          final String? anchorId = _registerAnchor(tag, element);
+          final Column column = Column(
+            key: anchorId == null ? null : anchorKeys![anchorId],
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: fitContent ? CrossAxisAlignment.start : CrossAxisAlignment.stretch,
             children: current.children,
           );
+          if (anchorId != null) {
+            _anchorWidgets[anchorId] = column;
+          }
+          return column;
         } else {
           return const SizedBox();
         }

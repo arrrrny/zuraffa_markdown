@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -14,6 +15,7 @@ import 'package:markdown/markdown.dart' as md;
 
 import '../zuraffa_markdown.dart';
 import '_functions_io.dart' if (dart.library.js_interop) '_functions_web.dart';
+import 'anchor.dart';
 
 /// Signature for callbacks used by [MarkdownWidget] when
 /// [MarkdownWidget.selectable] is set to true and the user changes selection.
@@ -230,6 +232,7 @@ abstract class MarkdownWidget extends StatefulWidget {
     this.softLineBreak = false,
     this.joinSelectedBlocks = false,
     this.relaxedEmphasis = false,
+    this.anchorLinks = true,
   });
 
   /// The Markdown to display.
@@ -418,6 +421,22 @@ abstract class MarkdownWidget extends StatefulWidget {
   /// exactly as before. Defaults to false, preserving CommonMark compliance.
   final bool relaxedEmphasis;
 
+  /// Whether in-page anchor links (`[text](#fragment)`) scroll to the matching
+  /// heading instead of being delivered to [onTapLink].
+  ///
+  /// Every heading (`h1`–`h6`) gets a GitHub-style anchor id derived from its
+  /// plain text (`## Developer Tools` becomes `developer-tools`), with `-1`,
+  /// `-2`, … appended to repeated headings. A tapped link whose fragment
+  /// matches one of those ids scrolls the heading into view through the nearest
+  /// enclosing scrollable, and [onTapLink] is not called for it. A fragment
+  /// that matches no heading keeps the old behaviour and is passed to
+  /// [onTapLink].
+  ///
+  /// A target in a lazily laid out [Markdown] list is located by scrolling the
+  /// list until it is built, so links work whatever their distance from the
+  /// heading. Defaults to true.
+  final bool anchorLinks;
+
   /// Subclasses should override this function to display the given children,
   /// which are the parsed representation of [data].
   @protected
@@ -437,6 +456,12 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
   // selection callbacks fire on every drag update, so the result is cached for
   // the lifetime of one parse.
   final Map<Selectable, String> _plainTextCache = <Selectable, String>{};
+  // Heading anchor ids registered by the last parse, with the key of each
+  // heading's block widget and (for top-level blocks) its index in the list.
+  final Map<String, GlobalKey> _anchorKeys = <String, GlobalKey>{};
+  final Map<String, int> _anchorIndices = <String, int>{};
+  // A newer anchor tap cancels the scroll search of an older one.
+  int _anchorScrollGeneration = 0;
 
   @override
   void initState() {
@@ -489,7 +514,8 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
         widget.selectable != oldWidget.selectable ||
         widget.forceStrutHeight != oldWidget.forceStrutHeight ||
         widget.contextMenuBuilder != oldWidget.contextMenuBuilder ||
-        widget.relaxedEmphasis != oldWidget.relaxedEmphasis) {
+        widget.relaxedEmphasis != oldWidget.relaxedEmphasis ||
+        widget.anchorLinks != oldWidget.anchorLinks) {
       _parseMarkdown();
     }
     if (_needsSelectionDelegate != (oldWidget.joinSelectedBlocks || oldWidget.selectable)) {
@@ -511,6 +537,8 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
 
   void _parseMarkdown() {
     _plainTextCache.clear();
+    _anchorKeys.clear();
+    _anchorIndices.clear();
     final MarkdownStyleSheet fallbackStyleSheet = kFallbackStyle(context, widget.styleSheetTheme);
     final MarkdownStyleSheet styleSheet = fallbackStyleSheet.merge(widget.styleSheet);
     final bool usesSelectableRegion = _usesSelectableRegion;
@@ -566,9 +594,11 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
       selectionArea: usesSelectableRegion,
       softLineBreak: widget.softLineBreak,
       hasLinkTapHandler: widget.onTapLink != null,
+      anchorKeys: widget.anchorLinks ? _anchorKeys : null,
     );
 
     _children = builder.build(astNodes);
+    _anchorIndices.addAll(builder.anchorIndices);
   }
 
   void _disposeRecognizers() {
@@ -586,12 +616,206 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
   GestureRecognizer createLink(String text, String? href, String title) {
     final TapGestureRecognizer recognizer = TapGestureRecognizer()
       ..onTap = () {
+        if (_handleAnchorTap(href)) {
+          return;
+        }
         if (widget.onTapLink != null) {
           widget.onTapLink!(text, href, title);
         }
       };
     _recognizers.add(recognizer);
     return recognizer;
+  }
+
+  /// Handles a tapped `#fragment` link, returning true when it was an anchor.
+  ///
+  /// A fragment that matches no heading returns false so [onTapLink] keeps
+  /// receiving it, exactly as before anchor support existed.
+  bool _handleAnchorTap(String? href) {
+    if (!widget.anchorLinks || href == null || !href.startsWith('#')) {
+      return false;
+    }
+    final String fragment = _decodeFragment(href.substring(1));
+    final String? anchor = _anchorFor(fragment);
+    if (anchor == null) {
+      return false;
+    }
+    unawaited(_scrollToAnchor(anchor));
+    return true;
+  }
+
+  String _decodeFragment(String fragment) {
+    try {
+      return Uri.decodeComponent(fragment);
+    } on ArgumentError {
+      return fragment;
+    } on FormatException {
+      return fragment;
+    }
+  }
+
+  /// Resolves a link fragment to a registered anchor id.
+  ///
+  /// Exact ids win. A fragment written like the heading text
+  /// (`#Subsection A`) or in another case still resolves, because the id is
+  /// then regenerated with the same GitHub-style rules the heading used.
+  String? _anchorFor(String fragment) {
+    if (fragment.isEmpty) {
+      return null;
+    }
+    final List<String> candidates = <String>{
+      fragment,
+      fragment.toLowerCase(),
+      markdownAnchorId(fragment),
+    }.where((String candidate) => candidate.isNotEmpty).toList();
+    for (final String candidate in candidates) {
+      if (_anchorKeys.containsKey(candidate)) {
+        return candidate;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _scrollToAnchor(String anchor) async {
+    final GlobalKey? key = _anchorKeys[anchor];
+    if (key == null) {
+      return;
+    }
+    final int generation = ++_anchorScrollGeneration;
+    if (key.currentContext == null) {
+      await _revealAnchor(anchor, key, generation);
+      if (!mounted || generation != _anchorScrollGeneration) {
+        return;
+      }
+    }
+    final BuildContext? target = key.currentContext;
+    if (target == null || !target.mounted) {
+      return;
+    }
+    await Scrollable.ensureVisible(
+      target,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+      alignment: 0.0,
+    );
+  }
+
+  /// Scrolls a lazily laid out list until the heading with [anchor] is built.
+  ///
+  /// [Markdown] puts its blocks in a [ListView], which only builds the
+  /// children near the viewport, so a heading far off screen has no context
+  /// to reveal. The index of the heading in that list is known, and the range
+  /// of built indices is readable from the list's render sliver, so a binary
+  /// search over the scroll offset finds an offset where the heading is built;
+  /// [Scrollable.ensureVisible] then finishes the job precisely.
+  Future<void> _revealAnchor(String anchor, GlobalKey key, int generation) async {
+    final int? targetIndex = _anchorIndices[anchor];
+    final ScrollableState? scrollable = _anchorScrollable();
+    if (targetIndex == null || scrollable == null) {
+      return;
+    }
+    final ScrollPosition position = scrollable.position;
+    if (!position.hasContentDimensions) {
+      return;
+    }
+    double low = position.minScrollExtent;
+    double high = position.maxScrollExtent;
+    for (int attempt = 0; attempt < 24 && high - low > 1; attempt++) {
+      final double mid = (low + high) / 2;
+      position.jumpTo(mid);
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || generation != _anchorScrollGeneration || key.currentContext != null) {
+        return;
+      }
+      final (int, int)? built = _builtIndexRange(scrollable);
+      if (built == null) {
+        return;
+      }
+      if (targetIndex < built.$1) {
+        high = mid;
+      } else if (targetIndex > built.$2) {
+        low = mid;
+      } else {
+        return;
+      }
+    }
+  }
+
+  /// The vertical scrollable the anchors live in.
+  ///
+  /// A scroll view built by this widget (the [Markdown] list) is preferred over
+  /// an ancestor; [MarkdownBody] has none of its own, so it uses the enclosing
+  /// scroll view, if any. Horizontal code-block and table scroll views are
+  /// skipped.
+  ScrollableState? _anchorScrollable() {
+    final ScrollableState? inner = _findDescendantScrollable(context);
+    if (inner != null) {
+      return inner;
+    }
+    final ScrollableState? ancestor = Scrollable.maybeOf(context);
+    if (ancestor != null && axisDirectionToAxis(ancestor.axisDirection) == Axis.vertical) {
+      return ancestor;
+    }
+    return null;
+  }
+
+  ScrollableState? _findDescendantScrollable(BuildContext root) {
+    ScrollableState? found;
+    void visit(Element element) {
+      if (found != null) {
+        return;
+      }
+      if (element is StatefulElement && element.state is ScrollableState) {
+        final ScrollableState candidate = element.state as ScrollableState;
+        if (axisDirectionToAxis(candidate.axisDirection) == Axis.vertical) {
+          found = candidate;
+          return;
+        }
+      }
+      element.visitChildElements(visit);
+    }
+
+    (root as Element).visitChildElements(visit);
+    return found;
+  }
+
+  /// The lowest and highest child index the list behind [scrollable] has built.
+  (int, int)? _builtIndexRange(ScrollableState scrollable) {
+    RenderSliverMultiBoxAdaptor? sliver;
+    void visit(Element element) {
+      if (sliver != null) {
+        return;
+      }
+      final RenderObject? renderObject = element.renderObject;
+      if (renderObject is RenderSliverMultiBoxAdaptor) {
+        sliver = renderObject;
+        return;
+      }
+      element.visitChildElements(visit);
+    }
+
+    (scrollable.context as Element).visitChildElements(visit);
+    final RenderSliverMultiBoxAdaptor? found = sliver;
+    if (found == null) {
+      return null;
+    }
+    int? first;
+    int? last;
+    RenderBox? child = found.firstChild;
+    while (child != null) {
+      final int? index = (child.parentData! as SliverMultiBoxAdaptorParentData).index;
+      if (index != null) {
+        final int? currentFirst = first;
+        final int? currentLast = last;
+        first = currentFirst == null || index < currentFirst ? index : currentFirst;
+        last = currentLast == null || index > currentLast ? index : currentLast;
+      }
+      child = found.childAfter(child);
+    }
+    if (first == null || last == null) {
+      return null;
+    }
+    return (first, last);
   }
 
   @override
@@ -778,6 +1002,7 @@ class MarkdownBody extends MarkdownWidget {
     super.softLineBreak,
     super.joinSelectedBlocks,
     super.relaxedEmphasis,
+    super.anchorLinks,
   });
 
   /// If [shrinkWrap] is `true`, [MarkdownBody] will take the minimum height
@@ -840,6 +1065,7 @@ class Markdown extends MarkdownWidget {
     super.softLineBreak,
     super.joinSelectedBlocks,
     super.relaxedEmphasis,
+    super.anchorLinks,
   });
 
   /// The amount of space by which to inset the children.
