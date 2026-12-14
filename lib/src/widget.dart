@@ -165,9 +165,10 @@ enum MarkdownListItemCrossAxisAlignment {
   ///
   /// However, note that this alignment does not support intrinsic height
   /// measurements because [RenderFlex] does not support it for
-  /// [CrossAxisAlignment.baseline].
-  /// See https://github.com/flutter/flutter_markdown_plus/issues/311 for cases,
-  /// where this might be a problem for you.
+  /// [CrossAxisAlignment.baseline]. A widget that needs its height measured
+  /// intrinsically (for example a [MarkdownBody] inside a [SliverFillRemaining]
+  /// with `hasScrollBody: false`) can therefore fail to lay out; use [start]
+  /// in those cases.
   ///
   /// See also:
   /// * [start], which allows for intrinsic height measurements.
@@ -179,9 +180,8 @@ enum MarkdownListItemCrossAxisAlignment {
   /// This alignment will ensure that intrinsic height measurements work.
   ///
   /// However, note that this alignment might not line up the bullet with the
-  /// list text in the way you would expect in certain scenarios.
-  /// See https://github.com/flutter/flutter_markdown_plus/issues/169 for example
-  /// cases that do not produce expected results.
+  /// list text in the way you would expect in certain scenarios, for example
+  /// when the bullet and the first line of the item use different font sizes.
   ///
   /// See also:
   /// * [baseline], which will position the bullet and list item on the
