@@ -315,14 +315,20 @@ abstract class MarkdownWidget extends StatefulWidget {
   final String? imageDirectory;
 
   /// Collection of custom block syntax types to be used parsing the Markdown data.
+  ///
+  /// Changing this re-parses the Markdown.
   final List<md.BlockSyntax>? blockSyntaxes;
 
   /// Collection of custom inline syntax types to be used parsing the Markdown data.
+  ///
+  /// Changing this re-parses the Markdown.
   final List<md.InlineSyntax>? inlineSyntaxes;
 
   /// Markdown syntax extension set
   ///
   /// Defaults to [md.ExtensionSet.gitHubFlavored]
+  ///
+  /// Changing this re-parses the Markdown.
   final md.ExtensionSet? extensionSet;
 
   /// Call when build an image widget.
@@ -489,7 +495,10 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
         widget.selectable != oldWidget.selectable ||
         widget.forceStrutHeight != oldWidget.forceStrutHeight ||
         widget.contextMenuBuilder != oldWidget.contextMenuBuilder ||
-        widget.relaxedEmphasis != oldWidget.relaxedEmphasis) {
+        widget.relaxedEmphasis != oldWidget.relaxedEmphasis ||
+        widget.extensionSet != oldWidget.extensionSet ||
+        !listEquals(widget.blockSyntaxes, oldWidget.blockSyntaxes) ||
+        !listEquals(widget.inlineSyntaxes, oldWidget.inlineSyntaxes)) {
       _parseMarkdown();
     }
     if (_needsSelectionDelegate != (oldWidget.joinSelectedBlocks || oldWidget.selectable)) {
