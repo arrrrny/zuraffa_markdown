@@ -98,6 +98,10 @@ class MarkdownStyleSheet {
          textScaler == null || textScaleFactor == null,
          'textScaleFactor is deprecated and cannot be specified when textScaler is specified.',
        ),
+       assert(
+         tableMaxColumnWidth == null || tableMaxColumnWidth >= 0,
+         'tableMaxColumnWidth must be non-negative.',
+       ),
        textScaler =
            textScaler ??
            // Internally, only textScaler is used, so convert the scale factor
@@ -932,6 +936,7 @@ class MarkdownStyleSheet {
         other.tablePadding == tablePadding &&
         other.tableBorder == tableBorder &&
         other.tableColumnWidth == tableColumnWidth &&
+        other.tableMaxColumnWidth == tableMaxColumnWidth &&
         other.tableCellsPadding == tableCellsPadding &&
         other.tableCellsDecoration == tableCellsDecoration &&
         other.tableHeadCellsPadding == tableHeadCellsPadding &&
@@ -995,6 +1000,7 @@ class MarkdownStyleSheet {
       tablePadding,
       tableBorder,
       tableColumnWidth,
+      tableMaxColumnWidth,
       tableCellsPadding,
       tableCellsDecoration,
       tableHeadCellsPadding,

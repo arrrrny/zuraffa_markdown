@@ -218,6 +218,23 @@ void defineTests() {
       expect(style.merge(MarkdownStyleSheet(tableMaxColumnWidth: 120)).tableMaxColumnWidth, 120);
     });
 
+    testWidgets('tableMaxColumnWidth participates in equality', (WidgetTester tester) async {
+      final MarkdownStyleSheet style = MarkdownStyleSheet(tableMaxColumnWidth: 100);
+
+      expect(style, MarkdownStyleSheet(tableMaxColumnWidth: 100));
+      expect(style, isNot(MarkdownStyleSheet(tableMaxColumnWidth: 200)));
+      expect(style.copyWith(tableMaxColumnWidth: 280), isNot(style));
+      expect(style.hashCode, MarkdownStyleSheet(tableMaxColumnWidth: 100).hashCode);
+    });
+
+    testWidgets('tableMaxColumnWidth rejects a negative value', (WidgetTester tester) async {
+      expect(() => MarkdownStyleSheet(tableMaxColumnWidth: -10), throwsAssertionError);
+      expect(
+        () => MarkdownStyleSheet().copyWith(tableMaxColumnWidth: -10),
+        throwsAssertionError,
+      );
+    });
+
     testWidgets('create based on which theme', (WidgetTester tester) async {
       const String data = '[title](url)';
       await tester.pumpWidget(
