@@ -918,7 +918,8 @@ class MarkdownStyleSheet {
   /// When non-null it replaces the [StrutStyle] the builder derives from each
   /// block's text style, giving control over the minimum line height (useful
   /// for mixed-language text). Its [StrutStyle.forceStrutHeight] is used as
-  /// given; the widget's `forceStrutHeight` only shapes the derived strut.
+  /// given, except for a block containing a [WidgetSpan], where it is relaxed
+  /// to false so a taller inline widget is not clipped.
   ///
   /// Defaults to null, which keeps the derived strut.
   final StrutStyle? strutStyle;

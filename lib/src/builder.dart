@@ -1171,6 +1171,21 @@ class MarkdownBuilder implements md.NodeVisitor {
     return span is TextSpan && (span.children?.any(_hasWidgetSpan) ?? false);
   }
 
+  /// Returns [strut] with [StrutStyle.forceStrutHeight] cleared, keeping every
+  /// other property. [StrutStyle] has no `copyWith`.
+  StrutStyle _relaxedStrut(StrutStyle strut) => StrutStyle(
+    fontFamily: strut.fontFamily,
+    fontFamilyFallback: strut.fontFamilyFallback,
+    fontSize: strut.fontSize,
+    height: strut.height,
+    leadingDistribution: strut.leadingDistribution,
+    leading: strut.leading,
+    fontWeight: strut.fontWeight,
+    fontStyle: strut.fontStyle,
+    forceStrutHeight: false,
+    debugLabel: strut.debugLabel,
+  );
+
   Widget _buildRichText(TextSpan text, {TextAlign? textAlign, String? key}) {
     //Adding a unique key prevents the problem of using the same link handler for text spans with the same text
     final Key k = key == null ? UniqueKey() : Key(key);
@@ -1181,19 +1196,23 @@ class MarkdownBuilder implements md.NodeVisitor {
     // A stylesheet strut, when supplied, replaces the derived one verbatim so
     // callers fully control the minimum line height (issue #65).
     final TextStyle? baseStyle = text.style ?? styleSheet.p;
-    final StrutStyle? strutStyle =
-        styleSheet.strutStyle ??
-        (baseStyle != null
-            ? StrutStyle(
-                fontFamily: baseStyle.fontFamily,
-                fontSize: baseStyle.fontSize ?? styleSheet.p?.fontSize,
-                height: baseStyle.height ?? styleSheet.p?.height,
-                leading: 0,
-                // An inline widget may be taller than the strut; forcing the
-                // strut height would clip it.
-                forceStrutHeight: forceStrutHeight && !_hasWidgetSpan(text),
-              )
-            : null);
+    // An inline widget may be taller than the strut; forcing the strut height
+    // would clip it. The guard applies to a supplied strut as well: the
+    // MarkdownBody.forceStrutHeight contract is that the strut is never forced
+    // for a block containing a WidgetSpan.
+    final bool hasWidgetSpan = _hasWidgetSpan(text);
+    final StrutStyle? customStrut = styleSheet.strutStyle;
+    final StrutStyle? strutStyle = customStrut != null
+        ? (hasWidgetSpan ? _relaxedStrut(customStrut) : customStrut)
+        : baseStyle != null
+        ? StrutStyle(
+            fontFamily: baseStyle.fontFamily,
+            fontSize: baseStyle.fontSize ?? styleSheet.p?.fontSize,
+            height: baseStyle.height ?? styleSheet.p?.height,
+            leading: 0,
+            forceStrutHeight: forceStrutHeight && !hasWidgetSpan,
+          )
+        : null;
     final Widget textWidget;
     if (selectable && !selectionArea) {
       textWidget = SelectableText.rich(
