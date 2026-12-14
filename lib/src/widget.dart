@@ -385,9 +385,10 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
     _disposeRecognizers();
 
     final md.Document document = md.Document(
-      // The thematic-break syntax is registered ahead of the standard ones so
-      // a rule line wins over the setext header it would otherwise become.
-      blockSyntaxes: <md.BlockSyntax>[const _ThematicBreakSyntax(), ...?widget.blockSyntaxes],
+      // The thematic-break syntax is registered after the caller's syntaxes
+      // but ahead of the standard ones, so a rule line wins over the setext
+      // header it would otherwise become without shadowing caller syntaxes.
+      blockSyntaxes: <md.BlockSyntax>[...?widget.blockSyntaxes, const _ThematicBreakSyntax()],
       // The `<br>` syntax goes before the extension set so it wins over
       // [md.InlineHtmlSyntax], which would otherwise pass the tag through as
       // literal text.
