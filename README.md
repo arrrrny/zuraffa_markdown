@@ -41,6 +41,7 @@ For historical context, see the [original flutter_markdown package](https://pub.
 - **Tables** with customisable borders, cell alignment, and per-column widths.
 - **Task lists** rendered as checkboxes.
 - **Fenced and inline code** with independent per-block horizontal scrolling and selection highlighting.
+- **Pluggable code-block highlighting** through `syntaxHighlighter`, with a ready-made `PatternSyntaxHighlighter` for rule-based coloring.
 - **Links** with a tap callback, and **images** from the network, local files, or bundled assets.
 - **Footnotes** and **emoji** (Unicode or `:shortcode:` syntax).
 - **Text selection** with `onSelectionChanged`, a tap handler, and a customisable selection toolbar via `contextMenuBuilder`.
@@ -249,6 +250,33 @@ For full control over how a specific tag renders, supply a
 `paddingBuilders`. This lets you swap in your own widgets for elements such as
 `code`, `a`, or custom tags. See the [`example/`](example/) app for working
 custom-builder demos.
+
+## Syntax Highlighting
+
+Fenced and indented code blocks are handed to `syntaxHighlighter` as a whole
+block of text; inline `code` spans are not. Provide any `SyntaxHighlighter`:
+
+```dart
+MarkdownBody(
+  data: markdownSource,
+  syntaxHighlighter: PatternSyntaxHighlighter(
+    baseStyle: const TextStyle(fontFamily: 'monospace'),
+    rules: <SyntaxHighlightRule>[
+      // Earlier rules win where matches overlap, so claim comments and
+      // strings before keywords.
+      SyntaxHighlightRule(pattern: RegExp(r'//.*'), style: const TextStyle(color: Colors.green)),
+      SyntaxHighlightRule(pattern: RegExp(r"'[^']*'"), style: const TextStyle(color: Colors.orange)),
+      SyntaxHighlightRule(pattern: RegExp(r'\b(void|final|class)\b'), style: const TextStyle(color: Colors.blue)),
+    ],
+  ),
+);
+```
+
+`PatternSyntaxHighlighter` pairs each `Pattern` with a `TextStyle`, preserves
+the code text exactly, and drops matches that overlap an earlier rule. For
+anything it cannot express, extend the `SyntaxHighlighter` interface directly.
+A language identifier is not passed to the highlighter yet, so rules should
+cope with every language in the document.
 
 ## Selection
 
