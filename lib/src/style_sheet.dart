@@ -57,6 +57,7 @@ class MarkdownStyleSheet {
     this.img,
     this.checkbox,
     this.blockSpacing,
+    Map<String, double>? blockSpacingByTag,
     this.listIndent,
     this.listBullet,
     this.listBulletPadding,
@@ -104,6 +105,10 @@ class MarkdownStyleSheet {
            // Internally, only textScaler is used, so convert the scale factor
            // to a linear scaler.
            (textScaleFactor == null ? null : TextScaler.linear(textScaleFactor)),
+       // The map takes part in ==/hashCode, so a caller mutating the map it
+       // passed in would silently change this sheet's equality and hash. Copy
+       // (and freeze) it instead of storing the reference.
+       blockSpacingByTag = blockSpacingByTag == null ? null : Map<String, double>.unmodifiable(blockSpacingByTag),
        _styles = <String, TextStyle?>{
          'a': a,
          'p': p,
@@ -502,6 +507,7 @@ class MarkdownStyleSheet {
     TextStyle? img,
     TextStyle? checkbox,
     double? blockSpacing,
+    Map<String, double>? blockSpacingByTag,
     double? listIndent,
     TextStyle? listBullet,
     EdgeInsets? listBulletPadding,
@@ -572,6 +578,7 @@ class MarkdownStyleSheet {
       img: img ?? this.img,
       checkbox: checkbox ?? this.checkbox,
       blockSpacing: blockSpacing ?? this.blockSpacing,
+      blockSpacingByTag: blockSpacingByTag ?? this.blockSpacingByTag,
       listIndent: listIndent ?? this.listIndent,
       listBullet: listBullet ?? this.listBullet,
       listBulletPadding: listBulletPadding ?? this.listBulletPadding,
@@ -642,6 +649,7 @@ class MarkdownStyleSheet {
       img: img!.merge(other.img),
       checkbox: checkbox!.merge(other.checkbox),
       blockSpacing: other.blockSpacing,
+      blockSpacingByTag: other.blockSpacingByTag,
       listIndent: other.listIndent,
       listBullet: listBullet!.merge(other.listBullet),
       listBulletPadding: other.listBulletPadding,
@@ -754,6 +762,22 @@ class MarkdownStyleSheet {
 
   /// The amount of vertical space to use between block-level elements.
   final double? blockSpacing;
+
+  /// Per-element overrides for [blockSpacing], keyed by Markdown block tag
+  /// (`h1`..`h6`, `p`, `li`, `blockquote`, `pre`, `table`, `ul`, `ol`, `hr`, ...).
+  ///
+  /// The gap between two adjacent blocks is the larger of their two effective
+  /// spacings, so an element with a big margin (for example a heading) keeps it
+  /// on both sides while ordinary paragraphs stay tight. A tag missing from the
+  /// map falls back to [blockSpacing]; inside a list the fallback is
+  /// [listSpacing] when set.
+  ///
+  /// A key is matched against the innermost open block that owns the content,
+  /// so text inside a list item is `li` (not the enclosing `ul`/`ol`) and text
+  /// inside a paragraph in a blockquote is `p` (not `blockquote`).
+  ///
+  /// The map is copied and made unmodifiable by the constructor.
+  final Map<String, double>? blockSpacingByTag;
 
   /// The amount of horizontal space to indent list items.
   final double? listIndent;
@@ -922,6 +946,7 @@ class MarkdownStyleSheet {
         other.img == img &&
         other.checkbox == checkbox &&
         other.blockSpacing == blockSpacing &&
+        _mapEquals(other.blockSpacingByTag, blockSpacingByTag) &&
         other.listIndent == listIndent &&
         other.listBullet == listBullet &&
         other.listBulletPadding == listBulletPadding &&
@@ -986,6 +1011,7 @@ class MarkdownStyleSheet {
       img,
       checkbox,
       blockSpacing,
+      _mapHash(blockSpacingByTag),
       listIndent,
       listBullet,
       listBulletPadding,
@@ -1024,4 +1050,28 @@ class MarkdownStyleSheet {
       superscriptFontFeatureTag,
     ]);
   }
+}
+
+/// Value equality for the per-tag spacing map ([Map] `==` is identity).
+bool _mapEquals(Map<String, double>? a, Map<String, double>? b) {
+  if (identical(a, b)) {
+    return true;
+  }
+  if (a == null || b == null || a.length != b.length) {
+    return false;
+  }
+  for (final MapEntry<String, double> entry in a.entries) {
+    if (b[entry.key] != entry.value) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/// Order-independent hash matching [_mapEquals].
+int _mapHash(Map<String, double>? map) {
+  if (map == null) {
+    return 0;
+  }
+  return Object.hashAllUnordered(map.entries.map((MapEntry<String, double> e) => Object.hash(e.key, e.value)));
 }
