@@ -115,6 +115,7 @@ class MarkdownBuilder implements md.NodeVisitor {
     this.onSelectionChanged,
     this.onTapText,
     this.contextMenuBuilder,
+    this.selectionArea = false,
     this.softLineBreak = false,
   });
 
@@ -167,6 +168,16 @@ class MarkdownBuilder implements md.NodeVisitor {
   ///
   /// Set this to null to suppress the text selection context menu.
   final EditableTextContextMenuBuilder? contextMenuBuilder;
+
+  /// Whether [selectable] content is rendered for a single selection surface
+  /// (a [SelectableRegion]) instead of one [SelectableText] per block.
+  ///
+  /// When true, blocks are plain text so a selection can span block
+  /// boundaries; [onTapText] is wired through a gesture detector because
+  /// there is no per-block [SelectableText] to carry the tap handler.
+  ///
+  /// Defaults to false.
+  final bool selectionArea;
 
   /// The soft line break is used to identify the spaces at the end of aline of
   /// text and the leading spaces in the immediately following the line of text.
@@ -1032,8 +1043,9 @@ class MarkdownBuilder implements md.NodeVisitor {
             forceStrutHeight: true,
           )
         : null;
-    if (selectable) {
-      return SelectableText.rich(
+    final Widget textWidget;
+    if (selectable && !selectionArea) {
+      textWidget = SelectableText.rich(
         text,
         textScaler: styleSheet.textScaler,
         textAlign: textAlign ?? TextAlign.start,
@@ -1047,7 +1059,7 @@ class MarkdownBuilder implements md.NodeVisitor {
         key: k,
       );
     } else {
-      return Text.rich(
+      textWidget = Text.rich(
         text,
         textScaler: styleSheet.textScaler,
         textAlign: textAlign ?? TextAlign.start,
@@ -1055,6 +1067,15 @@ class MarkdownBuilder implements md.NodeVisitor {
         key: k,
       );
     }
+
+    // Under a shared selection surface there is no per-block SelectableText to
+    // carry `onTapText`, so the block's text widget handles the tap itself. A
+    // link recognizer inside the span still wins the gesture arena over this
+    // ancestor detector.
+    if (selectable && selectionArea && onTapText != null) {
+      return GestureDetector(onTap: onTapText, child: textWidget);
+    }
+    return textWidget;
   }
 }
 

@@ -245,7 +245,11 @@ By default, Markdown is not selectable. A caller may use the following ways to
 customize the selection behavior of Markdown:
 
 * Set `selectable` to true, and use `onTapText` and `onSelectionChanged` to
-  handle tapping and selecting events.
+  handle tapping and selecting events. Selection runs over the whole document:
+  one drag can span paragraphs, and copying a multi-block selection keeps the
+  block separators. A custom `contextMenuBuilder` keeps the per-block
+  `SelectableText` implementation, since an editable-text toolbar cannot be
+  hosted by the shared selection surface.
 * Set `selectable` to false, and wrap Markdown with [`SelectionArea`](https://api.flutter.dev/flutter/material/SelectionArea-class.html) or [`SelectionRegion`](https://api.flutter.dev/flutter/widgets/SelectableRegion-class.html).
 * Inside a `SelectionArea`, set `joinSelectedBlocks` to true so a multi-block
   copy keeps its block separators (newlines between blocks, a space between

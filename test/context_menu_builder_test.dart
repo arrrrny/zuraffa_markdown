@@ -2,10 +2,13 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart' as sdk_material;
 import 'package:material_ui/material_ui.dart';
 import 'package:zuraffa_markdown/zuraffa_markdown.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'utils.dart';
 
 void main() => defineTests();
 
@@ -14,9 +17,9 @@ void defineTests() {
     testWidgets('uses the default context menu builder when omitted', (WidgetTester tester) async {
       await tester.pumpWidget(const MaterialApp(home: MarkdownBody(data: 'Selectable text', selectable: true)));
 
-      final SelectableText text = tester.widget<SelectableText>(find.byType(SelectableText));
+      final SelectableRegion region = tester.widget<SelectableRegion>(find.byType(SelectableRegion));
 
-      expect(text.contextMenuBuilder, isNotNull);
+      expect(region.contextMenuBuilder, isNotNull);
     });
 
     testWidgets('can suppress the selectable text context menu', (WidgetTester tester) async {
@@ -24,9 +27,9 @@ void defineTests() {
         const MaterialApp(home: MarkdownBody(data: 'Selectable text', selectable: true, contextMenuBuilder: null)),
       );
 
-      final SelectableText text = tester.widget<SelectableText>(find.byType(SelectableText));
+      final SelectableRegion region = tester.widget<SelectableRegion>(find.byType(SelectableRegion));
 
-      expect(text.contextMenuBuilder, isNull);
+      expect(region.contextMenuBuilder, isNull);
     });
 
     testWidgets('passes a custom context menu builder to selectable text', (WidgetTester tester) async {
@@ -40,6 +43,8 @@ void defineTests() {
         ),
       );
 
+      // A custom editable-text toolbar keeps the per-block SelectableText
+      // implementation, since a SelectableRegion cannot host it.
       final SelectableText text = tester.widget<SelectableText>(find.byType(SelectableText));
 
       expect(text.contextMenuBuilder, same(customContextMenuBuilder));
@@ -60,24 +65,22 @@ void defineTests() {
         ),
       );
 
-      final SelectableText text = tester.widget<SelectableText>(find.byType(SelectableText));
-      text.onSelectionChanged?.call(const TextSelection(baseOffset: 0, extentOffset: 10), SelectionChangedCause.drag);
+      await tester.pump();
+      tester.state<SelectableRegionState>(find.byType(SelectableRegion)).selectAll();
+      await tester.pump();
 
       expect(selectedText, 'Selectable rich text');
     });
   });
 
   // These tests pin down the behaviour change introduced with contextMenuBuilder:
-  // onSelectionChanged now reports `TextSpan.toPlainText()` rather than the
+  // onSelectionChanged reports the full block text as plain text, not the
   // top-level `TextSpan.text`. For any paragraph containing more than one inline
   // span (bold, italic, code, links, ...) the parent span is built as
-  // `TextSpan(children: [...])` with a null `.text`, so the previous behaviour
-  // handed callers `null`. The full plain text is what downstream selection UIs
-  // actually need.
+  // `TextSpan(children: [...])` with a null `.text`, so callers need the full
+  // plain text to drive their selection UIs.
   group('onSelectionChanged plain text', () {
-    // Invoke the SelectableText's own onSelectionChanged the way the framework
-    // would, capturing what the MarkdownBody callback receives.
-    Future<({String? reported, TextSpan? span})> selectAll(WidgetTester tester, String data) async {
+    Future<String?> selectAll(WidgetTester tester, String data) async {
       String? reported;
       await tester.pumpWidget(
         MaterialApp(
@@ -93,36 +96,29 @@ void defineTests() {
         ),
       );
 
-      final SelectableText widget = tester.widget<SelectableText>(find.byType(SelectableText));
-      final TextSpan? span = widget.textSpan;
-      final int length = span?.toPlainText().length ?? 0;
-      widget.onSelectionChanged?.call(TextSelection(baseOffset: 0, extentOffset: length), SelectionChangedCause.drag);
-      return (reported: reported, span: span);
+      await tester.pump();
+      tester.state<SelectableRegionState>(find.byType(SelectableRegion)).selectAll();
+      await tester.pump();
+      return reported;
     }
 
     testWidgets('plain-only paragraph is reported unchanged', (WidgetTester tester) async {
-      final result = await selectAll(tester, 'Just some plain text');
-      expect(result.reported, 'Just some plain text');
+      expect(await selectAll(tester, 'Just some plain text'), 'Just some plain text');
     });
 
     testWidgets('multiple mixed inline styles are fully concatenated', (WidgetTester tester) async {
-      final result = await selectAll(tester, '**bold** _italic_ and `code`');
-
       // Regression guard: the parent span has no top-level text (it is built
-      // from children), so the pre-change `text.text` path would have been null.
-      expect(result.span?.text, isNull);
-      expect(result.reported, 'bold italic and code');
+      // from children), so a `text.text`-only path would report null.
+      expect(await selectAll(tester, '**bold** _italic_ and `code`'), 'bold italic and code');
     });
 
     testWidgets('link text is included in the reported plain text', (WidgetTester tester) async {
-      final result = await selectAll(tester, 'Visit [our site](https://example.com) now');
-
-      expect(result.span?.text, isNull);
-      expect(result.reported, 'Visit our site now');
+      expect(await selectAll(tester, 'Visit [our site](https://example.com) now'), 'Visit our site now');
     });
 
     testWidgets('reported plain text is usable with TextSelection.textInside', (WidgetTester tester) async {
       String? reported;
+      TextSelection? reportedSelection;
       await tester.pumpWidget(
         MaterialApp(
           home: Material(
@@ -131,23 +127,44 @@ void defineTests() {
               selectable: true,
               onSelectionChanged: (String? text, TextSelection selection, SelectionChangedCause? cause) {
                 reported = text;
+                reportedSelection = selection;
               },
             ),
           ),
         ),
       );
 
-      final SelectableText widget = tester.widget<SelectableText>(find.byType(SelectableText));
       // Select "beta" within "alpha beta gamma".
-      const TextSelection selection = TextSelection(baseOffset: 6, extentOffset: 10);
-      widget.onSelectionChanged?.call(selection, SelectionChangedCause.drag);
+      final Offset start = positionInRenderedParagraph(tester, 'alpha beta gamma', 6);
+      final Offset end = positionInRenderedParagraph(tester, 'alpha beta gamma', 10);
+      final TestGesture gesture = await tester.startGesture(start, kind: PointerDeviceKind.mouse);
+      addTearDown(gesture.removePointer);
+      await tester.pump();
+      await gesture.moveTo(end);
+      await tester.pump();
+      await gesture.up();
+      await tester.pump();
 
       expect(reported, 'alpha beta gamma');
-      expect(selection.textInside(reported!), 'beta');
+      expect(reportedSelection!.textInside(reported!), 'beta');
     });
   });
 
   group('selection toolbar across Material families', () {
+    Future<void> selectSomeText(WidgetTester tester, String plainText) async {
+      final Offset start = positionInRenderedParagraph(tester, plainText, 0);
+      final Offset end = positionInRenderedParagraph(tester, plainText, plainText.length ~/ 2);
+      final TestGesture gesture = await tester.startGesture(start, kind: PointerDeviceKind.mouse);
+      addTearDown(gesture.removePointer);
+      await tester.pump();
+      await gesture.moveTo(Offset.lerp(start, end, 0.5)!);
+      await tester.pump();
+      await gesture.moveTo(end);
+      await tester.pump();
+      await gesture.up();
+      await tester.pump();
+    }
+
     testWidgets('an SDK MaterialApp builds the SDK toolbar, not material_ui', (WidgetTester tester) async {
       // Regression guard: the default context menu builder used to always build
       // material_ui's AdaptiveTextSelectionToolbar, which asserts on a missing
@@ -156,13 +173,12 @@ void defineTests() {
       // on-device with exactly that assertion.
       await tester.pumpWidget(sdk_material.MaterialApp(home: MarkdownBody(data: 'Selectable text', selectable: true)));
 
-      final SelectableText text = tester.widget<SelectableText>(find.byType(SelectableText));
-      final BuildContext context = tester.element(find.byType(SelectableText));
+      await selectSomeText(tester, 'Selectable text');
+      final SelectableRegion region = tester.widget<SelectableRegion>(find.byType(SelectableRegion));
+      final BuildContext context = tester.element(find.byType(SelectableRegion));
+      final SelectableRegionState state = tester.state<SelectableRegionState>(find.byType(SelectableRegion));
 
-      final Widget toolbar = text.contextMenuBuilder!(
-        context,
-        tester.state<EditableTextState>(find.byType(EditableText)),
-      );
+      final Widget toolbar = region.contextMenuBuilder!(context, state);
 
       expect(toolbar, isA<sdk_material.AdaptiveTextSelectionToolbar>());
     });
@@ -170,13 +186,12 @@ void defineTests() {
     testWidgets('a material_ui MaterialApp still builds the material_ui toolbar', (WidgetTester tester) async {
       await tester.pumpWidget(MaterialApp(home: MarkdownBody(data: 'Selectable text', selectable: true)));
 
-      final SelectableText text = tester.widget<SelectableText>(find.byType(SelectableText));
-      final BuildContext context = tester.element(find.byType(SelectableText));
+      await selectSomeText(tester, 'Selectable text');
+      final SelectableRegion region = tester.widget<SelectableRegion>(find.byType(SelectableRegion));
+      final BuildContext context = tester.element(find.byType(SelectableRegion));
+      final SelectableRegionState state = tester.state<SelectableRegionState>(find.byType(SelectableRegion));
 
-      final Widget toolbar = text.contextMenuBuilder!(
-        context,
-        tester.state<EditableTextState>(find.byType(EditableText)),
-      );
+      final Widget toolbar = region.contextMenuBuilder!(context, state);
 
       expect(toolbar, isA<AdaptiveTextSelectionToolbar>());
       expect(toolbar, isNot(isA<sdk_material.AdaptiveTextSelectionToolbar>()));

@@ -173,22 +173,30 @@ void defineTests() {
       );
 
       // Find the positions before character 'd' and 'f'.
-      final Offset dPos = positionInRenderedText(tester, 'abc def ghi', 4);
-      final Offset fPos = positionInRenderedText(tester, 'abc def ghi', 6);
+      // The caret origin sits on the line's top edge; nudge into the glyphs so
+      // the pointer is inside the text's hit-test area.
+      final Offset dPos = positionInRenderedParagraph(tester, 'abc def ghi', 4) + const Offset(0, 5);
+      final Offset fPos = positionInRenderedParagraph(tester, 'abc def ghi', 6) + const Offset(0, 5);
+      // ignore: avoid_print
+      print('DEBUG dPos=$dPos fPos=$fPos textRect=${tester.getRect(find.text('abc def ghi'))}');
       // Select from 'd' until 'f'.
       final TestGesture firstGesture = await tester.startGesture(dPos, kind: PointerDeviceKind.mouse);
       addTearDown(firstGesture.removePointer);
+      await tester.pump();
+      await firstGesture.moveTo(Offset.lerp(dPos, fPos, 0.5)!);
       await tester.pump();
       await firstGesture.moveTo(fPos);
       await firstGesture.up();
       await tester.pump();
 
       // Find the positions before character 'j' and 'o'.
-      final Offset jPos = positionInRenderedText(tester, 'jkl opq', 0);
-      final Offset oPos = positionInRenderedText(tester, 'jkl opq', 4);
+      final Offset jPos = positionInRenderedParagraph(tester, 'jkl opq', 0);
+      final Offset oPos = positionInRenderedParagraph(tester, 'jkl opq', 4);
       // Select from 'j' until 'o'.
       final TestGesture secondGesture = await tester.startGesture(jPos, kind: PointerDeviceKind.mouse);
       addTearDown(secondGesture.removePointer);
+      await tester.pump();
+      await secondGesture.moveTo(Offset.lerp(jPos, oPos, 0.5)!);
       await tester.pump();
       await secondGesture.moveTo(oPos);
       await secondGesture.up();
@@ -215,11 +223,15 @@ void defineTests() {
       );
 
       // Find the positions before character 'd' and 'f'.
-      final Offset dPos = positionInRenderedText(tester, 'abc def ghi', 4);
-      final Offset fPos = positionInRenderedText(tester, 'abc def ghi', 6);
+      // The caret origin sits on the line's top edge; nudge into the glyphs so
+      // the pointer is inside the text's hit-test area.
+      final Offset dPos = positionInRenderedParagraph(tester, 'abc def ghi', 4) + const Offset(0, 5);
+      final Offset fPos = positionInRenderedParagraph(tester, 'abc def ghi', 6) + const Offset(0, 5);
       // Select from 'd' until 'f'.
       final TestGesture firstGesture = await tester.startGesture(dPos, kind: PointerDeviceKind.mouse);
       addTearDown(firstGesture.removePointer);
+      await tester.pump();
+      await firstGesture.moveTo(Offset.lerp(dPos, fPos, 0.5)!);
       await tester.pump();
       await firstGesture.moveTo(fPos);
       await firstGesture.up();
@@ -229,11 +241,13 @@ void defineTests() {
       expect(selectedText, 'de');
 
       // Find the positions before character 'j' and 'o'.
-      final Offset jPos = positionInRenderedText(tester, 'jkl opq', 0);
-      final Offset oPos = positionInRenderedText(tester, 'jkl opq', 4);
+      final Offset jPos = positionInRenderedParagraph(tester, 'jkl opq', 0);
+      final Offset oPos = positionInRenderedParagraph(tester, 'jkl opq', 4);
       // Select from 'j' until 'o'.
       final TestGesture secondGesture = await tester.startGesture(jPos, kind: PointerDeviceKind.mouse);
       addTearDown(secondGesture.removePointer);
+      await tester.pump();
+      await secondGesture.moveTo(Offset.lerp(jPos, oPos, 0.5)!);
       await tester.pump();
       await secondGesture.moveTo(oPos);
       await secondGesture.up();

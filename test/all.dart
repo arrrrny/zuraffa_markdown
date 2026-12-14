@@ -21,6 +21,7 @@ import 'markdown_body_shrink_wrap_test.dart' as markdown_body_shrink_wrap_test;
 import 'render_golden_test.dart' as render_golden_test;
 import 'padding_test.dart' as padding_test;
 import 'scrollable_test.dart' as scrollable_test;
+import 'selectable_multi_block_test.dart' as selectable_multi_block_test;
 import 'selection_area_compatibility_test.dart' as selection_area_test;
 import 'style_sheet_test.dart' as style_sheet_test;
 import 'table_test.dart' as table_test;
@@ -50,6 +51,7 @@ void main() {
   render_golden_test.defineTests();
   padding_test.defineTests();
   scrollable_test.defineTests();
+  selectable_multi_block_test.defineTests();
   selection_area_test.defineTests();
   style_sheet_test.defineTests();
   table_test.defineTests();
