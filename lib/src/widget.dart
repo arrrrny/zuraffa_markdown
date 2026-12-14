@@ -128,6 +128,28 @@ abstract class MarkdownElementBuilder {
   }
 
   /// Called when an Element has been reached, after its children have been
+  /// visited, with the widget built for those children.
+  ///
+  /// [child] is the widget the default rendering would use for the element's
+  /// children: a [Column] of the children's widgets for a block element, or
+  /// `null` when the element produced no child widgets.
+  ///
+  /// Override this instead of [visitElementAfterWithContext] when the custom
+  /// widget must wrap the Markdown rendered inside the element — for example
+  /// a custom block syntax whose body is parsed as Markdown.
+  ///
+  /// If a widget build isn't needed, return null.
+  Widget? visitElementAfterWithContextAndChild(
+    BuildContext context,
+    md.Element element,
+    TextStyle? preferredStyle,
+    TextStyle? parentStyle,
+    Widget? child,
+  ) {
+    return visitElementAfterWithContext(context, element, preferredStyle, parentStyle);
+  }
+
+  /// Called when an Element has been reached, after its children have been
   /// visited.
   ///
   /// If [MarkdownWidget.styleSheet] has a style of this tag, will passing

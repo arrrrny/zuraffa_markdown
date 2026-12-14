@@ -479,14 +479,18 @@ class MarkdownBuilder implements md.NodeVisitor {
         }
       }
 
+      Widget? builtChild;
+      Widget buildDefaultChild() => builtChild ??= defaultChild();
+
       Widget child =
-          builders[tag]?.visitElementAfterWithContext(
+          builders[tag]?.visitElementAfterWithContextAndChild(
             delegate.context,
             element,
             styleSheet.styles[tag],
             _inlines.isNotEmpty ? _inlines.last.style : null,
+            current.children.isEmpty ? null : buildDefaultChild(),
           ) ??
-          defaultChild();
+          buildDefaultChild();
 
       if (_isListTag(tag)) {
         assert(_listIndents.isNotEmpty);
