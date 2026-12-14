@@ -234,6 +234,13 @@ void defineTests() {
 
       expect(tester.widget<Text>(find.text('•')).textAlign, TextAlign.right);
     });
+
+    testWidgets('copyWith carries listBulletTextAlign', (WidgetTester tester) async {
+      final MarkdownStyleSheet themed = MarkdownStyleSheet.fromTheme(ThemeData.light().copyWith(textTheme: textTheme));
+
+      final MarkdownStyleSheet copied = themed.copyWith(listBulletTextAlign: TextAlign.left);
+      expect(copied.listBulletTextAlign, TextAlign.left);
+    });
   });
 
   group('Task List', () {
