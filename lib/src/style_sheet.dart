@@ -12,6 +12,22 @@ import 'package:flutter/cupertino.dart' as sdk_cupertino;
 import 'package:flutter/material.dart' as sdk;
 import 'package:material_ui/material_ui.dart';
 
+/// Monospace families to try after `monospace`, in platform order.
+///
+/// `monospace` is a generic family: Android, Linux (fontconfig) and the web
+/// HTML renderer resolve it, but Windows, macOS and the CanvasKit renderer
+/// have no font by that name. Without a fallback the code text silently
+/// renders in the body font at the smaller code size (#29), so list the
+/// monospace family each platform actually ships.
+const List<String> _monospaceFallback = <String>[
+  'Menlo', // macOS, iOS
+  'Consolas', // Windows
+  'DejaVu Sans Mono', // Linux
+  'Liberation Mono', // Linux
+  'Courier New', // Windows, web
+  'monospace', // generic last resort
+];
+
 /// Defines which [TextStyle] objects to use for which Markdown elements.
 class MarkdownStyleSheet {
   /// Creates an explicit mapping of [TextStyle] objects to Markdown elements.
@@ -172,7 +188,12 @@ class MarkdownStyleSheet {
       a: const TextStyle(color: Colors.blue),
       p: body,
       pPadding: EdgeInsets.zero,
-      code: body.copyWith(backgroundColor: cardColor, fontFamily: 'monospace', fontSize: body.fontSize! * 0.85),
+      code: body.copyWith(
+        backgroundColor: cardColor,
+        fontFamily: 'monospace',
+        fontFamilyFallback: _monospaceFallback,
+        fontSize: body.fontSize! * 0.85,
+      ),
       h1: headlineSmall,
       h1Padding: EdgeInsets.zero,
       h2: titleLarge,
@@ -257,7 +278,11 @@ class MarkdownStyleSheet {
       ),
       p: textStyle,
       pPadding: EdgeInsets.zero,
-      code: textStyle.copyWith(fontFamily: 'monospace', fontSize: textStyle.fontSize! * 0.85),
+      code: textStyle.copyWith(
+        fontFamily: 'monospace',
+        fontFamilyFallback: _monospaceFallback,
+        fontSize: textStyle.fontSize! * 0.85,
+      ),
       h1: textStyle.copyWith(fontWeight: FontWeight.w500, fontSize: textStyle.fontSize! + 10),
       h1Padding: EdgeInsets.zero,
       h2: textStyle.copyWith(fontWeight: FontWeight.w500, fontSize: textStyle.fontSize! + 8),
@@ -394,7 +419,12 @@ class MarkdownStyleSheet {
       a: const TextStyle(color: Colors.blue),
       p: body,
       pPadding: EdgeInsets.zero,
-      code: body.copyWith(backgroundColor: cardColor, fontFamily: 'monospace', fontSize: body.fontSize! * 0.85),
+      code: body.copyWith(
+        backgroundColor: cardColor,
+        fontFamily: 'monospace',
+        fontFamilyFallback: _monospaceFallback,
+        fontSize: body.fontSize! * 0.85,
+      ),
       h1: displayMedium,
       h1Padding: EdgeInsets.zero,
       h2: displaySmall,
