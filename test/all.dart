@@ -29,6 +29,7 @@ import 'relaxed_emphasis_test.dart' as relaxed_emphasis_test;
 import 'scrollable_test.dart' as scrollable_test;
 import 'selectable_multi_block_test.dart' as selectable_multi_block_test;
 import 'selection_area_compatibility_test.dart' as selection_area_test;
+import 'selection_controls_test.dart' as selection_controls_test;
 import 'style_sheet_test.dart' as style_sheet_test;
 import 'syntax_configuration_test.dart' as syntax_configuration_test;
 import 'syntax_highlighter_test.dart' as syntax_highlighter_test;
@@ -68,6 +69,7 @@ void main() {
   scrollable_test.defineTests();
   selectable_multi_block_test.defineTests();
   selection_area_test.defineTests();
+  selection_controls_test.defineTests();
   style_sheet_test.defineTests();
   syntax_configuration_test.defineTests();
   syntax_highlighter_test.defineTests();
