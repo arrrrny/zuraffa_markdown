@@ -1,6 +1,8 @@
-## 7.6.3
+## Unreleased
 
+* **Changed: blockquotes render as an indented block instead of a filled box** (#68). The default `blockquoteDecoration` is now only a left rule — no background fill, no rounded corners — and `blockquotePadding` indents the content from that rule on the left instead of padding it on every side. The previous boxed look is one `copyWith` away: pass a `blockquoteDecoration` with a `color` and `borderRadius` and a symmetric `blockquotePadding`.
 * **Fixed: reconfiguring the syntax set now re-parses the Markdown** (#69). `MarkdownWidget.didUpdateWidget` compared the data, style sheet and a few rendering flags but not the parser configuration, so swapping `extensionSet`, `blockSyntaxes` or `inlineSyntaxes` on a live widget kept rendering with the old grammar (the example app worked around it with a widget `Key`). All three are now compared too, so the configured syntax set actually takes effect. `test/syntax_configuration_test.dart` covers the three swaps and pins that parsing never mutates a supplied or static `ExtensionSet` (the side effect reported upstream for `TaskListSyntax`, which this fork no longer injects).
+
 
 ## 7.6.2
 

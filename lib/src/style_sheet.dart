@@ -61,6 +61,7 @@ class MarkdownStyleSheet {
     this.listIndent,
     this.listBullet,
     this.listBulletPadding,
+    this.listBulletTextAlign,
     this.listSpacing,
     this.listPadding,
     this.tableHead,
@@ -144,7 +145,6 @@ class MarkdownStyleSheet {
       fallbackCardColor: theme.cardColor,
       dividerColor: theme.dividerColor,
       primaryColor: theme.primaryColor,
-      surfaceContainerHighest: theme.colorScheme.surfaceContainerHighest,
       colorSchemePrimary: theme.colorScheme.primary,
     );
   }
@@ -167,7 +167,6 @@ class MarkdownStyleSheet {
       fallbackCardColor: theme.cardColor,
       dividerColor: theme.dividerColor,
       primaryColor: theme.primaryColor,
-      surfaceContainerHighest: theme.colorScheme.surfaceContainerHighest,
       colorSchemePrimary: theme.colorScheme.primary,
     );
   }
@@ -188,7 +187,6 @@ class MarkdownStyleSheet {
     required Color? fallbackCardColor,
     required Color dividerColor,
     required Color primaryColor,
-    required Color surfaceContainerHighest,
     required Color colorSchemePrimary,
   }) {
     assert(bodyMedium?.fontSize != null);
@@ -233,10 +231,8 @@ class MarkdownStyleSheet {
       tableColumnWidth: const FlexColumnWidth(),
       tableCellsPadding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       tableCellsDecoration: const BoxDecoration(),
-      blockquotePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      blockquotePadding: const EdgeInsets.only(left: 12, top: 4, bottom: 4),
       blockquoteDecoration: BoxDecoration(
-        color: surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(3),
         border: Border(left: BorderSide(color: colorSchemePrimary, width: 3)),
       ),
       codeblockPadding: const EdgeInsets.all(8.0),
@@ -326,11 +322,8 @@ class MarkdownStyleSheet {
             ? CupertinoColors.systemGrey6.darkColor
             : CupertinoColors.systemGrey6.color,
       ),
-      blockquotePadding: const EdgeInsets.all(16),
+      blockquotePadding: const EdgeInsets.only(left: 16),
       blockquoteDecoration: BoxDecoration(
-        color: brightness == Brightness.dark
-            ? CupertinoColors.systemGrey6.darkColor
-            : CupertinoColors.systemGrey6.color,
         border: Border(
           left: BorderSide(
             color: brightness == Brightness.dark
@@ -376,7 +369,6 @@ class MarkdownStyleSheet {
       fallbackCardColor: theme.cardColor,
       dividerColor: theme.dividerColor,
       primaryColor: theme.primaryColor,
-      surfaceContainerHighest: theme.colorScheme.surfaceContainerHighest,
       colorSchemePrimary: theme.colorScheme.primary,
     );
   }
@@ -400,7 +392,6 @@ class MarkdownStyleSheet {
       fallbackCardColor: theme.cardColor,
       dividerColor: theme.dividerColor,
       primaryColor: theme.primaryColor,
-      surfaceContainerHighest: theme.colorScheme.surfaceContainerHighest,
       colorSchemePrimary: theme.colorScheme.primary,
     );
   }
@@ -419,7 +410,6 @@ class MarkdownStyleSheet {
     required Color? fallbackCardColor,
     required Color dividerColor,
     required Color primaryColor,
-    required Color surfaceContainerHighest,
     required Color colorSchemePrimary,
   }) {
     assert(bodyMedium?.fontSize != null);
@@ -464,10 +454,8 @@ class MarkdownStyleSheet {
       tableColumnWidth: const FlexColumnWidth(),
       tableCellsPadding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       tableCellsDecoration: const BoxDecoration(),
-      blockquotePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      blockquotePadding: const EdgeInsets.only(left: 12, top: 4, bottom: 4),
       blockquoteDecoration: BoxDecoration(
-        color: surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(3),
         border: Border(left: BorderSide(color: colorSchemePrimary, width: 3)),
       ),
       codeblockPadding: const EdgeInsets.all(8.0),
@@ -511,6 +499,7 @@ class MarkdownStyleSheet {
     double? listIndent,
     TextStyle? listBullet,
     EdgeInsets? listBulletPadding,
+    TextAlign? listBulletTextAlign,
     double? listSpacing,
     EdgeInsets? listPadding,
     TextStyle? tableHead,
@@ -582,6 +571,7 @@ class MarkdownStyleSheet {
       listIndent: listIndent ?? this.listIndent,
       listBullet: listBullet ?? this.listBullet,
       listBulletPadding: listBulletPadding ?? this.listBulletPadding,
+      listBulletTextAlign: listBulletTextAlign ?? this.listBulletTextAlign,
       listSpacing: listSpacing ?? this.listSpacing,
       listPadding: listPadding ?? this.listPadding,
       tableHead: tableHead ?? this.tableHead,
@@ -653,6 +643,7 @@ class MarkdownStyleSheet {
       listIndent: other.listIndent,
       listBullet: listBullet!.merge(other.listBullet),
       listBulletPadding: other.listBulletPadding,
+      listBulletTextAlign: other.listBulletTextAlign,
       listSpacing: other.listSpacing,
       listPadding: other.listPadding,
       tableHead: tableHead!.merge(other.tableHead),
@@ -787,6 +778,13 @@ class MarkdownStyleSheet {
 
   /// The padding to use for bullets.
   final EdgeInsets? listBulletPadding;
+
+  /// The [TextAlign] to use for the list marker (the bullet or the ordinal).
+  ///
+  /// When unset, unordered markers are centred and ordered ordinals are
+  /// right-aligned, which keeps the period of a multi-digit number flush with
+  /// the item text.
+  final TextAlign? listBulletTextAlign;
 
   /// The amount of vertical space to use between list items.
   ///
@@ -950,6 +948,7 @@ class MarkdownStyleSheet {
         other.listIndent == listIndent &&
         other.listBullet == listBullet &&
         other.listBulletPadding == listBulletPadding &&
+        other.listBulletTextAlign == listBulletTextAlign &&
         other.listSpacing == listSpacing &&
         other.listPadding == listPadding &&
         other.tableHead == tableHead &&
@@ -1015,6 +1014,7 @@ class MarkdownStyleSheet {
       listIndent,
       listBullet,
       listBulletPadding,
+      listBulletTextAlign,
       listSpacing,
       listPadding,
       tableHead,

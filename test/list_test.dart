@@ -196,6 +196,53 @@ void defineTests() {
     });
   });
 
+  group('List marker alignment', () {
+    testWidgets('ordered markers default to right alignment', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: '1. Item 1')));
+
+      expect(tester.widget<Text>(find.text('1.')).textAlign, TextAlign.right);
+    });
+
+    testWidgets('unordered markers default to center alignment', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: '- Item 1')));
+
+      expect(tester.widget<Text>(find.text('•')).textAlign, TextAlign.center);
+    });
+
+    testWidgets('listBulletTextAlign overrides the ordered marker alignment', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(
+            data: '1. Item 1',
+            styleSheet: MarkdownStyleSheet(listBulletTextAlign: TextAlign.left),
+          ),
+        ),
+      );
+
+      expect(tester.widget<Text>(find.text('1.')).textAlign, TextAlign.left);
+    });
+
+    testWidgets('listBulletTextAlign overrides the unordered marker alignment', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(
+            data: '- Item 1',
+            styleSheet: MarkdownStyleSheet(listBulletTextAlign: TextAlign.right),
+          ),
+        ),
+      );
+
+      expect(tester.widget<Text>(find.text('•')).textAlign, TextAlign.right);
+    });
+
+    testWidgets('copyWith carries listBulletTextAlign', (WidgetTester tester) async {
+      final MarkdownStyleSheet themed = MarkdownStyleSheet.fromTheme(ThemeData.light().copyWith(textTheme: textTheme));
+
+      final MarkdownStyleSheet copied = themed.copyWith(listBulletTextAlign: TextAlign.left);
+      expect(copied.listBulletTextAlign, TextAlign.left);
+    });
+  });
+
   group('Task List', () {
     testWidgets('simple 2 item task list', (WidgetTester tester) async {
       const String data = '- [x] Item 1\n- [ ] Item 2';

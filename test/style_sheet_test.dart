@@ -22,6 +22,19 @@ void defineTests() {
       expect(style1.hashCode, equals(style2.hashCode));
     });
 
+    testWidgets('default Cupertino blockquote is an indented left rule, not a filled box', (WidgetTester tester) async {
+      final MarkdownStyleSheet style = MarkdownStyleSheet.fromCupertinoTheme(
+        const CupertinoThemeData(brightness: Brightness.light),
+      );
+
+      final BoxDecoration decoration = style.blockquoteDecoration! as BoxDecoration;
+      expect(decoration.color, isNull);
+      expect(decoration.borderRadius, isNull);
+      expect((decoration.border! as Border).left.width, greaterThan(0));
+      expect(style.blockquotePadding!.left, greaterThan(0));
+      expect(style.blockquotePadding!.right, 0);
+    });
+
     testWidgets('equality - Material', (WidgetTester tester) async {
       final ThemeData theme = ThemeData.light().copyWith(textTheme: textTheme);
 
@@ -225,6 +238,27 @@ void defineTests() {
       expect(style, isNot(MarkdownStyleSheet(tableMaxColumnWidth: 200)));
       expect(style.copyWith(tableMaxColumnWidth: 280), isNot(style));
       expect(style.hashCode, MarkdownStyleSheet(tableMaxColumnWidth: 100).hashCode);
+    });
+
+    testWidgets('listBulletTextAlign survives copyWith and merge', (WidgetTester tester) async {
+      final ThemeData theme = ThemeData.light().copyWith(textTheme: textTheme);
+      final MarkdownStyleSheet style = MarkdownStyleSheet.fromTheme(theme);
+
+      expect(style.listBulletTextAlign, isNull);
+      expect(style.copyWith(listBulletTextAlign: TextAlign.left).listBulletTextAlign, TextAlign.left);
+      expect(
+        style.merge(MarkdownStyleSheet(listBulletTextAlign: TextAlign.right)).listBulletTextAlign,
+        TextAlign.right,
+      );
+    });
+
+    testWidgets('listBulletTextAlign participates in equality', (WidgetTester tester) async {
+      final MarkdownStyleSheet style = MarkdownStyleSheet(listBulletTextAlign: TextAlign.center);
+
+      expect(style, MarkdownStyleSheet(listBulletTextAlign: TextAlign.center));
+      expect(style, isNot(MarkdownStyleSheet(listBulletTextAlign: TextAlign.left)));
+      expect(style.copyWith(listBulletTextAlign: TextAlign.right), isNot(style));
+      expect(style.hashCode, MarkdownStyleSheet(listBulletTextAlign: TextAlign.center).hashCode);
     });
 
     testWidgets('tableMaxColumnWidth rejects a negative value', (WidgetTester tester) async {
