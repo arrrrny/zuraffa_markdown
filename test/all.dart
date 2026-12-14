@@ -3,6 +3,7 @@
 // found in the LICENSE file.
 
 import 'accessibility_test.dart' as accessibility_test;
+import 'alert_syntax_test.dart' as alert_syntax_test;
 import 'block_spacing_test.dart' as block_spacing_test;
 import 'blockquote_test.dart' as blockquote_test;
 import 'context_menu_builder_test.dart' as context_menu_builder_test;
@@ -29,12 +30,14 @@ import 'style_sheet_test.dart' as style_sheet_test;
 import 'table_test.dart' as table_test;
 import 'text_alignment_test.dart' as text_alignment_test;
 import 'text_scaler_test.dart' as text_scaler;
+import 'unknown_container_test.dart' as unknown_container_test;
 import 'text_test.dart' as text_test;
 import 'theme_family_test.dart' as theme_family_test;
 import 'uri_test.dart' as uri_test;
 
 void main() {
   accessibility_test.defineTests();
+  alert_syntax_test.defineTests();
   block_spacing_test.defineTests();
   blockquote_test.defineTests();
   context_menu_builder_test.defineTests();
@@ -63,5 +66,6 @@ void main() {
   theme_family_test.defineTests();
   text_alignment_test.defineTests();
   text_scaler.defineTests();
+  unknown_container_test.defineTests();
   uri_test.defineTests();
 }
