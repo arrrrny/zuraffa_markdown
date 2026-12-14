@@ -81,9 +81,7 @@ class PatternSyntaxHighlighter extends SyntaxHighlighter {
     // earlier rule already claimed is dropped whole.
     final List<_MatchCandidate> claimed = <_MatchCandidate>[];
     for (final _MatchCandidate candidate in candidates) {
-      final bool overlaps = claimed.any(
-        (_MatchCandidate c) => candidate.start < c.end && c.start < candidate.end,
-      );
+      final bool overlaps = claimed.any((_MatchCandidate c) => candidate.start < c.end && c.start < candidate.end);
       if (!overlaps) {
         claimed.add(candidate);
       }
