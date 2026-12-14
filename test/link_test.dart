@@ -2650,6 +2650,103 @@ void defineTests() {
         expect(linkTapResults, hasLength(1));
         expectLinkTap(linkTapResults.single, const MarkdownLink('x', 'https://example.com'));
       });
+
+      testWidgets('link tap target widens inside a sentence', (WidgetTester tester) async {
+        final List<MarkdownLink> linkTapResults = <MarkdownLink>[];
+        await tester.pumpWidget(
+          boilerplate(
+            MarkdownBody(
+              data: 'prefix words [x](https://example.com)  \ntrailing words here',
+              onTapLink: (String text, String? href, String title) =>
+                  linkTapResults.add(MarkdownLink(text, href, title)),
+            ),
+          ),
+        );
+
+        final RenderParagraph paragraph = paragraphOf(tester);
+        final Rect glyph = linkGlyphRect(tester);
+        // On the link's line, past its end: the hard break leaves the rest of
+        // the line empty, so the probe is inside the paragraph but not on a
+        // painted glyph.
+        final Offset target = Offset(glyph.center.dx + 20, glyph.center.dy);
+        expect(glyph.contains(target), isFalse, reason: 'precondition: the probe is outside the glyph');
+        expect(paragraph.size.contains(target), isTrue, reason: 'precondition: the probe is inside the paragraph');
+
+        await tester.tapAt(paragraph.localToGlobal(target));
+        await tester.pump();
+
+        expect(linkTapResults, hasLength(1));
+        expectLinkTap(linkTapResults.single, const MarkdownLink('x', 'https://example.com'));
+      });
+
+      testWidgets('link tap target widens between wrapped lines', (WidgetTester tester) async {
+        final List<MarkdownLink> linkTapResults = <MarkdownLink>[];
+        await tester.pumpWidget(
+          boilerplate(
+            MarkdownBody(
+              data: 'first line of text that wraps  \n[x](https://example.com) second line',
+              onTapLink: (String text, String? href, String title) =>
+                  linkTapResults.add(MarkdownLink(text, href, title)),
+            ),
+          ),
+        );
+
+        final RenderParagraph paragraph = paragraphOf(tester);
+        final Rect glyph = linkGlyphRect(tester);
+        // In the gap above the link's line: inside the paragraph box, outside
+        // every glyph.
+        final Offset target = Offset(glyph.center.dx, glyph.top - 2);
+        expect(glyph.contains(target), isFalse, reason: 'precondition: the probe is outside the glyph');
+        expect(paragraph.size.contains(target), isTrue, reason: 'precondition: the probe is inside the paragraph');
+
+        await tester.tapAt(paragraph.localToGlobal(target));
+        await tester.pump();
+
+        expect(linkTapResults, hasLength(1));
+        expectLinkTap(linkTapResults.single, const MarkdownLink('x', 'https://example.com'));
+      });
+
+      testWidgets('a short RTL block keeps its text at the right edge', (WidgetTester tester) async {
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.rtl,
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 400,
+                child: MarkdownBody(
+                  data: '[x](https://example.com)',
+                  onTapLink: (String text, String? href, String title) {},
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final RenderParagraph paragraph = paragraphOf(tester);
+        expect(
+          paragraph.localToGlobal(Offset.zero).dx + paragraph.size.width,
+          moreOrLessEquals(400),
+          reason: 'the start edge is the right edge in RTL',
+        );
+      });
+
+      testWidgets('superscript inside a link keeps its font features', (WidgetTester tester) async {
+        // With onTapLink set, the footnote index is wrapped in a link target
+        // widget; the superscript has to see through that wrapper.
+        await tester.pumpWidget(
+          boilerplate(
+            MarkdownBody(data: 'Foo[^a]\n[^a]: Bar', onTapLink: (String text, String? href, String title) {}),
+          ),
+        );
+
+        final Text text = tester.widgetList<Text>(find.byType(Text)).first;
+        final TextSpan span = text.textSpan! as TextSpan;
+        final List<InlineSpan>? children = span.children;
+
+        expect(children, isNotNull);
+        expect(children![1].style?.fontFeatures?.first.feature, 'sups');
+      });
     });
   });
 }

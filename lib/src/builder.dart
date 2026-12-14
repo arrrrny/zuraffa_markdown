@@ -570,12 +570,8 @@ class MarkdownBuilder implements md.NodeVisitor {
         }
       } else if (tag == 'sup') {
         final Widget c = current.children.last;
-        TextSpan? textSpan;
-        if (c is Text && c.textSpan is TextSpan) {
-          textSpan = c.textSpan! as TextSpan;
-        } else if (c is SelectableText && c.textSpan is TextSpan) {
-          textSpan = c.textSpan;
-        }
+        final InlineSpan? inlineSpan = _getInlineSpanFromText(c);
+        final TextSpan? textSpan = inlineSpan is TextSpan ? inlineSpan : null;
         if (textSpan != null) {
           final Widget richText = _buildRichText(
             TextSpan(
@@ -1063,7 +1059,11 @@ class MarkdownBuilder implements md.NodeVisitor {
       textSpan: text,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minWidth: kMinInteractiveDimension, minHeight: kMinInteractiveDimension),
-        child: Align(alignment: Alignment.centerLeft, widthFactor: 1, child: textWidget),
+        // The text stays centred in the reserved box: a symmetric target
+        // around the link is the point of the minimum size, and it is the
+        // Material convention for tap targets. `centerStart` keeps the text on
+        // the reading edge for RTL too.
+        child: Align(alignment: AlignmentDirectional.centerStart, widthFactor: 1, child: textWidget),
       ),
     );
   }
@@ -1175,8 +1175,21 @@ class _RenderLinkTapTarget extends RenderProxyBox {
 
   List<_LinkSpanRun> _linkRuns;
 
+  /// Glyph boxes of the laid-out text, cached until the next layout. The
+  /// editable's boxes carry its scroll offset, so a scroll also invalidates
+  /// them even though it does not relayout this subtree.
+  final Map<(RenderBox, TextSelection), List<Rect>> _glyphBoxCache = <(RenderBox, TextSelection), List<Rect>>{};
+  double? _cachedEditableOffset;
+
   set linkRuns(List<_LinkSpanRun> value) {
     _linkRuns = value;
+    _glyphBoxCache.clear();
+  }
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    _glyphBoxCache.clear();
   }
 
   @override
@@ -1210,15 +1223,18 @@ class _RenderLinkTapTarget extends RenderProxyBox {
       return super.hitTestChildren(result, position: position);
     }
 
-    if (super.hitTestChildren(result, position: position)) {
-      return true;
+    // RenderParagraph claims every position inside its box, so the widened
+    // target is consulted before delegating; a hit on an actual glyph keeps
+    // the paragraph's own handling.
+    if (_isOnGlyph(text, local)) {
+      return text.hitTest(result, position: local);
     }
     final TextSpan? target = _expandedLinkAt(text, transform, position);
-    if (target == null) {
-      return false;
+    if (target != null) {
+      result.add(HitTestEntry(target));
+      return true;
     }
-    result.add(HitTestEntry(target));
-    return true;
+    return super.hitTestChildren(result, position: position);
   }
 
   /// The closest link whose minimum-size target contains [position], or null.
@@ -1253,8 +1269,12 @@ class _RenderLinkTapTarget extends RenderProxyBox {
   }
 
   /// Whether [local] falls on a painted glyph of [text].
-  bool _isOnGlyph(RenderEditable text, Offset local) {
-    final String plain = text.plainText;
+  bool _isOnGlyph(RenderBox text, Offset local) {
+    final String plain = switch (text) {
+      RenderEditable() => text.plainText,
+      RenderParagraph() => text.text.toPlainText(includeSemanticsLabels: false),
+      _ => '',
+    };
     if (plain.isEmpty) {
       return false;
     }
@@ -1267,13 +1287,25 @@ class _RenderLinkTapTarget extends RenderProxyBox {
   }
 
   Iterable<Rect> _glyphRects(RenderBox text, TextSelection selection) {
-    if (text is RenderParagraph) {
-      return text.getBoxesForSelection(selection).map((TextBox box) => box.toRect());
-    }
     if (text is RenderEditable) {
-      return text.getBoxesForSelection(selection).map((TextBox box) => box.toRect());
+      final double pixels = text.offset.pixels;
+      if (pixels != _cachedEditableOffset) {
+        _cachedEditableOffset = pixels;
+        _glyphBoxCache.clear();
+      }
     }
-    return const <Rect>[];
+    final (RenderBox, TextSelection) key = (text, selection);
+    final List<Rect>? cached = _glyphBoxCache[key];
+    if (cached != null) {
+      return cached;
+    }
+    final List<Rect> boxes = switch (text) {
+      RenderParagraph() => text.getBoxesForSelection(selection).map((TextBox box) => box.toRect()).toList(),
+      RenderEditable() => text.getBoxesForSelection(selection).map((TextBox box) => box.toRect()).toList(),
+      _ => const <Rect>[],
+    };
+    _glyphBoxCache[key] = boxes;
+    return boxes;
   }
 
   /// The paragraph or editable laid out in this subtree, if any.
