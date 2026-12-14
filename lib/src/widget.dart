@@ -262,6 +262,10 @@ abstract class MarkdownWidget extends StatefulWidget {
 
   /// The syntax highlighter used to color text in `pre` elements.
   ///
+  /// It is called once per fenced or indented code block with that block's
+  /// text; inline `code` spans are not passed to it. See
+  /// `PatternSyntaxHighlighter` for a rule-based implementation.
+  ///
   /// If null, the [MarkdownStyleSheet.code] style is used for `pre` elements.
   final SyntaxHighlighter? syntaxHighlighter;
 
