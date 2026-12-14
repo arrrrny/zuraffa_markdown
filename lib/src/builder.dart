@@ -859,48 +859,35 @@ class MarkdownBuilder implements md.NodeVisitor {
   /// is discovered after the text widgets have been created. This function is the
   /// last chance to enforce the desired column alignment in the texts.
   List<Widget> _mergeInlineChildren(List<Widget> children, TextAlign? textAlign) {
-    // List of text widgets (merged) and non-text widgets (non-merged)
-    final List<Widget> mergedWidgets = <Widget>[];
-
-    bool lastIsText = false;
-    for (final Widget child in children) {
-      final InlineSpan? currentSpan = _getInlineSpanFromText(child);
-      final bool currentIsText = currentSpan != null;
-
-      if (!currentIsText) {
-        // There is no merging to do, so just add and continue
-        mergedWidgets.add(child);
-        lastIsText = false;
-        continue;
-      }
-
-      // Extracted spans from the last and the current widget
-      List<InlineSpan> spans = <InlineSpan>[];
-
-      if (lastIsText) {
-        // Removes last widget from the list for merging and extracts its spans
-        spans.addAll(_getInlineSpansFromSpan(_getInlineSpanFromText(mergedWidgets.removeLast())!));
-      }
-
-      spans.addAll(_getInlineSpansFromSpan(currentSpan));
-      spans = _mergeSimilarTextSpans(spans);
-
-      final Widget mergedWidget;
-
-      if (spans.isEmpty) {
-        // no spans found, just insert the current widget
-        mergedWidget = child;
-      } else {
-        final InlineSpan first = spans.first;
-        final TextSpan textSpan = (spans.length == 1 && first is TextSpan) ? first : TextSpan(children: spans);
-        mergedWidget = _buildRichText(textSpan, textAlign: textAlign);
-      }
-
-      mergedWidgets.add(mergedWidget);
-      lastIsText = true;
+    final bool hasText = children.any((Widget child) => _getInlineSpanFromText(child) != null);
+    if (!hasText) {
+      // Nothing to merge with: standalone widgets (e.g. a lone image) keep
+      // their own layout.
+      return children;
     }
 
-    return mergedWidgets;
+    // Every inline child is folded into ONE text span: text children keep
+    // their spans, and non-text widgets become WidgetSpans. Keeping them as
+    // sibling Wrap children let the Wrap re-flow a paragraph into separate
+    // pieces depending on the available width (issue #50).
+    final List<InlineSpan> spans = <InlineSpan>[];
+    for (final Widget child in children) {
+      final InlineSpan? currentSpan = _getInlineSpanFromText(child);
+      if (currentSpan != null) {
+        spans.addAll(_getInlineSpansFromSpan(currentSpan));
+      } else {
+        spans.add(WidgetSpan(child: child, alignment: PlaceholderAlignment.middle));
+      }
+    }
+
+    final List<InlineSpan> mergedSpans = _mergeSimilarTextSpans(spans);
+    if (mergedSpans.isEmpty) {
+      return <Widget>[];
+    }
+
+    final InlineSpan first = mergedSpans.first;
+    final TextSpan textSpan = (mergedSpans.length == 1 && first is TextSpan) ? first : TextSpan(children: mergedSpans);
+    return <Widget>[_buildRichText(textSpan, textAlign: textAlign)];
   }
 
   TextAlign _textAlignForBlockTag(String? blockTag) {
@@ -1016,6 +1003,13 @@ class MarkdownBuilder implements md.NodeVisitor {
     return mergedSpans;
   }
 
+  bool _hasWidgetSpan(InlineSpan span) {
+    if (span is WidgetSpan) {
+      return true;
+    }
+    return span is TextSpan && (span.children?.any(_hasWidgetSpan) ?? false);
+  }
+
   Widget _buildRichText(TextSpan text, {TextAlign? textAlign, String? key}) {
     //Adding a unique key prevents the problem of using the same link handler for text spans with the same text
     final Key k = key == null ? UniqueKey() : Key(key);
@@ -1029,7 +1023,9 @@ class MarkdownBuilder implements md.NodeVisitor {
             fontSize: baseStyle.fontSize ?? styleSheet.p?.fontSize,
             height: baseStyle.height ?? styleSheet.p?.height,
             leading: 0,
-            forceStrutHeight: true,
+            // An inline widget may be taller than the strut; forcing the
+            // strut height would clip it.
+            forceStrutHeight: !_hasWidgetSpan(text),
           )
         : null;
     if (selectable) {

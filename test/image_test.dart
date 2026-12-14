@@ -50,12 +50,12 @@ void defineTests() {
       await tester.pumpWidget(boilerplate(const Markdown(data: data)));
 
       final Iterable<Text> texts = tester.widgetList(find.byType(Text));
-      final Text firstTextWidget = texts.first;
-      final TextSpan firstTextSpan = firstTextWidget.textSpan! as TextSpan;
+      final TextSpan rootSpan = texts.first.textSpan! as TextSpan;
+      final List<InlineSpan> spans = flattenSpans(rootSpan);
       final Image image = tester.widget(find.byType(Image));
       final NetworkImage networkImage = image.image as NetworkImage;
-      final Text secondTextWidget = texts.last;
-      final TextSpan secondTextSpan = secondTextWidget.textSpan! as TextSpan;
+      final TextSpan firstTextSpan = spans.first as TextSpan;
+      final TextSpan secondTextSpan = spans.last as TextSpan;
 
       expect(firstTextSpan.text, 'textbefore ');
       expect(firstTextSpan.style!.fontStyle, FontStyle.italic);
@@ -218,12 +218,11 @@ void defineTests() {
       detector.onTap!();
 
       final Iterable<Text> texts = tester.widgetList(find.byType(Text));
-      final Text firstTextWidget = texts.first;
-      final TextSpan firstSpan = firstTextWidget.textSpan! as TextSpan;
+      final List<InlineSpan> spans = flattenSpans(texts.first.textSpan!);
+      final TextSpan firstSpan = spans.first as TextSpan;
       (firstSpan.recognizer as TapGestureRecognizer?)!.onTap!();
 
-      final Text lastTextWidget = texts.last;
-      final TextSpan lastSpan = lastTextWidget.textSpan! as TextSpan;
+      final TextSpan lastSpan = spans.last as TextSpan;
       (lastSpan.recognizer as TapGestureRecognizer?)!.onTap!();
 
       expect(firstSpan.children, null);
@@ -258,15 +257,14 @@ void defineTests() {
       );
 
       final Iterable<Text> texts = tester.widgetList(find.byType(Text));
-      final Text firstTextWidget = texts.first;
-      final TextSpan firstSpan = firstTextWidget.textSpan! as TextSpan;
+      final List<InlineSpan> spans = flattenSpans(texts.first.textSpan!);
+      final TextSpan firstSpan = spans.first as TextSpan;
       (firstSpan.recognizer as TapGestureRecognizer?)!.onTap!();
 
       final GestureDetector detector = tester.widget(find.byType(GestureDetector));
       detector.onTap!();
 
-      final Text lastTextWidget = texts.last;
-      final TextSpan lastSpan = lastTextWidget.textSpan! as TextSpan;
+      final TextSpan lastSpan = spans.last as TextSpan;
       (lastSpan.recognizer as TapGestureRecognizer?)!.onTap!();
 
       expect(firstSpan.children, null);
@@ -378,4 +376,17 @@ void defineTests() {
       skip: kIsWeb || isLinux || _inCi, // Goldens are platform-specific.
     );
   });
+}
+
+/// Flattens a span tree into its leaf spans, in order.
+List<InlineSpan> flattenSpans(InlineSpan span) {
+  final List<InlineSpan> spans = <InlineSpan>[];
+  if (span is TextSpan && span.children != null) {
+    for (final InlineSpan child in span.children!) {
+      spans.addAll(flattenSpans(child));
+    }
+  } else {
+    spans.add(span);
+  }
+  return spans;
 }
