@@ -1,5 +1,6 @@
 ## 7.6.2
 
+* **Added a `forceStrutHeight` opt-out for the forced line height** (#89). Every text block was laid out with a forced `StrutStyle`, which clips lines when a block mixes font sizes or uses custom fonts. `Markdown`, `MarkdownBody`, `MarkdownWidget` and `MarkdownBuilder` now take `forceStrutHeight` (default `true`); set it to `false` and the strut still applies as a minimum line height while lines grow to their natural height. Blocks containing an inline `WidgetSpan` remain exempt from forcing. Changing the parameter re-parses the Markdown.
 * **Fixed: an image source that is not an image no longer disappears** (#52). `MarkdownBody` built an `Image` for every `![alt](src)` and, when the source was not decodable as an image (the reported case was an SVG document served over HTTP), the decode error was swallowed by an empty error widget. The image error now renders the alt text instead, for network, asset, file and `data:` image sources; a source with no usable scheme (e.g. `mailto:`) renders its alt text too instead of being dropped.
 * **Fixed: the README's migration guide named the wrong source package.** The
   "Migrating from" section and both of its diffs read `zuraffa_markdown` on both
