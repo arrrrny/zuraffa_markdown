@@ -66,6 +66,42 @@ void defineTests() {
       expect(find.text('note widget'), findsNothing, reason: 'a removed block syntax must not survive the rebuild');
     });
 
+    testWidgets('an equal-content syntax list does not re-parse the document', (WidgetTester tester) async {
+      final _CountingInlineSyntax syntax = _CountingInlineSyntax();
+      Widget build(List<md.InlineSyntax> syntaxes) => boilerplate(
+        MarkdownBody(
+          data: 'H_2O',
+          extensionSet: md.ExtensionSet.none,
+          inlineSyntaxes: syntaxes,
+          builders: <String, MarkdownElementBuilder>{'sub': _SubscriptBuilder()},
+        ),
+      );
+
+      await tester.pumpWidget(build(<md.InlineSyntax>[syntax]));
+      expect(syntax.calls, 1);
+
+      await tester.pumpWidget(build(<md.InlineSyntax>[syntax]));
+      expect(syntax.calls, 1, reason: 'a new list holding the same instances must not re-parse');
+    });
+
+    testWidgets('an equal-content extension set does not re-parse the document', (WidgetTester tester) async {
+      final _CountingInlineSyntax syntax = _CountingInlineSyntax();
+      md.ExtensionSet buildSet() => md.ExtensionSet(md.ExtensionSet.none.blockSyntaxes, <md.InlineSyntax>[syntax]);
+      Widget build(md.ExtensionSet extensionSet) => boilerplate(
+        MarkdownBody(
+          data: 'H_2O',
+          extensionSet: extensionSet,
+          builders: <String, MarkdownElementBuilder>{'sub': _SubscriptBuilder()},
+        ),
+      );
+
+      await tester.pumpWidget(build(buildSet()));
+      expect(syntax.calls, 1);
+
+      await tester.pumpWidget(build(buildSet()));
+      expect(syntax.calls, 1, reason: 'a new set with equal syntax content must not re-parse');
+    });
+
     testWidgets('parsing does not mutate a supplied extension set', (WidgetTester tester) async {
       final md.ExtensionSet extensionSet = md.ExtensionSet(
         md.ExtensionSet.gitHubFlavored.blockSyntaxes,
@@ -95,6 +131,20 @@ void defineTests() {
       expect(md.ExtensionSet.gitHubFlavored.inlineSyntaxes, inlineBefore);
     });
   });
+}
+
+/// Matches `H_2O` and counts how many times it is consulted by a parse.
+class _CountingInlineSyntax extends md.InlineSyntax {
+  _CountingInlineSyntax() : super(r'H_2O');
+
+  int calls = 0;
+
+  @override
+  bool onMatch(md.InlineParser parser, Match match) {
+    calls++;
+    parser.addNode(md.Element.text('sub', '2'));
+    return true;
+  }
 }
 
 /// Matches `H_2O` and emits a `sub` element for the subscript builder.

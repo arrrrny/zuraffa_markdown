@@ -491,6 +491,12 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
     super.didChangeDependencies();
   }
 
+  /// [md.ExtensionSet] does not override `==`, so comparing two sets by
+  /// identity would re-parse whenever a caller builds one inline in `build()`.
+  static bool _sameExtensionSet(md.ExtensionSet a, md.ExtensionSet b) =>
+      identical(a, b) ||
+      (listEquals(a.blockSyntaxes, b.blockSyntaxes) && listEquals(a.inlineSyntaxes, b.inlineSyntaxes));
+
   @override
   void didUpdateWidget(MarkdownWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -500,7 +506,10 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
         widget.forceStrutHeight != oldWidget.forceStrutHeight ||
         widget.contextMenuBuilder != oldWidget.contextMenuBuilder ||
         widget.relaxedEmphasis != oldWidget.relaxedEmphasis ||
-        widget.extensionSet != oldWidget.extensionSet ||
+        !_sameExtensionSet(
+          widget.extensionSet ?? md.ExtensionSet.gitHubFlavored,
+          oldWidget.extensionSet ?? md.ExtensionSet.gitHubFlavored,
+        ) ||
         !listEquals(widget.blockSyntaxes, oldWidget.blockSyntaxes) ||
         !listEquals(widget.inlineSyntaxes, oldWidget.inlineSyntaxes)) {
       _parseMarkdown();
