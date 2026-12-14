@@ -624,8 +624,7 @@ class _AsteriskRunSyntax extends md.InlineSyntax {
   // The content must end in a non-space so the `****` run closes the emphasis
   // (a left-flanking run opens instead), and the trailing `**` must not open a
   // later strong run (`(?!\w)`) or it would strand that run's closer.
-  _AsteriskRunSyntax()
-      : super(r'\*\*([^*\n]*?[^\s*])\*\*\*\*([^\w\s*]+)\*\*(?!\w)', startCharacter: 0x2A);
+  _AsteriskRunSyntax() : super(r'\*\*([^*\n]*?[^\s*])\*\*\*\*([^\w\s*]+)\*\*(?!\w)', startCharacter: 0x2A);
 
   @override
   bool onMatch(md.InlineParser parser, Match match) {
