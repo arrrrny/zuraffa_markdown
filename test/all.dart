@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'accessibility_test.dart' as accessibility_test;
 import 'blockquote_test.dart' as blockquote_test;
 import 'context_menu_builder_test.dart' as context_menu_builder_test;
 import 'custom_syntax_test.dart' as custome_syntax_test;
@@ -29,6 +30,7 @@ import 'theme_family_test.dart' as theme_family_test;
 import 'uri_test.dart' as uri_test;
 
 void main() {
+  accessibility_test.defineTests();
   blockquote_test.defineTests();
   context_menu_builder_test.defineTests();
   custome_syntax_test.defineTests();
