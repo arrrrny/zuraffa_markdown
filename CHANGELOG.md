@@ -1,5 +1,6 @@
 ## 7.6.2
 
+* **Added: per-element block spacing** (#81). `MarkdownStyleSheet.blockSpacingByTag` gives one block element (a heading, a list item, a code block, ...) its own margin instead of the single `blockSpacing`: the gap between two adjacent blocks is the larger of their two effective spacings, and a tag missing from the map keeps `blockSpacing` (or `listSpacing` inside a list).
 * **Fixed: an image source that is not an image no longer disappears** (#52). `MarkdownBody` built an `Image` for every `![alt](src)` and, when the source was not decodable as an image (the reported case was an SVG document served over HTTP), the decode error was swallowed by an empty error widget. The image error now renders the alt text instead, for network, asset, file and `data:` image sources; a source with no usable scheme (e.g. `mailto:`) renders its alt text too instead of being dropped.
 * **Fixed: the README's migration guide named the wrong source package.** The
   "Migrating from" section and both of its diffs read `zuraffa_markdown` on both

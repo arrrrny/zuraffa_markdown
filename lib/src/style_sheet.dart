@@ -57,6 +57,7 @@ class MarkdownStyleSheet {
     this.img,
     this.checkbox,
     this.blockSpacing,
+    this.blockSpacingByTag,
     this.listIndent,
     this.listBullet,
     this.listBulletPadding,
@@ -500,6 +501,7 @@ class MarkdownStyleSheet {
     TextStyle? img,
     TextStyle? checkbox,
     double? blockSpacing,
+    Map<String, double>? blockSpacingByTag,
     double? listIndent,
     TextStyle? listBullet,
     EdgeInsets? listBulletPadding,
@@ -569,6 +571,7 @@ class MarkdownStyleSheet {
       img: img ?? this.img,
       checkbox: checkbox ?? this.checkbox,
       blockSpacing: blockSpacing ?? this.blockSpacing,
+      blockSpacingByTag: blockSpacingByTag ?? this.blockSpacingByTag,
       listIndent: listIndent ?? this.listIndent,
       listBullet: listBullet ?? this.listBullet,
       listBulletPadding: listBulletPadding ?? this.listBulletPadding,
@@ -638,6 +641,7 @@ class MarkdownStyleSheet {
       img: img!.merge(other.img),
       checkbox: checkbox!.merge(other.checkbox),
       blockSpacing: other.blockSpacing,
+      blockSpacingByTag: other.blockSpacingByTag,
       listIndent: other.listIndent,
       listBullet: listBullet!.merge(other.listBullet),
       listBulletPadding: other.listBulletPadding,
@@ -749,6 +753,16 @@ class MarkdownStyleSheet {
 
   /// The amount of vertical space to use between block-level elements.
   final double? blockSpacing;
+
+  /// Per-element overrides for [blockSpacing], keyed by Markdown block tag
+  /// (`h1`..`h6`, `p`, `li`, `blockquote`, `pre`, `table`, `ul`, `ol`, `hr`, ...).
+  ///
+  /// The gap between two adjacent blocks is the larger of their two effective
+  /// spacings, so an element with a big margin (for example a heading) keeps it
+  /// on both sides while ordinary paragraphs stay tight. A tag missing from the
+  /// map falls back to [blockSpacing]; inside a list the fallback is
+  /// [listSpacing] when set.
+  final Map<String, double>? blockSpacingByTag;
 
   /// The amount of horizontal space to indent list items.
   final double? listIndent;
@@ -906,6 +920,7 @@ class MarkdownStyleSheet {
         other.img == img &&
         other.checkbox == checkbox &&
         other.blockSpacing == blockSpacing &&
+        _mapEquals(other.blockSpacingByTag, blockSpacingByTag) &&
         other.listIndent == listIndent &&
         other.listBullet == listBullet &&
         other.listBulletPadding == listBulletPadding &&
@@ -969,6 +984,7 @@ class MarkdownStyleSheet {
       img,
       checkbox,
       blockSpacing,
+      _mapHash(blockSpacingByTag),
       listIndent,
       listBullet,
       listBulletPadding,
@@ -1006,4 +1022,29 @@ class MarkdownStyleSheet {
       superscriptFontFeatureTag,
     ]);
   }
+}
+
+/// Value equality for the per-tag spacing map ([Map] `==` is identity).
+bool _mapEquals(Map<String, double>? a, Map<String, double>? b) {
+  if (identical(a, b)) {
+    return true;
+  }
+  if (a == null || b == null || a.length != b.length) {
+    return false;
+  }
+  for (final MapEntry<String, double> entry in a.entries) {
+    if (b[entry.key] != entry.value) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/// Order-independent hash matching [_mapEquals].
+int _mapHash(Map<String, double>? map) {
+  if (map == null) {
+    return 0;
+  }
+  final List<String> keys = map.keys.toList()..sort();
+  return Object.hashAll(keys.map((String key) => Object.hash(key, map[key])));
 }
