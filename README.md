@@ -224,6 +224,29 @@ Markdown(
 );
 ```
 
+### Passing parameters through a link
+
+`onTapLink` receives the link's `href` verbatim, so you can carry your own data
+in it as URL parameters and read it back with `Uri.queryParameters`:
+
+```dart
+Markdown(
+  data: '[Open the report](app://reports?id=42&tab=summary)',
+  onTapLink: (String text, String? href, String title) {
+    if (href == null) return;
+    final Uri uri = Uri.parse(href);
+    final String? id = uri.queryParameters['id'];   // '42'
+    final String? tab = uri.queryParameters['tab']; // 'summary'
+    // Route on uri.host ('reports') and the decoded parameters.
+  },
+);
+```
+
+This works for `http(s)` links too. Values are percent-encoded in the href, so
+always read them through `Uri` (which decodes them) instead of splitting the
+string yourself; `Uri.queryParametersAll` returns every value of a repeated
+parameter. The example app's *Link URL Parameters Demo* shows it live.
+
 ## Styling
 
 Pass a `MarkdownStyleSheet` to restyle any element. The easiest approach is to
