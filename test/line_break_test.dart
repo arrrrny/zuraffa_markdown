@@ -298,6 +298,20 @@ void defineTests() {
   });
 
   group('Preserved Blank Lines', () {
+    Finder paragraph(String text) => find.byWidgetPredicate(
+      (Widget widget) => widget is RichText && widget.text.toPlainText() == text,
+      description: 'paragraph with text "$text"',
+    );
+
+    double gapBetween(WidgetTester tester, String first, String second) =>
+        tester.getTopLeft(paragraph(second)).dy - tester.getBottomLeft(paragraph(first)).dy;
+
+    double lineHeight(WidgetTester tester, String text) => tester.getSize(paragraph(text)).height;
+
+    bool hasBlankLineMarker(WidgetTester tester) => tester
+        .widgetList<RichText>(find.byType(RichText))
+        .any((RichText widget) => widget.text.toPlainText().contains('\u200B'));
+
     testWidgets('two newlines remain a paragraph separator', (WidgetTester tester) async {
       const String data = 'a\n\nb';
       await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
@@ -307,19 +321,25 @@ void defineTests() {
     });
 
     testWidgets('three newlines keep one blank line', (WidgetTester tester) async {
-      const String data = 'a\n\n\nb';
-      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: 'a\n\nb')));
+      final double separator = gapBetween(tester, 'a', 'b');
 
-      final Iterable<Widget> widgets = selfAndDescendantWidgetsOf(find.byType(MarkdownBody), tester);
-      expectTextStrings(widgets, <String>['a', '\u200B', 'b']);
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: 'a\n\n\nb')));
+      expect(hasBlankLineMarker(tester), isFalse);
+      expect(find.byType(RichText), findsNWidgets(2));
+      // Exactly one extra line of space, not a paragraph with block spacing on
+      // both sides.
+      expect(gapBetween(tester, 'a', 'b') - separator, moreOrLessEquals(lineHeight(tester, 'a'), epsilon: 0.01));
     });
 
     testWidgets('four newlines keep two blank lines', (WidgetTester tester) async {
-      const String data = 'a\n\n\n\nb';
-      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: 'a\n\nb')));
+      final double separator = gapBetween(tester, 'a', 'b');
 
-      final Iterable<Widget> widgets = selfAndDescendantWidgetsOf(find.byType(MarkdownBody), tester);
-      expectTextStrings(widgets, <String>['a', '\u200B', '\u200B', 'b']);
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: 'a\n\n\n\nb')));
+      expect(hasBlankLineMarker(tester), isFalse);
+      expect(find.byType(RichText), findsNWidgets(2));
+      expect(gapBetween(tester, 'a', 'b') - separator, moreOrLessEquals(2 * lineHeight(tester, 'a'), epsilon: 0.01));
     });
 
     testWidgets('blank lines inside a fenced code block are untouched', (WidgetTester tester) async {
@@ -328,6 +348,25 @@ void defineTests() {
 
       final Iterable<Widget> widgets = selfAndDescendantWidgetsOf(find.byType(MarkdownBody), tester);
       expectTextStrings(widgets, <String>['a\n\n\nb']);
+    });
+
+    testWidgets('a fence-like line with an info string does not end a fenced code block', (WidgetTester tester) async {
+      // A "```js" line inside an open fence is code content, not a closer.
+      const String data = '```\n```js\ncode\n\n\n\nmore\n```';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+      final Iterable<Widget> widgets = selfAndDescendantWidgetsOf(find.byType(MarkdownBody), tester);
+      expectTextStrings(widgets, <String>['```js\ncode\n\n\n\nmore']);
+      expect(widgets.whereType<RichText>().any((RichText w) => w.text.toPlainText().contains('\u200B')), isFalse);
+    });
+
+    testWidgets('blank lines inside tab-indented code blocks are untouched', (WidgetTester tester) async {
+      const String data = '\tcode\n\n\n\n\tmore';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+      final Iterable<Widget> widgets = selfAndDescendantWidgetsOf(find.byType(MarkdownBody), tester);
+      expectTextStrings(widgets, <String>['code\n\n\n\nmore']);
+      expect(widgets.whereType<RichText>().any((RichText w) => w.text.toPlainText().contains('\u200B')), isFalse);
     });
 
     testWidgets('blank lines between list items do not split the list', (WidgetTester tester) async {

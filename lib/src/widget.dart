@@ -483,7 +483,7 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
       // The thematic-break syntax is registered after the caller's syntaxes
       // but ahead of the standard ones, so a rule line wins over the setext
       // header it would otherwise become without shadowing caller syntaxes.
-      blockSyntaxes: <md.BlockSyntax>[...?widget.blockSyntaxes, const _ThematicBreakSyntax()],
+      blockSyntaxes: <md.BlockSyntax>[...?widget.blockSyntaxes, const _ThematicBreakSyntax(), const _BlankLineSyntax()],
       // The `<br>` syntax goes before the extension set so it wins over
       // [md.InlineHtmlSyntax], which would otherwise pass the tag through as
       // literal text.
@@ -924,22 +924,46 @@ class _ThematicBreakSyntax extends md.BlockSyntax {
   md.Node parse(md.BlockParser parser) => _rule.parse(parser);
 }
 
-/// Zero-width space used as the text of a preserved blank line. It renders as
-/// an empty line without adding visible characters.
+/// Parses a [_blankLineMarker] line as a `blankline` element.
+///
+/// [_withPreservedBlankLines] injects the sentinel for every extra blank line
+/// the block parser would collapse. Turning it into an element here keeps the
+/// sentinel out of the text the builder renders: the builder draws the element
+/// as exactly one line of empty space instead of a paragraph.
+class _BlankLineSyntax extends md.BlockSyntax {
+  const _BlankLineSyntax();
+
+  @override
+  RegExp get pattern => RegExp('^$_blankLineMarker[ \t]*\$');
+
+  @override
+  md.Node parse(md.BlockParser parser) {
+    parser.advance();
+    return md.Element('blankline', <md.Node>[]);
+  }
+}
+
+/// Zero-width space sentinel for a preserved blank line.
+///
+/// [_BlankLineSyntax] turns a line holding only this character into a
+/// `blankline` element, which the builder renders as pure vertical space: the
+/// sentinel never reaches the widget tree, so it is not rendered, copied or
+/// reported to a selection callback.
 const String _blankLineMarker = '\u200B';
 
-final RegExp _fencePattern = RegExp(r'^ {0,3}(`{3,}|~{3,})');
-final RegExp _containerLinePattern = RegExp(r'^( {0,3}([-*+]|\d{1,9}[.)])(\s|$)| {0,3}>| {0,3}\|| )');
+final RegExp _fencePattern = RegExp(r'^ {0,3}(`{3,}|~{3,})(.*)$');
+final RegExp _containerLinePattern = RegExp(r'^(\t| {0,3}([-*+]|\d{1,9}[.)])(\s|$)| {0,3}>| {0,3}\|| )');
 
 /// Re-inserts blank lines the Markdown block parser would collapse.
 ///
 /// The parser treats any run of blank lines as one block separator, so three
 /// or four newlines render exactly like two. For each run of two or more blank
 /// lines between two top-level blocks, this keeps the first as the normal
-/// separator and turns every extra one into an empty paragraph (a zero-width
-/// space line). Fenced code blocks are left byte-for-byte untouched, and runs
-/// that touch a list, blockquote, table or indented continuation are skipped so
-/// the inserted line cannot break a container block apart.
+/// separator and turns every extra one into a [_blankLineMarker] line, which
+/// [_BlankLineSyntax] parses as a `blankline` element. Fenced code blocks are
+/// left byte-for-byte untouched, and runs that touch a list, blockquote, table
+/// or indented continuation are skipped so the inserted line cannot break a
+/// container block apart.
 List<String> _withPreservedBlankLines(List<String> lines) {
   final List<String> result = <String>[];
   String? fence;
@@ -949,9 +973,16 @@ List<String> _withPreservedBlankLines(List<String> lines) {
     final RegExpMatch? fenceMatch = _fencePattern.firstMatch(line);
     if (fenceMatch != null) {
       final String marker = fenceMatch.group(1)!;
+      final String info = fenceMatch.group(2) ?? '';
       if (fence == null) {
-        fence = marker[0];
-      } else if (marker[0] == fence) {
+        // CommonMark: a backtick fence's info string must not contain a
+        // backtick, otherwise the line is ordinary text.
+        if (marker[0] != '`' || !info.contains('`')) {
+          fence = marker;
+        }
+      } else if (marker[0] == fence[0] && marker.length >= fence.length && info.trim().isEmpty) {
+        // Only a closing fence ends the block: same character, at least as
+        // many markers as the opener, and no info string.
         fence = null;
       }
       result.add(line);
