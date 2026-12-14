@@ -932,10 +932,10 @@ class _AsteriskRunSyntax extends md.InlineSyntax {
 /// non-whitespace, non-punctuation character (the particle), so it is not
 /// right-flanking and the standard parser leaves both markers literal. This
 /// syntax closes the run anyway, keeping the suffix as normal text, and only
-/// for that exact shape: content ending in punctuation, an attached suffix,
-/// and neither delimiter backslash-escaped. Inline syntaxes are never
-/// evaluated inside code spans or code blocks, so asterisks there stay
-/// literal.
+/// for that exact shape: an opener the flanking rules accept, content ending
+/// in punctuation, an attached suffix, and neither delimiter
+/// backslash-escaped. Inline syntaxes are never evaluated inside code spans
+/// or code blocks, so asterisks there stay literal.
 ///
 /// Opt-in through [MarkdownWidget.relaxedEmphasis].
 class _RelaxedStrongEmphasisSyntax extends md.InlineSyntax {
@@ -963,15 +963,16 @@ class _RelaxedStrongEmphasisSyntax extends md.InlineSyntax {
     final String content = match[1]!;
     final String first = content.substring(0, 1);
     final String last = content.substring(content.length - 1);
-    // An opening run followed by whitespace cannot open emphasis.
-    if (md.DelimiterRun.unicodeWhitespace.contains(first)) {
+    // The opener must be able to open emphasis under the flanking rules.
+    if (!_canOpen(source, start, first)) {
       return false;
     }
     // Only a punctuation-preceded closer is blocked by the flanking rules.
     if (!md.DelimiterRun.unicodePunctuationPattern.hasMatch(last) || last == '\\') {
       return false;
     }
-    final int after = start + match.end;
+    // [Match.end] is already an absolute index into [source].
+    final int after = match.end;
     if (after >= source.length) {
       return false;
     }
@@ -979,6 +980,26 @@ class _RelaxedStrongEmphasisSyntax extends md.InlineSyntax {
     // Whitespace or punctuation after the run already makes it right-flanking.
     return !md.DelimiterRun.unicodeWhitespace.contains(next) &&
         !md.DelimiterRun.unicodePunctuationPattern.hasMatch(next);
+  }
+
+  /// Whether the `**` opener at [start] can open a strong run under
+  /// CommonMark's flanking rules (strong emphasis never allows intraword
+  /// delimiters).
+  static bool _canOpen(String source, int start, String first) {
+    final String? before = start == 0 ? null : source.substring(start - 1, start);
+    final bool precededByWhitespace =
+        before == null || md.DelimiterRun.unicodeWhitespace.contains(before);
+    final bool precededByPunctuation = before != null &&
+        !precededByWhitespace &&
+        md.DelimiterRun.unicodePunctuationPattern.hasMatch(before);
+    final bool followedByWhitespace = md.DelimiterRun.unicodeWhitespace.contains(first);
+    final bool followedByPunctuation = !followedByWhitespace &&
+        md.DelimiterRun.unicodePunctuationPattern.hasMatch(first);
+    final bool isLeftFlanking =
+        !followedByWhitespace && (!followedByPunctuation || precededByWhitespace || precededByPunctuation);
+    final bool isRightFlanking = !precededByWhitespace &&
+        (!precededByPunctuation || followedByWhitespace || followedByPunctuation);
+    return isLeftFlanking && (!isRightFlanking || precededByPunctuation);
   }
 
   @override

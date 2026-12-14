@@ -83,6 +83,42 @@ void defineTests() {
       expect(styledText(span, bold: false), 'のように');
     });
 
+    testWidgets('a prefixed run is relaxed at its real offset', (WidgetTester tester) async {
+      // Regression: Match.end is already absolute, so the relaxation must not
+      // add the run's start offset again.
+      const String data = '앞 **"본"**처럼';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data, relaxedEmphasis: true)));
+
+      final TextSpan span = renderedSpan(tester);
+      expect(span.toPlainText(), '앞 "본"처럼');
+      expect(styledText(span, bold: true), '"본"');
+      expect(styledText(span, bold: false), contains('처럼'));
+    });
+
+    testWidgets('an opener that cannot open is not relaxed', (WidgetTester tester) async {
+      // `a**"b"**c`: the opener is preceded by a letter and followed by
+      // punctuation, so it is not left-flanking. `a**b"**c`: an intraword
+      // opener, which strong emphasis never allows.
+      for (final String data in <String>['a**"b"**c', 'a**b"**c']) {
+        await tester.pumpWidget(boilerplate(MarkdownBody(data: data, relaxedEmphasis: true)));
+
+        final TextSpan span = renderedSpan(tester);
+        expect(span.toPlainText(), data);
+        expect(styledText(span, bold: true), isEmpty);
+      }
+    });
+
+    testWidgets('toggling relaxedEmphasis re-parses the document', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: korean)));
+      expect(styledText(renderedSpan(tester), bold: true), isEmpty);
+
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: korean, relaxedEmphasis: true)));
+      expect(styledText(renderedSpan(tester), bold: true), '"철학적으로 마음이 편해지는 책 5권"');
+
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: korean)));
+      expect(styledText(renderedSpan(tester), bold: true), isEmpty);
+    });
+
     testWidgets('a punctuation-followed run keeps its default rendering', (WidgetTester tester) async {
       // A comma after the closing run already makes it right-flanking, so both
       // modes must render the same strong text.
