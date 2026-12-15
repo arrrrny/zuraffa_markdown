@@ -73,6 +73,40 @@ void defineTests() {
       expect(styledTextParts[5].style!.fontStyle, FontStyle.italic);
     });
 
+    testWidgets('default blockquote is an indented block, not a filled box', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: '> quoted')));
+
+      final DecoratedBox blockQuoteContainer = tester.widget(
+        find.descendant(of: find.byType(MarkdownBody), matching: find.byType(DecoratedBox)).first,
+      );
+      final BoxDecoration decoration = blockQuoteContainer.decoration as BoxDecoration;
+
+      // A filled background and rounded corners are what turn the quote into a
+      // box; the classic blockquote is plain text behind a left rule.
+      expect(decoration.color, isNull);
+      expect(decoration.borderRadius, isNull);
+      final Border border = decoration.border! as Border;
+      expect(border.left.width, greaterThan(0));
+      expect(border.top, BorderSide.none);
+      expect(border.right, BorderSide.none);
+      expect(border.bottom, BorderSide.none);
+
+      final Padding padding = tester.widget(
+        find.descendant(of: find.byType(DecoratedBox), matching: find.byType(Padding)).first,
+      );
+      final EdgeInsets resolved = padding.padding.resolve(TextDirection.ltr);
+      expect(resolved.left, greaterThan(0));
+      expect(resolved.right, 0);
+    });
+
+    testWidgets('default blockquote indents its text past the left rule', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: 'plain paragraph\n\n> quoted paragraph')));
+
+      final double plainLeft = tester.getTopLeft(find.text('plain paragraph')).dx;
+      final double quoteLeft = tester.getTopLeft(find.text('quoted paragraph')).dx;
+      expect(quoteLeft, greaterThan(plainLeft));
+    });
+
     testWidgets('bold text in blockquote renders with bold font weight', (WidgetTester tester) async {
       await tester.pumpWidget(boilerplate(const MarkdownBody(data: '> **bold text**')));
 

@@ -41,9 +41,10 @@ For historical context, see the [original flutter_markdown package](https://pub.
 - **Tables** with customisable borders, cell alignment, and per-column widths.
 - **Task lists** rendered as checkboxes.
 - **Fenced and inline code** with independent per-block horizontal scrolling and selection highlighting.
+- **Pluggable code-block highlighting** through `syntaxHighlighter`, with a ready-made `PatternSyntaxHighlighter` for rule-based coloring.
 - **Links** with a tap callback, and **images** from the network, local files, or bundled assets.
 - **Footnotes** and **emoji** (Unicode or `:shortcode:` syntax).
-- **Text selection** with `onSelectionChanged`, a tap handler, and a customisable selection toolbar via `contextMenuBuilder`.
+- **Text selection** with `onSelectionChanged`, a tap handler, customisable selection handles via `selectionControls`, and a customisable selection toolbar via `contextMenuBuilder`.
 - **Three widgets** for different layouts: scrollable `Markdown`, inline `MarkdownBody`, and unstyled `MarkdownRaw`.
 - **Deep styling** through `MarkdownStyleSheet`, plus **custom element and padding builders** for full control over rendering.
 - **`noScroll`** mode to embed rendered Markdown inside an existing scroll view.
@@ -206,6 +207,33 @@ To render inside an existing scroll view (for example a `CustomScrollView` or a
 `Column` in a `SingleChildScrollView`), use `Markdown` with `noScroll: true` so it
 lays out as a non-scrolling `Column` instead of managing its own scrolling.
 
+### Showing Markdown in a dialog
+
+`showDialog` builds its content from a widget. Use `MarkdownBody` there so the
+Markdown sizes itself to the dialog instead of managing its own scrolling, and
+wrap it in a `SingleChildScrollView` so long documents stay scrollable:
+
+<?code-excerpt "example/lib/readme_excerpts.dart (ShowMarkdownDialog)"?>
+```dart
+Future<void> showMarkdownDialog(BuildContext context, String markdownSource) {
+  return showDialog<void>(
+    context: context,
+    builder: (BuildContext context) => AlertDialog(
+      title: const Text('Markdown'),
+      content: SingleChildScrollView(child: MarkdownBody(data: markdownSource)),
+      actions: <Widget>[TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close'))],
+    ),
+  );
+}
+```
+
+Then call it with the Markdown source you want to display:
+
+<?code-excerpt "example/lib/readme_excerpts.dart (ShowMarkdownDialogCall)"?>
+```dart
+void openMarkdownDialog(BuildContext context) => showMarkdownDialog(context, '# Hello\n\nA **bold** statement.');
+```
+
 ## Handling Links
 
 Markdown links are not followed automatically — you decide what a tap does.
@@ -238,6 +266,29 @@ raw space ends a CommonMark link destination).
 external-URL handler never receives an in-page anchor. Pass `anchorLinks:
 false` to route every link, fragments included, to `onTapLink` as before.
 
+### Passing parameters through a link
+
+`onTapLink` receives the link's `href` verbatim, so you can carry your own data
+in it as URL parameters and read it back with `Uri.queryParameters`:
+
+```dart
+Markdown(
+  data: '[Open the report](app://reports?id=42&tab=summary)',
+  onTapLink: (String text, String? href, String title) {
+    if (href == null) return;
+    final Uri uri = Uri.parse(href);
+    final String? id = uri.queryParameters['id'];   // '42'
+    final String? tab = uri.queryParameters['tab']; // 'summary'
+    // Route on uri.host ('reports') and the decoded parameters.
+  },
+);
+```
+
+This works for `http(s)` links too. Values are percent-encoded in the href, so
+always read them through `Uri` (which decodes them) instead of splitting the
+string yourself; `Uri.queryParametersAll` returns every value of a repeated
+parameter. The example app's *Link URL Parameters Demo* shows it live.
+
 ## Styling
 
 Pass a `MarkdownStyleSheet` to restyle any element. The easiest approach is to
@@ -257,6 +308,27 @@ MarkdownBody(
 );
 ```
 
+## Right-to-left (RTL) support
+
+The renderer has no direction of its own: it reads the ambient
+`Directionality`, so wrapping it in a right-to-left subtree is all that RTL
+content needs.
+
+```dart
+Directionality(
+  textDirection: TextDirection.rtl,
+  child: MarkdownBody(data: 'مرحبا بالعالم'),
+);
+```
+
+Under RTL, block text aligns to the start (right) edge, ordered and unordered
+list markers, task-list checkboxes and list indentation sit on the right, and
+table body cells follow the ambient direction (an explicit `align` attribute on
+a table cell stays physical: `align="left"` is still the left side). Paragraph
+direction follows the ambient `Directionality` for the whole block; mixed
+LTR/RTL text inside a block is handled by Flutter's bidirectional text layout,
+but the package does not auto-detect a direction per line.
+
 ## Custom Rendering
 
 For full control over how a specific tag renders, supply a
@@ -264,6 +336,33 @@ For full control over how a specific tag renders, supply a
 `paddingBuilders`. This lets you swap in your own widgets for elements such as
 `code`, `a`, or custom tags. See the [`example/`](example/) app for working
 custom-builder demos.
+
+## Syntax Highlighting
+
+Fenced and indented code blocks are handed to `syntaxHighlighter` as a whole
+block of text; inline `code` spans are not. Provide any `SyntaxHighlighter`:
+
+```dart
+MarkdownBody(
+  data: markdownSource,
+  syntaxHighlighter: PatternSyntaxHighlighter(
+    baseStyle: const TextStyle(fontFamily: 'monospace'),
+    rules: <SyntaxHighlightRule>[
+      // Earlier rules win where matches overlap, so claim comments and
+      // strings before keywords.
+      SyntaxHighlightRule(pattern: RegExp(r'//.*'), style: const TextStyle(color: Colors.green)),
+      SyntaxHighlightRule(pattern: RegExp(r"'[^']*'"), style: const TextStyle(color: Colors.orange)),
+      SyntaxHighlightRule(pattern: RegExp(r'\b(void|final|class)\b'), style: const TextStyle(color: Colors.blue)),
+    ],
+  ),
+);
+```
+
+`PatternSyntaxHighlighter` pairs each `Pattern` with a `TextStyle`, preserves
+the code text exactly, and drops matches that overlap an earlier rule. For
+anything it cannot express, extend the `SyntaxHighlighter` interface directly.
+A language identifier is not passed to the highlighter yet, so rules should
+cope with every language in the document.
 
 ## Selection
 
@@ -275,8 +374,15 @@ customize the selection behavior of Markdown:
   one drag can span paragraphs, and copying a multi-block selection keeps the
   block separators. A custom `contextMenuBuilder` keeps the per-block
   `SelectableText` implementation, since an editable-text toolbar cannot be
-  hosted by the shared selection surface.
+  hosted by the shared selection surface. When an ancestor selection surface
+  owns selection, its toolbar is used and `contextMenuBuilder` is ignored.
+* Set `selectionControls` to override the selection handles used when
+  `selectable` is true, for example `materialTextSelectionHandleControls` to
+  force Material handles on every platform. It defaults to the
+  platform-adaptive controls and applies to both selection implementations;
+  the toolbar is customised separately with `contextMenuBuilder`.
 * Set `selectable` to false, and wrap Markdown with [`SelectionArea`](https://api.flutter.dev/flutter/material/SelectionArea-class.html) or [`SelectionRegion`](https://api.flutter.dev/flutter/widgets/SelectableRegion-class.html).
+* `selectable: true` inside a `SelectionArea` joins the area's selection surface instead of nesting a second one, so a drag can cross the Markdown's boundary and the area's `onSelectionChanged` reports its text. In that case listen on the area: the Markdown's own `onSelectionChanged` is only called when it owns the surface.
 * Inside a `SelectionArea`, set `joinSelectedBlocks` to true so a multi-block
   copy keeps its block separators (newlines between blocks, a space between
   selectables on the same line) instead of running every block together. This

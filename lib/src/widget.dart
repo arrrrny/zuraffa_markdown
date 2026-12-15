@@ -44,6 +44,14 @@ typedef MarkdownTapLinkCallback = void Function(String text, String? href, Strin
 /// Used by [MarkdownWidget.imageBuilder]
 typedef MarkdownImageBuilder = Widget Function(Uri uri, String? title, String? alt);
 
+/// Signature for custom video widget.
+///
+/// [alt] is the image's alt text for `img` elements, and the link text for
+/// `a` elements.
+///
+/// Used by [MarkdownWidget.videoBuilder]
+typedef MarkdownVideoBuilder = Widget Function(Uri uri, String? title, String? alt);
+
 /// Signature for custom checkbox widget.
 ///
 /// Used by [MarkdownWidget.checkboxBuilder]
@@ -130,6 +138,28 @@ abstract class MarkdownElementBuilder {
   }
 
   /// Called when an Element has been reached, after its children have been
+  /// visited, with the widget built for those children.
+  ///
+  /// [child] is the widget the default rendering would use for the element's
+  /// children: a [Column] of the children's widgets for a block element, or
+  /// `null` when the element produced no child widgets.
+  ///
+  /// Override this instead of [visitElementAfterWithContext] when the custom
+  /// widget must wrap the Markdown rendered inside the element — for example
+  /// a custom block syntax whose body is parsed as Markdown.
+  ///
+  /// If a widget build isn't needed, return null.
+  Widget? visitElementAfterWithContextAndChild(
+    BuildContext context,
+    md.Element element,
+    TextStyle? preferredStyle,
+    TextStyle? parentStyle,
+    Widget? child,
+  ) {
+    return visitElementAfterWithContext(context, element, preferredStyle, parentStyle);
+  }
+
+  /// Called when an Element has been reached, after its children have been
   /// visited.
   ///
   /// If [MarkdownWidget.styleSheet] has a style of this tag, will passing
@@ -167,9 +197,10 @@ enum MarkdownListItemCrossAxisAlignment {
   ///
   /// However, note that this alignment does not support intrinsic height
   /// measurements because [RenderFlex] does not support it for
-  /// [CrossAxisAlignment.baseline].
-  /// See https://github.com/flutter/flutter_markdown_plus/issues/311 for cases,
-  /// where this might be a problem for you.
+  /// [CrossAxisAlignment.baseline]. A widget that needs its height measured
+  /// intrinsically (for example a [MarkdownBody] inside a [SliverFillRemaining]
+  /// with `hasScrollBody: false`) can therefore fail to lay out; use [start]
+  /// in those cases.
   ///
   /// See also:
   /// * [start], which allows for intrinsic height measurements.
@@ -181,9 +212,8 @@ enum MarkdownListItemCrossAxisAlignment {
   /// This alignment will ensure that intrinsic height measurements work.
   ///
   /// However, note that this alignment might not line up the bullet with the
-  /// list text in the way you would expect in certain scenarios.
-  /// See https://github.com/flutter/flutter_markdown_plus/issues/169 for example
-  /// cases that do not produce expected results.
+  /// list text in the way you would expect in certain scenarios, for example
+  /// when the bullet and the first line of the item use different font sizes.
   ///
   /// See also:
   /// * [baseline], which will position the bullet and list item on the
@@ -217,12 +247,14 @@ abstract class MarkdownWidget extends StatefulWidget {
     this.onTapText,
     this.forceStrutHeight = true,
     this.contextMenuBuilder = _defaultContextMenuBuilder,
+    this.selectionControls,
     this.imageDirectory,
     this.blockSyntaxes,
     this.inlineSyntaxes,
     this.extensionSet,
     this.imageBuilder,
     this.imageErrorBuilder,
+    this.videoBuilder,
     this.checkboxBuilder,
     this.bulletBuilder,
     this.builders = const <String, MarkdownElementBuilder>{},
@@ -233,6 +265,8 @@ abstract class MarkdownWidget extends StatefulWidget {
     this.joinSelectedBlocks = false,
     this.relaxedEmphasis = false,
     this.anchorLinks = true,
+    this.maxLines,
+    this.overflow,
   });
 
   /// The Markdown to display.
@@ -246,9 +280,18 @@ abstract class MarkdownWidget extends StatefulWidget {
   /// separators. The per-block [onSelectionChanged] callback still reports
   /// each block's own text and selection.
   ///
+  /// Inside an ancestor selection surface (for example a [SelectionArea]
+  /// wrapping this widget), no second surface is created: the Markdown joins
+  /// the ancestor's selection instead, so a drag can cross its boundary and
+  /// the ancestor's `onSelectionChanged` reports the Markdown text too. In
+  /// that case [onSelectionChanged] is not called; listen on the ancestor
+  /// instead.
+  ///
   /// A custom [contextMenuBuilder] keeps the legacy per-block
   /// [SelectableText] implementation, since an editable-text toolbar cannot be
-  /// hosted by the shared selection surface.
+  /// hosted by the shared selection surface. When an ancestor selection
+  /// surface owns selection, its toolbar is used instead and
+  /// [contextMenuBuilder] is ignored.
   ///
   /// Defaults to false.
   final bool selectable;
@@ -264,6 +307,10 @@ abstract class MarkdownWidget extends StatefulWidget {
   final MarkdownStyleSheetBaseTheme? styleSheetTheme;
 
   /// The syntax highlighter used to color text in `pre` elements.
+  ///
+  /// It is called once per fenced or indented code block with that block's
+  /// text; inline `code` spans are not passed to it. See
+  /// `PatternSyntaxHighlighter` for a rule-based implementation.
   ///
   /// If null, the [MarkdownStyleSheet.code] style is used for `pre` elements.
   final SyntaxHighlighter? syntaxHighlighter;
@@ -296,8 +343,25 @@ abstract class MarkdownWidget extends StatefulWidget {
   ///
   /// A custom builder keeps the per-block [SelectableText] implementation,
   /// because an editable-text toolbar cannot be hosted by the shared selection
-  /// surface that cross-block selection uses.
+  /// surface that cross-block selection uses. When an ancestor selection
+  /// surface owns selection, that surface's toolbar is used and this builder is
+  /// ignored.
   final EditableTextContextMenuBuilder? contextMenuBuilder;
+
+  /// The controls used to build the selection handles and the selection
+  /// toolbar for selectable content.
+  ///
+  /// When null (the default), the platform-adaptive controls are used:
+  /// Material handles on Android and Fuchsia, desktop handles on Linux and
+  /// Windows, and Cupertino handles on iOS and macOS. Pass a custom
+  /// [TextSelectionControls] to override the handles, for example
+  /// [materialTextSelectionHandleControls] to force Material handles on every
+  /// platform.
+  ///
+  /// Only takes effect when [selectable] is true. It applies to both selection
+  /// implementations: the shared selection surface and the per-block
+  /// [SelectableText] used with a custom [contextMenuBuilder].
+  final TextSelectionControls? selectionControls;
 
   /// Builds the platform-adaptive selection toolbar for whichever Material
   /// family this tree actually uses.
@@ -318,14 +382,20 @@ abstract class MarkdownWidget extends StatefulWidget {
   final String? imageDirectory;
 
   /// Collection of custom block syntax types to be used parsing the Markdown data.
+  ///
+  /// Changing this re-parses the Markdown.
   final List<md.BlockSyntax>? blockSyntaxes;
 
   /// Collection of custom inline syntax types to be used parsing the Markdown data.
+  ///
+  /// Changing this re-parses the Markdown.
   final List<md.InlineSyntax>? inlineSyntaxes;
 
   /// Markdown syntax extension set
   ///
   /// Defaults to [md.ExtensionSet.gitHubFlavored]
+  ///
+  /// Changing this re-parses the Markdown.
   final md.ExtensionSet? extensionSet;
 
   /// Call when build an image widget.
@@ -338,6 +408,19 @@ abstract class MarkdownWidget extends StatefulWidget {
   /// only applies when [imageBuilder] is null, since a custom [imageBuilder]
   /// owns its own error handling.
   final ImageErrorWidgetBuilder? imageErrorBuilder;
+
+  /// Call when building a video widget.
+  ///
+  /// A video is a link (`a`) or image (`img`) whose target ends with one of
+  /// the extensions in [MarkdownBuilder.videoExtensions]. The package
+  /// ships no video player; provide one here (for example backed by
+  /// `video_player`). When this is null such elements render as usual: a link
+  /// stays a link, and an image source is handed to [imageBuilder] or the
+  /// default image builder.
+  ///
+  /// `alt` is the image's alt text for `img` elements, and the link text for
+  /// `a` elements.
+  final MarkdownVideoBuilder? videoBuilder;
 
   /// Call when build a checkbox widget.
   final MarkdownCheckboxBuilder? checkboxBuilder;
@@ -437,6 +520,25 @@ abstract class MarkdownWidget extends StatefulWidget {
   /// heading. Defaults to true.
   final bool anchorLinks;
 
+  /// The maximum number of lines a text block may occupy.
+  ///
+  /// Applies to each rendered text block, not to the document as a whole: a
+  /// Markdown document is built from many independent text widgets (one per
+  /// paragraph, header, list item, table cell, ...), and each one is limited
+  /// on its own. Combine it with [overflow] to decide what happens to the
+  /// text that does not fit.
+  ///
+  /// Defaults to null, which lays out every line.
+  final int? maxLines;
+
+  /// How a text block that exceeds [maxLines] is painted.
+  ///
+  /// Defaults to null, which keeps the inherited [DefaultTextStyle.overflow]
+  /// (a clip unless an ancestor overrides it). The per-block
+  /// [SelectableText] path ignores it: [SelectableText] has no overflow
+  /// parameter, so selectable text is truncated but never ellipsised.
+  final TextOverflow? overflow;
+
   /// Subclasses should override this function to display the given children,
   /// which are the parsed representation of [data].
   @protected
@@ -451,7 +553,7 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
   final List<GestureRecognizer> _recognizers = <GestureRecognizer>[];
   NewlineJoiningSelectionDelegate? _selectionDelegate;
   MarkdownStyleSheet? _lastFallbackStyleSheet;
-  bool? _lastUsesSelectableRegion;
+  bool? _lastSelectionArea;
   // Resolving a selectable's paragraph text walks its render subtree, and
   // selection callbacks fire on every drag update, so the result is cached for
   // the lifetime of one parse.
@@ -483,11 +585,32 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
   /// [SelectableText] can host, so it keeps the legacy per-block
   /// implementation. A bare tree (no [Overlay], which [SelectableRegion]
   /// requires) also keeps it, so selection keeps working outside an app shell.
+  /// An ancestor selection surface (a [SelectionArea] or a bare
+  /// [SelectableRegion]) already owns selection for this subtree, and nesting
+  /// a second region would partition it: the outer surface could neither
+  /// extend a selection into the Markdown nor report it through its
+  /// `onSelectionChanged`. In that case the Markdown joins the ancestor
+  /// surface instead.
   bool get _usesSelectableRegion =>
       widget.selectable &&
       (widget.contextMenuBuilder == null ||
           identical(widget.contextMenuBuilder, MarkdownWidget._defaultContextMenuBuilder)) &&
-      sdk_material.Overlay.maybeOf(context) != null;
+      sdk_material.Overlay.maybeOf(context) != null &&
+      !_hasAncestorSelectionSurface;
+
+  /// Whether an interactive selection surface above this widget already owns
+  /// selection (the [SelectableRegion] that [SelectionArea] builds, or a bare
+  /// one).
+  ///
+  /// An enabled [SelectionContainer] alone is not such a surface: an inert
+  /// container registers a delegate but cannot drive pointer selection, so
+  /// treating it as one would drop this widget's own [SelectableRegion] for
+  /// nothing.
+  bool get _hasAncestorSelectionSurface => context.findAncestorStateOfType<SelectableRegionState>() != null;
+
+  /// Whether text is laid out for a shared selection surface, either the one
+  /// this widget builds or an ancestor's.
+  bool get _selectionArea => _usesSelectableRegion || (widget.selectable && _hasAncestorSelectionSurface);
 
   @override
   void didChangeDependencies() {
@@ -497,14 +620,18 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
     // be tracking an in-flight pointer, so only reparse when the resolved
     // inputs actually differ.
     final MarkdownStyleSheet fallbackStyleSheet = kFallbackStyle(context, widget.styleSheetTheme);
-    final bool usesSelectableRegion = _usesSelectableRegion;
-    if (_children == null ||
-        fallbackStyleSheet != _lastFallbackStyleSheet ||
-        usesSelectableRegion != _lastUsesSelectableRegion) {
+    final bool selectionArea = _selectionArea;
+    if (_children == null || fallbackStyleSheet != _lastFallbackStyleSheet || selectionArea != _lastSelectionArea) {
       _parseMarkdown();
     }
     super.didChangeDependencies();
   }
+
+  /// [md.ExtensionSet] does not override `==`, so comparing two sets by
+  /// identity would re-parse whenever a caller builds one inline in `build()`.
+  static bool _sameExtensionSet(md.ExtensionSet a, md.ExtensionSet b) =>
+      identical(a, b) ||
+      (listEquals(a.blockSyntaxes, b.blockSyntaxes) && listEquals(a.inlineSyntaxes, b.inlineSyntaxes));
 
   @override
   void didUpdateWidget(MarkdownWidget oldWidget) {
@@ -515,7 +642,16 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
         widget.forceStrutHeight != oldWidget.forceStrutHeight ||
         widget.contextMenuBuilder != oldWidget.contextMenuBuilder ||
         widget.relaxedEmphasis != oldWidget.relaxedEmphasis ||
-        widget.anchorLinks != oldWidget.anchorLinks) {
+        widget.anchorLinks != oldWidget.anchorLinks ||
+        widget.selectionControls != oldWidget.selectionControls ||
+        widget.maxLines != oldWidget.maxLines ||
+        widget.overflow != oldWidget.overflow ||
+        !_sameExtensionSet(
+          widget.extensionSet ?? md.ExtensionSet.gitHubFlavored,
+          oldWidget.extensionSet ?? md.ExtensionSet.gitHubFlavored,
+        ) ||
+        !listEquals(widget.blockSyntaxes, oldWidget.blockSyntaxes) ||
+        !listEquals(widget.inlineSyntaxes, oldWidget.inlineSyntaxes)) {
       _parseMarkdown();
     }
     if (_needsSelectionDelegate != (oldWidget.joinSelectedBlocks || oldWidget.selectable)) {
@@ -544,9 +680,9 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
     _anchorIndices.clear();
     final MarkdownStyleSheet fallbackStyleSheet = kFallbackStyle(context, widget.styleSheetTheme);
     final MarkdownStyleSheet styleSheet = fallbackStyleSheet.merge(widget.styleSheet);
-    final bool usesSelectableRegion = _usesSelectableRegion;
+    final bool selectionArea = _selectionArea;
     _lastFallbackStyleSheet = fallbackStyleSheet;
-    _lastUsesSelectableRegion = usesSelectableRegion;
+    _lastSelectionArea = selectionArea;
 
     _disposeRecognizers();
 
@@ -584,6 +720,7 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
       imageDirectory: widget.imageDirectory,
       imageBuilder: widget.imageBuilder,
       imageErrorBuilder: widget.imageErrorBuilder,
+      videoBuilder: widget.videoBuilder,
       checkboxBuilder: widget.checkboxBuilder,
       bulletBuilder: widget.bulletBuilder,
       builders: widget.builders,
@@ -594,11 +731,14 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
       onTapText: widget.onTapText,
       forceStrutHeight: widget.forceStrutHeight,
       contextMenuBuilder: widget.contextMenuBuilder,
-      selectionArea: usesSelectableRegion,
+      selectionControls: widget.selectionControls,
+      selectionArea: selectionArea,
       softLineBreak: widget.softLineBreak,
       hasLinkTapHandler: widget.onTapLink != null,
       isTappableLink: widget.anchorLinks ? (String? href) => href != null && href.startsWith('#') : null,
       anchorKeys: widget.anchorLinks ? _anchorKeys : null,
+      maxLines: widget.maxLines,
+      overflow: widget.overflow,
     );
 
     _children = builder.build(astNodes);
@@ -905,14 +1045,16 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
     );
   }
 
-  /// Platform-adaptive selection handles, mirroring what [SelectionArea] picks.
+  /// Platform-adaptive selection handles, mirroring what [SelectionArea] picks,
+  /// unless the caller supplied their own controls.
   TextSelectionControls _selectionControls() {
-    return switch (defaultTargetPlatform) {
-      TargetPlatform.android || TargetPlatform.fuchsia => materialTextSelectionHandleControls,
-      TargetPlatform.linux || TargetPlatform.windows => desktopTextSelectionHandleControls,
-      TargetPlatform.iOS => cupertinoTextSelectionHandleControls,
-      TargetPlatform.macOS => cupertinoDesktopTextSelectionHandleControls,
-    };
+    return widget.selectionControls ??
+        switch (defaultTargetPlatform) {
+          TargetPlatform.android || TargetPlatform.fuchsia => materialTextSelectionHandleControls,
+          TargetPlatform.linux || TargetPlatform.windows => desktopTextSelectionHandleControls,
+          TargetPlatform.iOS => cupertinoTextSelectionHandleControls,
+          TargetPlatform.macOS => cupertinoDesktopTextSelectionHandleControls,
+        };
   }
 
   /// Builds the selection toolbar for whichever Material family this tree uses.
@@ -1041,12 +1183,14 @@ class MarkdownBody extends MarkdownWidget {
     super.onTapText,
     super.forceStrutHeight,
     super.contextMenuBuilder,
+    super.selectionControls,
     super.imageDirectory,
     super.blockSyntaxes,
     super.inlineSyntaxes,
     super.extensionSet,
     super.imageBuilder,
     super.imageErrorBuilder,
+    super.videoBuilder,
     super.checkboxBuilder,
     super.bulletBuilder,
     super.builders,
@@ -1058,6 +1202,8 @@ class MarkdownBody extends MarkdownWidget {
     super.joinSelectedBlocks,
     super.relaxedEmphasis,
     super.anchorLinks,
+    super.maxLines,
+    super.overflow,
   });
 
   /// If [shrinkWrap] is `true`, [MarkdownBody] will take the minimum height
@@ -1101,12 +1247,14 @@ class Markdown extends MarkdownWidget {
     super.onTapText,
     super.forceStrutHeight,
     super.contextMenuBuilder,
+    super.selectionControls,
     super.imageDirectory,
     super.blockSyntaxes,
     super.inlineSyntaxes,
     super.extensionSet,
     super.imageBuilder,
     super.imageErrorBuilder,
+    super.videoBuilder,
     super.checkboxBuilder,
     super.bulletBuilder,
     super.builders,
@@ -1121,6 +1269,8 @@ class Markdown extends MarkdownWidget {
     super.joinSelectedBlocks,
     super.relaxedEmphasis,
     super.anchorLinks,
+    super.maxLines,
+    super.overflow,
   });
 
   /// The amount of space by which to inset the children.

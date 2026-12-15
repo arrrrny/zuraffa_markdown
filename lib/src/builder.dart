@@ -118,6 +118,7 @@ class MarkdownBuilder implements md.NodeVisitor {
     required this.imageDirectory,
     required this.imageBuilder,
     this.imageErrorBuilder,
+    this.videoBuilder,
     required this.checkboxBuilder,
     required this.bulletBuilder,
     required this.builders,
@@ -128,11 +129,14 @@ class MarkdownBuilder implements md.NodeVisitor {
     this.onTapText,
     this.forceStrutHeight = true,
     this.contextMenuBuilder,
+    this.selectionControls,
     this.selectionArea = false,
     this.softLineBreak = false,
     this.hasLinkTapHandler = false,
     this.isTappableLink,
     this.anchorKeys,
+    this.maxLines,
+    this.overflow,
   });
 
   /// A delegate that controls how link and `pre` elements behave.
@@ -175,6 +179,14 @@ class MarkdownBuilder implements md.NodeVisitor {
 
   /// Call when an image fails to load or decode.
   final ImageErrorWidgetBuilder? imageErrorBuilder;
+
+  /// Call when building a video widget.
+  ///
+  /// A video is a link (`a`) or image (`img`) whose target ends with a video
+  /// file extension. The package ships no video player, so a custom builder is
+  /// the only way a video is rendered as anything other than its link text or
+  /// image source.
+  final MarkdownVideoBuilder? videoBuilder;
 
   /// Call when build a checkbox widget.
   final MarkdownCheckboxBuilder? checkboxBuilder;
@@ -219,6 +231,13 @@ class MarkdownBuilder implements md.NodeVisitor {
   /// Set this to null to suppress the text selection context menu.
   final EditableTextContextMenuBuilder? contextMenuBuilder;
 
+  /// The controls used to build the selection handles and the selection
+  /// toolbar for selectable content.
+  ///
+  /// When null, the per-block [SelectableText] keeps its platform-adaptive
+  /// controls.
+  final TextSelectionControls? selectionControls;
+
   /// Whether [selectable] content is rendered for a single selection surface
   /// (a [SelectableRegion]) instead of one [SelectableText] per block.
   ///
@@ -238,6 +257,16 @@ class MarkdownBuilder implements md.NodeVisitor {
   /// break, and a Flutter reader expects the line they typed).
   final bool softLineBreak;
 
+  /// The maximum number of lines each text block may occupy.
+  ///
+  /// Defaults to null, which lays out every line.
+  final int? maxLines;
+
+  /// How a text block that exceeds [maxLines] is painted.
+  ///
+  /// Defaults to null, which keeps the inherited [DefaultTextStyle.overflow].
+  final TextOverflow? overflow;
+
   final List<String> _listIndents = <String>[];
   final List<_BlockElement> _blocks = <_BlockElement>[];
   final List<_TableElement> _tables = <_TableElement>[];
@@ -256,6 +285,9 @@ class MarkdownBuilder implements md.NodeVisitor {
   // tappable per href.
   final Map<GestureRecognizer, String?> _linkHrefs = <GestureRecognizer, String?>{};
   final Set<String> _usedAnchors = <String>{};
+
+  /// Destinations of the enclosing links, parallel to [_linkHandlers].
+  final List<Uri?> _linkDestinations = <Uri?>[];
   String? _currentBlockTag;
   final List<String> _blockTagStack = <String>[];
   String? _lastVisitedTag;
@@ -277,6 +309,7 @@ class MarkdownBuilder implements md.NodeVisitor {
     _blockWidgets.clear();
     _linkHrefs.clear();
     _usedAnchors.clear();
+    _linkDestinations.clear();
     _blockTagStack.clear();
     _isInBlockquote = false;
     _blankLineHeight = null;
@@ -418,6 +451,7 @@ class MarkdownBuilder implements md.NodeVisitor {
         final GestureRecognizer handler = delegate.createLink(text, destination, title);
         _linkHandlers.add(handler);
         _linkHrefs[handler] = destination;
+        _linkDestinations.add(destination == null ? null : Uri.tryParse(destination));
       }
 
       _addParentInlineIfNeeded(_blocks.last.tag);
@@ -554,14 +588,18 @@ class MarkdownBuilder implements md.NodeVisitor {
         }
       }
 
+      Widget? builtChild;
+      Widget buildDefaultChild() => builtChild ??= defaultChild();
+
       Widget child =
-          builders[tag]?.visitElementAfterWithContext(
+          builders[tag]?.visitElementAfterWithContextAndChild(
             delegate.context,
             element,
             styleSheet.styles[tag],
             _inlines.isNotEmpty ? _inlines.last.style : null,
+            current.children.isEmpty ? null : buildDefaultChild(),
           ) ??
-          defaultChild();
+          buildDefaultChild();
 
       if (_isListTag(tag)) {
         assert(_listIndents.isNotEmpty);
@@ -723,7 +761,7 @@ class MarkdownBuilder implements md.NodeVisitor {
         TextAlign? align;
         final String? alignAttribute = element.attributes['align'];
         if (alignAttribute == null) {
-          align = tag == 'th' ? styleSheet.tableHeadAlign : TextAlign.left;
+          align = tag == 'th' ? styleSheet.tableHeadAlign : TextAlign.start;
         } else {
           switch (alignAttribute) {
             case 'left':
@@ -743,6 +781,14 @@ class MarkdownBuilder implements md.NodeVisitor {
       } else if (tag == 'a') {
         if (!builders.containsKey('a')) {
           _linkHandlers.removeLast();
+          _linkDestinations.removeLast();
+        }
+        final Uri? destination = Uri.tryParse(element.attributes['href'] ?? '');
+        if (videoBuilder != null && destination != null && _isVideoUri(destination)) {
+          final String? text = extractTextFromElement(element);
+          current.children
+            ..clear()
+            ..add(videoBuilder!(destination, element.attributes['title'], text == null || text.isEmpty ? null : text));
         }
       } else if (tag == 'sup') {
         final Widget c = current.children.last;
@@ -826,6 +872,20 @@ class MarkdownBuilder implements md.NodeVisitor {
     return table;
   }
 
+  /// Video file extensions recognized by [_isVideoUri].
+  ///
+  /// A link or image whose target ends with one of these extensions is handed
+  /// to the `videoBuilder` hook. This is the single list the widget
+  /// documentation refers to.
+  static const Set<String> videoExtensions = <String>{'mp4', 'm4v', 'mov', 'webm', 'ogv'};
+
+  /// Whether [uri] points at a video file, judged by its path extension.
+  static bool _isVideoUri(Uri uri) {
+    final String path = uri.path.toLowerCase();
+    final int dot = path.lastIndexOf('.');
+    return dot >= 0 && videoExtensions.contains(path.substring(dot + 1));
+  }
+
   Widget _buildImage(String src, String? title, String? alt, TextStyle? style) {
     final List<String> parts = src.split('#');
     if (parts.isEmpty) {
@@ -844,13 +904,24 @@ class MarkdownBuilder implements md.NodeVisitor {
     }
 
     final Uri? uri = Uri.tryParse(path);
+    // `#…` is a size hint for images, but a media fragment for video
+    // (`#t=10`), so the video path sees the untouched source.
+    final Uri? videoUri = Uri.tryParse(src);
 
     if (uri == null) {
       return const SizedBox();
     }
 
+    // A video link builds its own video widget after this image, so building
+    // one here too would discard the first widget (and leak any player it
+    // allocated).
+    final Uri? linkDestination = _linkDestinations.isEmpty ? null : _linkDestinations.last;
+    final bool enclosingLinkIsVideo = videoBuilder != null && linkDestination != null && _isVideoUri(linkDestination);
+
     Widget child;
-    if (imageBuilder != null) {
+    if (videoBuilder != null && !enclosingLinkIsVideo && videoUri != null && _isVideoUri(videoUri)) {
+      child = videoBuilder!(videoUri, title, alt);
+    } else if (imageBuilder != null) {
       child = imageBuilder!(uri, title, alt);
     } else {
       // A source that turns out not to be an image (an SVG document, an HTML
@@ -920,15 +991,43 @@ class MarkdownBuilder implements md.NodeVisitor {
       return Padding(
         padding: styleSheet.listBulletPadding!,
         child: ExcludeSemantics(
-          child: Text('•', textAlign: TextAlign.center, style: styleSheet.listBullet),
+          child: Text('•', textAlign: styleSheet.listBulletTextAlign ?? TextAlign.center, style: styleSheet.listBullet),
         ),
       );
     }
 
     return Padding(
       padding: styleSheet.listBulletPadding!,
-      child: Text('${index + 1}.', textAlign: TextAlign.right, style: styleSheet.listBullet),
+      child: Text(
+        '${index + 1}.',
+        textAlign: styleSheet.listBulletTextAlign ?? TextAlign.right,
+        style: styleSheet.listBullet,
+      ),
     );
+  }
+
+  /// The [WrapAlignment] that packs a cell's content on the same physical side
+  /// as its [TextAlign].
+  ///
+  /// [TextAlign.start] and [TextAlign.end] are direction-relative and map
+  /// straight through. [TextAlign.left] and [TextAlign.right] come from an
+  /// explicit `align` attribute, which is physical, so under RTL they must be
+  /// mirrored.
+  WrapAlignment _wrapAlignmentForTextAlign(TextAlign? textAlign) {
+    final bool rtl = Directionality.maybeOf(delegate.context) == TextDirection.rtl;
+    switch (textAlign) {
+      case TextAlign.center:
+        return WrapAlignment.center;
+      case TextAlign.left:
+        return rtl ? WrapAlignment.end : WrapAlignment.start;
+      case TextAlign.right:
+        return rtl ? WrapAlignment.start : WrapAlignment.end;
+      case TextAlign.end:
+        return WrapAlignment.end;
+      case TextAlign.start:
+      default:
+        return WrapAlignment.start;
+    }
   }
 
   Widget _buildTableCell(List<Widget?> children, {TextAlign? textAlign, bool isHeader = false}) {
@@ -946,15 +1045,7 @@ class MarkdownBuilder implements md.NodeVisitor {
         child: DefaultTextStyle(
           style: cellStyle,
           textAlign: textAlign,
-          child: Wrap(
-            alignment: switch (textAlign) {
-              TextAlign.left => WrapAlignment.start,
-              TextAlign.center => WrapAlignment.center,
-              TextAlign.right => WrapAlignment.end,
-              _ => WrapAlignment.start,
-            },
-            children: children as List<Widget>,
-          ),
+          child: Wrap(alignment: _wrapAlignmentForTextAlign(textAlign), children: children as List<Widget>),
         ),
       ),
     );
@@ -1259,6 +1350,21 @@ class MarkdownBuilder implements md.NodeVisitor {
     return span is TextSpan && (span.children?.any(_hasWidgetSpan) ?? false);
   }
 
+  /// Returns [strut] with [StrutStyle.forceStrutHeight] cleared, keeping every
+  /// other property. [StrutStyle] has no `copyWith`.
+  StrutStyle _relaxedStrut(StrutStyle strut) => StrutStyle(
+    fontFamily: strut.fontFamily,
+    fontFamilyFallback: strut.fontFamilyFallback,
+    fontSize: strut.fontSize,
+    height: strut.height,
+    leadingDistribution: strut.leadingDistribution,
+    leading: strut.leading,
+    fontWeight: strut.fontWeight,
+    fontStyle: strut.fontStyle,
+    forceStrutHeight: false,
+    debugLabel: strut.debugLabel,
+  );
+
   Widget _buildRichText(TextSpan text, {TextAlign? textAlign, String? key}) {
     //Adding a unique key prevents the problem of using the same link handler for text spans with the same text
     final Key k = key == null ? UniqueKey() : Key(key);
@@ -1266,16 +1372,24 @@ class MarkdownBuilder implements md.NodeVisitor {
     // span's own base style so headers/blockquotes keep their correct height
     // while mixed font weights within a block no longer shift line height.
     // Callers can opt out and keep the strut as a minimum line height instead.
+    // A stylesheet strut, when supplied, replaces the derived one verbatim so
+    // callers fully control the minimum line height (issue #65).
     final TextStyle? baseStyle = text.style ?? styleSheet.p;
-    final StrutStyle? strutStyle = baseStyle != null
+    // An inline widget may be taller than the strut; forcing the strut height
+    // would clip it. The guard applies to a supplied strut as well: the
+    // MarkdownBody.forceStrutHeight contract is that the strut is never forced
+    // for a block containing a WidgetSpan.
+    final bool hasWidgetSpan = _hasWidgetSpan(text);
+    final StrutStyle? customStrut = styleSheet.strutStyle;
+    final StrutStyle? strutStyle = customStrut != null
+        ? (hasWidgetSpan ? _relaxedStrut(customStrut) : customStrut)
+        : baseStyle != null
         ? StrutStyle(
             fontFamily: baseStyle.fontFamily,
             fontSize: baseStyle.fontSize ?? styleSheet.p?.fontSize,
             height: baseStyle.height ?? styleSheet.p?.height,
             leading: 0,
-            // An inline widget may be taller than the strut; forcing the
-            // strut height would clip it.
-            forceStrutHeight: forceStrutHeight && !_hasWidgetSpan(text),
+            forceStrutHeight: forceStrutHeight && !hasWidgetSpan,
           )
         : null;
     final Widget textWidget;
@@ -1285,12 +1399,16 @@ class MarkdownBuilder implements md.NodeVisitor {
         textScaler: styleSheet.textScaler,
         textAlign: textAlign ?? TextAlign.start,
         strutStyle: strutStyle,
+        // SelectableText has no overflow parameter: maxLines is forwarded,
+        // overflow is intentionally dropped on this path (see Text.rich below).
+        maxLines: maxLines,
         onSelectionChanged: onSelectionChanged != null
             ? (TextSelection selection, SelectionChangedCause? cause) =>
                   onSelectionChanged!(text.toPlainText(), selection, cause)
             : null,
         onTap: onTapText,
         contextMenuBuilder: contextMenuBuilder,
+        selectionControls: selectionControls,
         key: k,
       );
     } else {
@@ -1299,6 +1417,8 @@ class MarkdownBuilder implements md.NodeVisitor {
         textScaler: styleSheet.textScaler,
         textAlign: textAlign ?? TextAlign.start,
         strutStyle: strutStyle,
+        maxLines: maxLines,
+        overflow: overflow,
         key: k,
       );
     }
