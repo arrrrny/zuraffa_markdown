@@ -1442,14 +1442,24 @@ class MarkdownBuilder implements md.NodeVisitor {
       result = _LinkTapTarget(
         linkRuns: linkRuns,
         textSpan: text,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: kMinInteractiveDimension, minHeight: kMinInteractiveDimension),
-          // The text stays centred in the reserved box: a symmetric target
-          // around the link is the point of the minimum size, and it is the
-          // Material convention for tap targets. `centerStart` keeps the text on
-          // the reading edge for RTL too.
-          child: Align(alignment: AlignmentDirectional.centerStart, widthFactor: 1, child: textWidget),
-        ),
+        // Reserve the minimum interactive dimension only for a real tap
+        // handler. An anchor-only link is widened for hit testing above, but
+        // reserving 48px around every block holding a `#fragment` link
+        // (footnote back-references, a table of contents) stretches the
+        // document's layout far past its natural height.
+        child: hasLinkTapHandler
+            ? ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minWidth: kMinInteractiveDimension,
+                  minHeight: kMinInteractiveDimension,
+                ),
+                // The text stays centred in the reserved box: a symmetric target
+                // around the link is the point of the minimum size, and it is the
+                // Material convention for tap targets. `centerStart` keeps the text on
+                // the reading edge for RTL too.
+                child: Align(alignment: AlignmentDirectional.centerStart, widthFactor: 1, child: textWidget),
+              )
+            : textWidget,
       );
     }
 

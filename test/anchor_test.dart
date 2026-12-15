@@ -153,7 +153,7 @@ void defineTests() {
       expect(tapped, <String?>['#present']);
     });
 
-    testWidgets('an anchor link gets a minimum tap target without onTapLink', (WidgetTester tester) async {
+    testWidgets('an anchor link is tappable without onTapLink', (WidgetTester tester) async {
       final ScrollController controller = ScrollController();
       addTearDown(controller.dispose);
       final String filler = List<String>.filled(40, 'Lorem ipsum dolor sit amet.').join('\n\n');
@@ -167,9 +167,10 @@ void defineTests() {
       );
 
       expect(controller.offset, 0);
-      // Outside the glyph, but inside a 48px-tall target centred on it.
+      // An anchor-only link keeps the text's natural layout (no 48px target is
+      // reserved), so the tap lands on the glyph itself.
       final Rect textRect = tester.getRect(find.byType(RichText).first);
-      await tester.tapAt(Offset(textRect.center.dx, textRect.center.dy - 18));
+      await tester.tapAt(textRect.center);
       await tester.pumpAndSettle();
 
       expect(controller.offset, greaterThan(0));
