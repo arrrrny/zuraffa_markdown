@@ -48,3 +48,6 @@ CLAUDE.md
 
 # Local build output
 build/
+
+# Mutation gate output
+mutation-out/

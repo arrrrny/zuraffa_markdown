@@ -17,6 +17,7 @@ import 'package:flutter/widgets.dart';
 
 import 'style_sheet.dart';
 import 'widget.dart';
+import 'zfa_theme.dart';
 
 /// Type for a function that creates image widgets.
 typedef ImageBuilder = Widget Function(Uri uri, String? imageDirectory, double? width, double? height);
@@ -95,6 +96,10 @@ kFallbackStyle = (BuildContext context, MarkdownStyleSheetBaseTheme? baseTheme) 
 /// The ancestor widget itself is the discriminator: an SDK `MaterialApp` inserts
 /// an SDK `Theme`, a `material_ui` app inserts a `material_ui` `Theme`.
 MarkdownStyleSheet _materialStyleSheet(BuildContext context) {
+  final MarkdownStyleSheet? zfa = zfaMarkdownStyleSheetOf(context);
+  if (zfa != null) {
+    return zfa;
+  }
   if (context.findAncestorWidgetOfExactType<sdk_material.Theme>() != null) {
     return MarkdownStyleSheet.fromSdkTheme(sdk_material.Theme.of(context));
   }

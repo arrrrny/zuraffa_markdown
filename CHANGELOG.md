@@ -1,3 +1,11 @@
+## 8.0.0-dev.1 - 2026-12-15
+
+* **Added: Zuraffa v8 UI integration** (#138). The package now depends on `zuraffa_ui` and resolves its default style sheet from the v8 semantic token set: `MarkdownStyleSheet.fromZfaTokens` maps a `ZfaThemeTokens` (colors, typography, spacing) onto every Markdown element, `zfaThemeTokensOf` reads the ambient `ZfaThemeScope` or derives tokens from a `ZfaTheme`, and the theme fallback prefers them over the `material_ui`/SDK resolution. An application on the v8 stack therefore renders Markdown with the same tokens as the rest of its UI.
+* **Added: SDUI Markdown slot** (#138). `registerZfaMarkdownSlots` registers the `zuraffa.markdown` slot on a `ZfaWidgetRegistry`; a `SlotUiNode` carrying a `data` param renders through `ZfaMarkdownSlot` (with an optional `selectable` param), so a server-driven screen can compose Markdown without a new AST node type.
+* **Added: release and API metadata** (#138). `PUBLISH.md` documents the tag-triggered publish flow and the mono-version policy; `api.txt` is the public API golden, checked by `scripts/api_snapshot.dart --check`; `mutation-scope.xml` plus `scripts/mutation_gate.sh` wire the fleet's 100% mutation gate over `lib/src/`.
+* **Changed: CI hardening** (#138). Both workflows now declare least-privilege `permissions:` and pin every action to a commit SHA; the mutation sweep runs sharded on trunk pushes and manual runs, the API snapshot check runs with validation, and the push trigger names the actual default branch (`master`).
+* **Changed: aligned with the v8 fleet line** - version `8.0.0-dev.1`, `zuraffa_ui ^8.0.0-dev.40`.
+
 ## Unreleased
 
 * **Fixed: table body cells follow the ambient text direction** (#27). A `td` with no `align` attribute used a physical `TextAlign.left`, so in a right-to-left subtree its text stayed on the left while every other block moved to the right. Body cells now default to `TextAlign.start`, and an explicit `align="left"`/`align="right"` keeps its physical side (the cell's `Wrap` alignment is mirrored under RTL to match). `test/rtl_test.dart` covers headings, lists, task lists, blockquotes, code blocks and tables under `Directionality.rtl`, and the README documents RTL usage.

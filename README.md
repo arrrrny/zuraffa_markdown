@@ -80,7 +80,7 @@ Change the dependency name and version, and the import. Nothing else:
 
 ```diff
 -  flutter_markdown_plus: ^1.0.12
-+  zuraffa_markdown: ^7.6.2
++  zuraffa_markdown: ^8.0.0-dev.1
 ```
 
 ```diff
@@ -118,6 +118,35 @@ Applications still on the SDK's `MaterialApp` keep rendering, but under an SDK
 `MaterialApp` the fork cannot read the application theme (that would require
 `material_ui`'s own `MaterialApp`/`Theme` ancestors), so the fallback style sheet
 falls back to `material_ui`'s default theme rather than the SDK theme.
+
+### Rendering in a Zuraffa v8 application
+
+`zuraffa_markdown` is part of the Zuraffa v8 UI stack. When the tree carries a
+v8 theme — a `ZfaThemeScope` with resolved tokens, or a `ZfaTheme` from
+`zuraffa_ui` — the default style sheet is derived from its semantic tokens
+(`MarkdownStyleSheet.fromZfaTokens`), so Markdown inherits the application's
+colors, typography and spacing instead of re-resolving Material:
+
+```dart
+import 'package:zuraffa_markdown/zuraffa_markdown.dart';
+import 'package:zuraffa_ui/zuraffa_ui.dart';
+
+ZuraffaApp(
+  theme: ZfaThemeData(brightness: Brightness.light),
+  home: const MarkdownBody(data: '# Hello **v8**'),
+)
+```
+
+For dynamic UI (SDUI), register the Markdown slot on the widget registry and
+send a `SlotUiNode` whose `slotName` is `zuraffa.markdown`:
+
+```dart
+final ZfaWidgetRegistry registry = ZfaWidgetRegistry.defaultRegistry();
+registerZfaMarkdownSlots(registry);
+```
+
+The slot reads `data` (required, the Markdown document) and `selectable`
+(optional, enables text selection) from the node's typed params.
 
 ## Overview
 
