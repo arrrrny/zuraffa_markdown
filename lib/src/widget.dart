@@ -457,7 +457,7 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
   // the lifetime of one parse.
   final Map<Selectable, String> _plainTextCache = <Selectable, String>{};
   // Heading anchor ids registered by the last parse, with the key of each
-  // heading's block widget and (for top-level blocks) its index in the list.
+  // heading's block widget and the index of its top-level block in the list.
   final Map<String, GlobalKey> _anchorKeys = <String, GlobalKey>{};
   final Map<String, int> _anchorIndices = <String, int>{};
   // A newer anchor tap cancels the scroll search of an older one.
@@ -537,6 +537,9 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
 
   void _parseMarkdown() {
     _plainTextCache.clear();
+    // A reparse rebuilds every anchor key, so an in-flight reveal must stop
+    // rather than keep jumping the list with a key that can no longer attach.
+    _anchorScrollGeneration++;
     _anchorKeys.clear();
     _anchorIndices.clear();
     final MarkdownStyleSheet fallbackStyleSheet = kFallbackStyle(context, widget.styleSheetTheme);
@@ -594,6 +597,7 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
       selectionArea: usesSelectableRegion,
       softLineBreak: widget.softLineBreak,
       hasLinkTapHandler: widget.onTapLink != null,
+      isTappableLink: widget.anchorLinks ? (String? href) => href != null && href.startsWith('#') : null,
       anchorKeys: widget.anchorLinks ? _anchorKeys : null,
     );
 
@@ -638,6 +642,15 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
     final String fragment = _decodeFragment(href.substring(1));
     final String? anchor = _anchorFor(fragment);
     if (anchor == null) {
+      return false;
+    }
+    final GlobalKey? key = _anchorKeys[anchor];
+    if (key == null) {
+      return false;
+    }
+    if (key.currentContext == null && !_anchorIndices.containsKey(anchor)) {
+      // Unreachable in this layout: leave the tap to onTapLink rather than
+      // swallowing it.
       return false;
     }
     unawaited(_scrollToAnchor(anchor));
@@ -718,25 +731,52 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
     if (!position.hasContentDimensions) {
       return;
     }
+    // A search that cannot reveal the heading must not leave the user at an
+    // arbitrary offset halfway through the list.
+    final double original = position.pixels;
     double low = position.minScrollExtent;
     double high = position.maxScrollExtent;
-    for (int attempt = 0; attempt < 24 && high - low > 1; attempt++) {
-      final double mid = (low + high) / 2;
-      position.jumpTo(mid);
-      await WidgetsBinding.instance.endOfFrame;
-      if (!mounted || generation != _anchorScrollGeneration || key.currentContext != null) {
-        return;
+    bool revealed = false;
+    try {
+      for (int attempt = 0; attempt < 24 && high - low > 1; attempt++) {
+        double probe = (low + high) / 2;
+        // The built children give the list's average extent, which estimates
+        // the target's offset far better than the midpoint and usually ends
+        // the search in a couple of frames.
+        final (int, int, double, double)? before = _builtIndexRange(scrollable);
+        if (before != null && before.$2 > before.$1) {
+          final double average = (before.$4 - before.$3) / (before.$2 - before.$1 + 1);
+          final double estimate = before.$3 + (targetIndex - before.$1) * average;
+          if (estimate > low && estimate < high) {
+            probe = estimate;
+          }
+        }
+        position.jumpTo(probe);
+        await WidgetsBinding.instance.endOfFrame;
+        if (!mounted || generation != _anchorScrollGeneration) {
+          return;
+        }
+        if (key.currentContext != null) {
+          revealed = true;
+          return;
+        }
+        final (int, int, double, double)? built = _builtIndexRange(scrollable);
+        if (built == null) {
+          return;
+        }
+        if (targetIndex < built.$1) {
+          high = position.pixels;
+        } else if (targetIndex > built.$2) {
+          low = position.pixels;
+        } else {
+          // Built: the next layout pass attaches its context and
+          // ensureVisible finishes the job.
+          return;
+        }
       }
-      final (int, int)? built = _builtIndexRange(scrollable);
-      if (built == null) {
-        return;
-      }
-      if (targetIndex < built.$1) {
-        high = mid;
-      } else if (targetIndex > built.$2) {
-        low = mid;
-      } else {
-        return;
+    } finally {
+      if (!revealed && key.currentContext == null && mounted && generation == _anchorScrollGeneration) {
+        position.jumpTo(original);
       }
     }
   }
@@ -779,8 +819,10 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
     return found;
   }
 
-  /// The lowest and highest child index the list behind [scrollable] has built.
-  (int, int)? _builtIndexRange(ScrollableState scrollable) {
+  /// The lowest and highest child index the list behind [scrollable] has
+  /// built, with the leading edge of the first and the trailing edge of the
+  /// last, so the list's average child extent is available.
+  (int, int, double, double)? _builtIndexRange(ScrollableState scrollable) {
     RenderSliverMultiBoxAdaptor? sliver;
     void visit(Element element) {
       if (sliver != null) {
@@ -801,21 +843,34 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
     }
     int? first;
     int? last;
+    RenderBox? firstBox;
+    RenderBox? lastBox;
     RenderBox? child = found.firstChild;
     while (child != null) {
       final int? index = (child.parentData! as SliverMultiBoxAdaptorParentData).index;
       if (index != null) {
         final int? currentFirst = first;
         final int? currentLast = last;
-        first = currentFirst == null || index < currentFirst ? index : currentFirst;
-        last = currentLast == null || index > currentLast ? index : currentLast;
+        if (currentFirst == null || index < currentFirst) {
+          first = index;
+          firstBox = child;
+        }
+        if (currentLast == null || index > currentLast) {
+          last = index;
+          lastBox = child;
+        }
       }
       child = found.childAfter(child);
     }
-    if (first == null || last == null) {
+    if (first == null || last == null || firstBox == null || lastBox == null) {
       return null;
     }
-    return (first, last);
+    final double? firstOffset = (firstBox.parentData! as SliverMultiBoxAdaptorParentData).layoutOffset;
+    final double? lastOffset = (lastBox.parentData! as SliverMultiBoxAdaptorParentData).layoutOffset;
+    if (firstOffset == null || lastOffset == null) {
+      return null;
+    }
+    return (first, last, firstOffset, lastOffset + lastBox.size.height);
   }
 
   @override

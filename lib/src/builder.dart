@@ -131,6 +131,7 @@ class MarkdownBuilder implements md.NodeVisitor {
     this.selectionArea = false,
     this.softLineBreak = false,
     this.hasLinkTapHandler = false,
+    this.isTappableLink,
     this.anchorKeys,
   });
 
@@ -147,6 +148,14 @@ class MarkdownBuilder implements md.NodeVisitor {
   /// Only an interactive link needs a minimum tap target; when this is false
   /// the rendered text keeps its natural, compact layout.
   final bool hasLinkTapHandler;
+
+  /// Whether a link with this destination is tappable even when
+  /// [hasLinkTapHandler] is false (for example an in-page anchor link that the
+  /// widget handles itself).
+  ///
+  /// Consulted per link run, so only the links that really respond get the
+  /// minimum tap target instead of every block containing a link.
+  final bool Function(String? href)? isTappableLink;
 
   /// Optional registry that receives a [GlobalKey] for every heading anchor.
   ///
@@ -236,6 +245,16 @@ class MarkdownBuilder implements md.NodeVisitor {
   final List<GestureRecognizer> _linkHandlers = <GestureRecognizer>[];
   final Map<String, int> _anchorIndices = <String, int>{};
   final Map<String, Widget> _anchorWidgets = <String, Widget>{};
+  // The top-level block that ultimately carries each anchor widget. A heading
+  // nested in a blockquote or list item is not a direct child of the returned
+  // list, so its index is found through this ancestor.
+  final Map<String, _BlockElement> _anchorTopBlocks = <String, _BlockElement>{};
+  // The widget each closed block contributed to its parent, used to locate a
+  // top-level block in the returned children by identity.
+  final Map<_BlockElement, Widget> _blockWidgets = <_BlockElement, Widget>{};
+  // The destination of each link recognizer, so a link run can be judged
+  // tappable per href.
+  final Map<GestureRecognizer, String?> _linkHrefs = <GestureRecognizer, String?>{};
   final Set<String> _usedAnchors = <String>{};
   String? _currentBlockTag;
   final List<String> _blockTagStack = <String>[];
@@ -254,6 +273,9 @@ class MarkdownBuilder implements md.NodeVisitor {
     _linkHandlers.clear();
     _anchorIndices.clear();
     _anchorWidgets.clear();
+    _anchorTopBlocks.clear();
+    _blockWidgets.clear();
+    _linkHrefs.clear();
     _usedAnchors.clear();
     _blockTagStack.clear();
     _isInBlockquote = false;
@@ -278,11 +300,13 @@ class MarkdownBuilder implements md.NodeVisitor {
     assert(_inlines.isEmpty);
     assert(!_isInBlockquote);
     final List<Widget> children = _blocks.single.children;
-    // Only direct children of the returned list can be located by index; a
-    // heading nested inside another block has no entry and is scrolled to
-    // through its own key alone.
+    // A heading nested inside another block is not a direct child of the
+    // returned list, so its index is resolved through the top-level block that
+    // contains it.
     for (final MapEntry<String, Widget> anchor in _anchorWidgets.entries) {
-      final int index = children.indexOf(anchor.value);
+      final _BlockElement? top = _anchorTopBlocks[anchor.key];
+      final Widget? located = top == null ? anchor.value : _blockWidgets[top];
+      final int index = located == null ? -1 : children.indexOf(located);
       if (index != -1) {
         _anchorIndices[anchor.key] = index;
       }
@@ -292,8 +316,8 @@ class MarkdownBuilder implements md.NodeVisitor {
 
   /// The position in [build]'s returned list of every heading anchor widget.
   ///
-  /// Filled by [build]. A heading nested inside another block is missing,
-  /// since only direct children of the list can be located by index.
+  /// Filled by [build]. A heading nested inside another block is mapped to the
+  /// index of its top-level ancestor.
   Map<String, int> get anchorIndices => _anchorIndices;
 
   static const List<String> _kHeadingTags = <String>['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
@@ -391,7 +415,9 @@ class MarkdownBuilder implements md.NodeVisitor {
         final String? destination = element.attributes['href'];
         final String title = element.attributes['title'] ?? '';
 
-        _linkHandlers.add(delegate.createLink(text, destination, title));
+        final GestureRecognizer handler = delegate.createLink(text, destination, title);
+        _linkHandlers.add(handler);
+        _linkHrefs[handler] = destination;
       }
 
       _addParentInlineIfNeeded(_blocks.last.tag);
@@ -520,6 +546,7 @@ class MarkdownBuilder implements md.NodeVisitor {
           );
           if (anchorId != null) {
             _anchorWidgets[anchorId] = column;
+            _anchorTopBlocks[anchorId] = _blocks.length > 1 ? _blocks[1] : current;
           }
           return column;
         } else {
@@ -639,6 +666,7 @@ class MarkdownBuilder implements md.NodeVisitor {
       }
 
       _addBlockChild(child, tag: tag);
+      _blockWidgets[current] = child;
     } else {
       // An unknown container element (the `div` behind `> [!NOTE]`) can reach
       // here with too few inlines to unwind: `.removeLast()` then threw
@@ -1277,8 +1305,18 @@ class MarkdownBuilder implements md.NodeVisitor {
 
     // A link the user can tap must meet the platform's minimum interactive
     // dimension; an inert link has no tap target to enlarge and keeps the
-    // text's natural layout.
-    final List<_LinkSpanRun> linkRuns = hasLinkTapHandler ? _linkSpanRuns(text) : const <_LinkSpanRun>[];
+    // text's natural layout. The decision is per link run when
+    // [isTappableLink] is given, so an anchor-only handler does not enlarge
+    // every block that happens to contain an external link.
+    final bool wantsLinkTargets = hasLinkTapHandler || isTappableLink != null;
+    final List<_LinkSpanRun> linkRuns = wantsLinkTargets
+        ? _linkSpanRuns(text).where((_LinkSpanRun run) {
+            if (hasLinkTapHandler) {
+              return true;
+            }
+            return isTappableLink!(_linkHrefs[run.hitTarget.recognizer]);
+          }).toList()
+        : const <_LinkSpanRun>[];
     Widget result = textWidget;
     if (linkRuns.isNotEmpty) {
       result = _LinkTapTarget(

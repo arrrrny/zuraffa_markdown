@@ -32,7 +32,46 @@ void defineTests() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Target heading'), findsOneWidget);
+      // Built is not enough: the heading must be inside the viewport.
+      final Rect listRect = tester.getRect(find.byType(ListView));
+      final Rect headingRect = tester.getRect(find.textContaining('Target heading'));
+      expect(headingRect.top, greaterThanOrEqualTo(listRect.top - 0.5));
+      expect(headingRect.bottom, lessThanOrEqualTo(listRect.bottom + 0.5));
       expect(tapped, isEmpty);
+    });
+
+    testWidgets('a fragment link reveals a heading nested in a blockquote', (WidgetTester tester) async {
+      final String filler = List<String>.filled(60, 'Lorem ipsum dolor sit amet.').join('\n\n');
+      await tester.pumpWidget(boilerplate(Markdown(data: '[Go](#nested)\n\n$filler\n\n> ## Nested')));
+
+      expect(find.textContaining('Nested', skipOffstage: false), findsNothing);
+
+      _linkRecognizers(tester).single.onTap!();
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Nested'), findsOneWidget);
+      final Rect listRect = tester.getRect(find.byType(ListView));
+      final Rect headingRect = tester.getRect(find.textContaining('Nested'));
+      expect(headingRect.top, greaterThanOrEqualTo(listRect.top - 0.5));
+      expect(headingRect.bottom, lessThanOrEqualTo(listRect.bottom + 0.5));
+    });
+
+    testWidgets('a fragment link reveals a heading above the viewport', (WidgetTester tester) async {
+      final ScrollController controller = ScrollController();
+      addTearDown(controller.dispose);
+      final String filler = List<String>.filled(60, 'Lorem ipsum dolor sit amet.').join('\n\n');
+      await tester.pumpWidget(
+        boilerplate(Markdown(controller: controller, data: '## Target\n\n$filler\n\n[Go](#target)')),
+      );
+
+      controller.jumpTo(controller.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Target', skipOffstage: false), findsNothing);
+
+      _linkRecognizers(tester).single.onTap!();
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Target'), findsOneWidget);
     });
 
     testWidgets('heading anchors use GitHub-style ids', (WidgetTester tester) async {
@@ -112,6 +151,28 @@ void defineTests() {
       await tester.pumpAndSettle();
 
       expect(tapped, <String?>['#present']);
+    });
+
+    testWidgets('an anchor link gets a minimum tap target without onTapLink', (WidgetTester tester) async {
+      final ScrollController controller = ScrollController();
+      addTearDown(controller.dispose);
+      final String filler = List<String>.filled(40, 'Lorem ipsum dolor sit amet.').join('\n\n');
+      await tester.pumpWidget(
+        boilerplate(
+          SingleChildScrollView(
+            controller: controller,
+            child: MarkdownBody(data: '[x](#target)\n\n$filler\n\n## Target'),
+          ),
+        ),
+      );
+
+      expect(controller.offset, 0);
+      // Outside the glyph, but inside a 48px-tall target centred on it.
+      final Rect textRect = tester.getRect(find.byType(RichText).first);
+      await tester.tapAt(Offset(textRect.center.dx, textRect.center.dy - 18));
+      await tester.pumpAndSettle();
+
+      expect(controller.offset, greaterThan(0));
     });
 
     testWidgets('a fragment in MarkdownBody scrolls an ancestor scroll view', (WidgetTester tester) async {

@@ -231,7 +231,8 @@ automatically. Every heading gets a GitHub-style anchor id from its text
 `-1`, `-2`, … appended), and tapping the link scrolls the heading into view
 through the nearest enclosing scroll view. A fragment may be written exactly
 (`#developer-tools`), percent-encoded, or like the heading text
-(`#Developer Tools`).
+(`[Contents](<#Developer Tools>)` — the angle brackets are required because a
+raw space ends a CommonMark link destination).
 
 `onTapLink` is only called for links whose fragment matches no heading, so an
 external-URL handler never receives an in-page anchor. Pass `anchorLinks:
