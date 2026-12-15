@@ -251,6 +251,21 @@ Markdown(
 );
 ```
 
+### In-page anchor links
+
+Links to a heading in the same document (`[Contents](#contents)`) are followed
+automatically. Every heading gets a GitHub-style anchor id from its text
+(`## Developer Tools` becomes `developer-tools`, and repeated headings get
+`-1`, `-2`, … appended), and tapping the link scrolls the heading into view
+through the nearest enclosing scroll view. A fragment may be written exactly
+(`#developer-tools`), percent-encoded, or like the heading text
+(`[Contents](<#Developer Tools>)` — the angle brackets are required because a
+raw space ends a CommonMark link destination).
+
+`onTapLink` is only called for links whose fragment matches no heading, so an
+external-URL handler never receives an in-page anchor. Pass `anchorLinks:
+false` to route every link, fragments included, to `onTapLink` as before.
+
 ### Passing parameters through a link
 
 `onTapLink` receives the link's `href` verbatim, so you can carry your own data

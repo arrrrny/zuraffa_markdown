@@ -12,6 +12,8 @@
 
 ## 7.6.2
 
+* **Added: in-page anchor links** (#80). A link to a heading in the same document (`[Contents](#contents)`) now scrolls that heading into view instead of being handed to `onTapLink` as an external URL. Every `h1`–`h6` gets a GitHub-style id from its plain text (`## Developer Tools` becomes `developer-tools`, repeated headings are suffixed `-1`, `-2`, …); a fragment may be written exactly, percent-encoded, or like the heading text. `Markdown`'s lazily built list is searched until the target is built, and `MarkdownBody` scrolls its enclosing scroll view. `MarkdownWidget.anchorLinks` (default `true`) opts out.
+
 * **Added: per-element block spacing** (#81). `MarkdownStyleSheet.blockSpacingByTag` gives one block element (a heading, a list item, a code block, ...) its own margin instead of the single `blockSpacing`: the gap between two adjacent blocks is the larger of their two effective spacings, and a tag missing from the map keeps `blockSpacing` (or `listSpacing` inside a list).
 * **Added an opt-in `relaxedEmphasis` for strong runs closed by an attached suffix** (#86). In Korean and Japanese text a particle is often glued to the closing `**` (`**"책 5권"**처럼`); CommonMark then does not treat the closer as right-flanking and leaves both markers literal. `Markdown`, `MarkdownBody` and `MarkdownWidget` now take `relaxedEmphasis` (default `false`); when enabled, a `**` run whose opener can open, whose content ends in punctuation and whose closer is followed by an attached suffix is closed anyway, keeping the suffix as normal text. Changing the parameter re-parses the Markdown.
 

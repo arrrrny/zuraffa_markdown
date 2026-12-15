@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:markdown/markdown.dart' as md;
 
 import '_functions_io.dart' if (dart.library.js_interop) '_functions_web.dart';
+import 'anchor.dart';
 import 'style_sheet.dart';
 import 'widget.dart';
 
@@ -132,6 +133,8 @@ class MarkdownBuilder implements md.NodeVisitor {
     this.selectionArea = false,
     this.softLineBreak = false,
     this.hasLinkTapHandler = false,
+    this.isTappableLink,
+    this.anchorKeys,
     this.maxLines,
     this.overflow,
   });
@@ -149,6 +152,21 @@ class MarkdownBuilder implements md.NodeVisitor {
   /// Only an interactive link needs a minimum tap target; when this is false
   /// the rendered text keeps its natural, compact layout.
   final bool hasLinkTapHandler;
+
+  /// Whether a link with this destination is tappable even when
+  /// [hasLinkTapHandler] is false (for example an in-page anchor link that the
+  /// widget handles itself).
+  ///
+  /// Consulted per link run, so only the links that really respond get the
+  /// minimum tap target instead of every block containing a link.
+  final bool Function(String? href)? isTappableLink;
+
+  /// Optional registry that receives a [GlobalKey] for every heading anchor.
+  ///
+  /// The key is attached to the heading's block widget so the owning
+  /// [MarkdownWidget] can scroll a tapped `#fragment` link into view. Keys are
+  /// added with [Map.putIfAbsent], so the caller owns their lifetime.
+  final Map<String, GlobalKey>? anchorKeys;
 
   /// Defines which [TextStyle] objects to use for each type of element.
   final MarkdownStyleSheet styleSheet;
@@ -254,6 +272,19 @@ class MarkdownBuilder implements md.NodeVisitor {
   final List<_TableElement> _tables = <_TableElement>[];
   final List<_InlineElement> _inlines = <_InlineElement>[];
   final List<GestureRecognizer> _linkHandlers = <GestureRecognizer>[];
+  final Map<String, int> _anchorIndices = <String, int>{};
+  final Map<String, Widget> _anchorWidgets = <String, Widget>{};
+  // The top-level block that ultimately carries each anchor widget. A heading
+  // nested in a blockquote or list item is not a direct child of the returned
+  // list, so its index is found through this ancestor.
+  final Map<String, _BlockElement> _anchorTopBlocks = <String, _BlockElement>{};
+  // The widget each closed block contributed to its parent, used to locate a
+  // top-level block in the returned children by identity.
+  final Map<_BlockElement, Widget> _blockWidgets = <_BlockElement, Widget>{};
+  // The destination of each link recognizer, so a link run can be judged
+  // tappable per href.
+  final Map<GestureRecognizer, String?> _linkHrefs = <GestureRecognizer, String?>{};
+  final Set<String> _usedAnchors = <String>{};
 
   /// Destinations of the enclosing links, parallel to [_linkHandlers].
   final List<Uri?> _linkDestinations = <Uri?>[];
@@ -272,6 +303,12 @@ class MarkdownBuilder implements md.NodeVisitor {
     _tables.clear();
     _inlines.clear();
     _linkHandlers.clear();
+    _anchorIndices.clear();
+    _anchorWidgets.clear();
+    _anchorTopBlocks.clear();
+    _blockWidgets.clear();
+    _linkHrefs.clear();
+    _usedAnchors.clear();
     _linkDestinations.clear();
     _blockTagStack.clear();
     _isInBlockquote = false;
@@ -295,7 +332,48 @@ class MarkdownBuilder implements md.NodeVisitor {
     assert(_tables.isEmpty);
     assert(_inlines.isEmpty);
     assert(!_isInBlockquote);
-    return _blocks.single.children;
+    final List<Widget> children = _blocks.single.children;
+    // A heading nested inside another block is not a direct child of the
+    // returned list, so its index is resolved through the top-level block that
+    // contains it.
+    for (final MapEntry<String, Widget> anchor in _anchorWidgets.entries) {
+      final _BlockElement? top = _anchorTopBlocks[anchor.key];
+      final Widget? located = top == null ? anchor.value : _blockWidgets[top];
+      final int index = located == null ? -1 : children.indexOf(located);
+      if (index != -1) {
+        _anchorIndices[anchor.key] = index;
+      }
+    }
+    return children;
+  }
+
+  /// The position in [build]'s returned list of every heading anchor widget.
+  ///
+  /// Filled by [build]. A heading nested inside another block is mapped to the
+  /// index of its top-level ancestor.
+  Map<String, int> get anchorIndices => _anchorIndices;
+
+  static const List<String> _kHeadingTags = <String>['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
+
+  /// Registers a unique GitHub-style anchor id for a heading and returns it.
+  ///
+  /// Returns null when anchor registration is off or [tag] is not a heading.
+  String? _registerAnchor(String tag, md.Element element) {
+    final Map<String, GlobalKey>? keys = anchorKeys;
+    if (keys == null || !_kHeadingTags.contains(tag)) {
+      return null;
+    }
+    final String base = markdownAnchorId(element.textContent);
+    final String stem = base.isEmpty ? 'section' : base;
+    String id = stem;
+    int suffix = 0;
+    while (_usedAnchors.contains(id)) {
+      suffix += 1;
+      id = '$stem-$suffix';
+    }
+    _usedAnchors.add(id);
+    keys.putIfAbsent(id, GlobalKey.new);
+    return id;
   }
 
   @override
@@ -370,7 +448,9 @@ class MarkdownBuilder implements md.NodeVisitor {
         final String? destination = element.attributes['href'];
         final String title = element.attributes['title'] ?? '';
 
-        _linkHandlers.add(delegate.createLink(text, destination, title));
+        final GestureRecognizer handler = delegate.createLink(text, destination, title);
+        _linkHandlers.add(handler);
+        _linkHrefs[handler] = destination;
         _linkDestinations.add(destination == null ? null : Uri.tryParse(destination));
       }
 
@@ -491,11 +571,18 @@ class MarkdownBuilder implements md.NodeVisitor {
 
       Widget defaultChild() {
         if (current.children.isNotEmpty) {
-          return Column(
+          final String? anchorId = _registerAnchor(tag, element);
+          final Column column = Column(
+            key: anchorId == null ? null : anchorKeys![anchorId],
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: fitContent ? CrossAxisAlignment.start : CrossAxisAlignment.stretch,
             children: current.children,
           );
+          if (anchorId != null) {
+            _anchorWidgets[anchorId] = column;
+            _anchorTopBlocks[anchorId] = _blocks.length > 1 ? _blocks[1] : current;
+          }
+          return column;
         } else {
           return const SizedBox();
         }
@@ -617,6 +704,7 @@ class MarkdownBuilder implements md.NodeVisitor {
       }
 
       _addBlockChild(child, tag: tag);
+      _blockWidgets[current] = child;
     } else {
       // An unknown container element (the `div` behind `> [!NOTE]`) can reach
       // here with too few inlines to unwind: `.removeLast()` then threw
@@ -1337,21 +1425,41 @@ class MarkdownBuilder implements md.NodeVisitor {
 
     // A link the user can tap must meet the platform's minimum interactive
     // dimension; an inert link has no tap target to enlarge and keeps the
-    // text's natural layout.
-    final List<_LinkSpanRun> linkRuns = hasLinkTapHandler ? _linkSpanRuns(text) : const <_LinkSpanRun>[];
+    // text's natural layout. The decision is per link run when
+    // [isTappableLink] is given, so an anchor-only handler does not enlarge
+    // every block that happens to contain an external link.
+    final bool wantsLinkTargets = hasLinkTapHandler || isTappableLink != null;
+    final List<_LinkSpanRun> linkRuns = wantsLinkTargets
+        ? _linkSpanRuns(text).where((_LinkSpanRun run) {
+            if (hasLinkTapHandler) {
+              return true;
+            }
+            return isTappableLink!(_linkHrefs[run.hitTarget.recognizer]);
+          }).toList()
+        : const <_LinkSpanRun>[];
     Widget result = textWidget;
     if (linkRuns.isNotEmpty) {
       result = _LinkTapTarget(
         linkRuns: linkRuns,
         textSpan: text,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: kMinInteractiveDimension, minHeight: kMinInteractiveDimension),
-          // The text stays centred in the reserved box: a symmetric target
-          // around the link is the point of the minimum size, and it is the
-          // Material convention for tap targets. `centerStart` keeps the text on
-          // the reading edge for RTL too.
-          child: Align(alignment: AlignmentDirectional.centerStart, widthFactor: 1, child: textWidget),
-        ),
+        // Reserve the minimum interactive dimension only for a real tap
+        // handler. An anchor-only link is widened for hit testing above, but
+        // reserving 48px around every block holding a `#fragment` link
+        // (footnote back-references, a table of contents) stretches the
+        // document's layout far past its natural height.
+        child: hasLinkTapHandler
+            ? ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minWidth: kMinInteractiveDimension,
+                  minHeight: kMinInteractiveDimension,
+                ),
+                // The text stays centred in the reserved box: a symmetric target
+                // around the link is the point of the minimum size, and it is the
+                // Material convention for tap targets. `centerStart` keeps the text on
+                // the reading edge for RTL too.
+                child: Align(alignment: AlignmentDirectional.centerStart, widthFactor: 1, child: textWidget),
+              )
+            : textWidget,
       );
     }
 
