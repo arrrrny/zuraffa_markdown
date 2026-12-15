@@ -55,10 +55,13 @@ jobs:
 
   mutation:
     # The sweep runs the suite once per mutant. It gates pushes to the trunk
-    # and manual runs, sharded so one shard is minutes rather than hours; a PR
-    # pays the cheaper validate job above and the merge gate owns the rest.
+    # and manual runs, sharded by measured mutant mass (mutation-weights.txt)
+    # so no shard carries most of the work; a PR pays the cheaper validate job
+    # above and the merge gate owns the rest. The timeout is the 6h cap made
+    # explicit, so a shard that would hang fails as a job, not at the cap.
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 360
     strategy:
       fail-fast: false
       matrix:
@@ -73,5 +76,6 @@ jobs:
       - name: Mutation gate (shard ${{ matrix.shard }}/4)
         run: >-
           ./scripts/mutation_gate.sh --run mutation-scope.xml
+          --weights mutation-weights.txt
           --shard ${{ matrix.shard }}/4
           --out mutation-out/shard-${{ matrix.shard }}

@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino_ui;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_markdown/zuraffa_markdown.dart';
@@ -190,6 +191,21 @@ void defineTests() {
           ZfaThemeScope(
             tokens: _tokens(),
             child: const MarkdownBody(data: 'plain text'),
+          ),
+        ),
+      );
+      expect(_leafStyle(tester), contains('size=21.0'));
+    });
+
+    testWidgets('wins over an explicit Cupertino base theme', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        boilerplate(
+          cupertino_ui.CupertinoTheme(
+            data: const cupertino_ui.CupertinoThemeData(),
+            child: ZfaThemeScope(
+              tokens: _tokens(),
+              child: const MarkdownBody(data: 'plain text', styleSheetTheme: MarkdownStyleSheetBaseTheme.cupertino),
+            ),
           ),
         ),
       );

@@ -83,11 +83,15 @@ final ImageErrorWidgetBuilder kDefaultImageErrorWidgetBuilder =
 final MarkdownStyleSheet Function(BuildContext, MarkdownStyleSheetBaseTheme?)
 // ignore: prefer_function_declarations_over_variables
 kFallbackStyle = (BuildContext context, MarkdownStyleSheetBaseTheme? baseTheme) {
-  final MarkdownStyleSheet result = switch (baseTheme) {
-    MarkdownStyleSheetBaseTheme.platform when _userAgent.toDart.contains('Mac OS X') => _cupertinoStyleSheet(context),
-    MarkdownStyleSheetBaseTheme.cupertino => _cupertinoStyleSheet(context),
-    _ => _materialStyleSheet(context),
-  };
+  final MarkdownStyleSheet result =
+      zfaMarkdownStyleSheetOf(context) ??
+      switch (baseTheme) {
+        MarkdownStyleSheetBaseTheme.platform when _userAgent.toDart.contains('Mac OS X') => _cupertinoStyleSheet(
+          context,
+        ),
+        MarkdownStyleSheetBaseTheme.cupertino => _cupertinoStyleSheet(context),
+        _ => _materialStyleSheet(context),
+      };
 
   return result.copyWith(textScaler: MediaQuery.textScalerOf(context));
 };
@@ -99,10 +103,6 @@ kFallbackStyle = (BuildContext context, MarkdownStyleSheetBaseTheme? baseTheme) 
 /// The ancestor widget itself is the discriminator: an SDK `MaterialApp` inserts
 /// an SDK `Theme`, a `material_ui` app inserts a `material_ui` `Theme`.
 MarkdownStyleSheet _materialStyleSheet(BuildContext context) {
-  final MarkdownStyleSheet? zfa = zfaMarkdownStyleSheetOf(context);
-  if (zfa != null) {
-    return zfa;
-  }
   if (context.findAncestorWidgetOfExactType<sdk_material.Theme>() != null) {
     return MarkdownStyleSheet.fromSdkTheme(sdk_material.Theme.of(context));
   }

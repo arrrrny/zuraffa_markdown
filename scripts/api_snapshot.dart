@@ -143,7 +143,7 @@ final class _Snapshot {
           '$typeParameters$parameters;';
     }
     if (declaration is TopLevelVariableDeclaration) {
-      if (!_isPublic(declaration.variables.variables.first.name.lexeme)) return null;
+      if (declaration.variables.variables.any((variable) => !_isPublic(variable.name.lexeme))) return null;
       return '${declaration.variables.toSource()};';
     }
     if (declaration is GenericTypeAlias) {
@@ -151,7 +151,14 @@ final class _Snapshot {
       if (!_isPublic(name.split(' ').last.split('<').first)) return null;
       return '$name = ${declaration.type.toSource()};';
     }
-    return declaration.toSource().split('\n').first;
+    final firstLine = declaration.toSource().split('\n').first;
+    // An unmodeled declaration kind still must not leak a private name into
+    // the public snapshot. The declared name cannot be read generically, so
+    // skip the line when any identifier on it is private: conservative, but
+    // never a private declaration in api.txt.
+    final identifiers = RegExp(r'\b[A-Za-z_]\w*\b').allMatches(firstLine).map((match) => match[0]!);
+    if (identifiers.any((name) => !_isPublic(name))) return null;
+    return firstLine;
   }
 
   bool _isPublic(String name) => !name.startsWith('_');
@@ -194,7 +201,13 @@ final class _Snapshot {
           .where((name) => !name.startsWith('_'))
           .toList();
       if (names.isEmpty) return null;
-      return '${fields.type?.toSource() ?? 'dynamic'} ${names.join(', ')};';
+      final modifiers = <String>[
+        if (member.isStatic) 'static',
+        if (fields.isLate) 'late',
+        if (fields.isConst) 'const' else if (fields.isFinal) 'final',
+      ];
+      return '${modifiers.isEmpty ? '' : '${modifiers.join(' ')} '}'
+          '${fields.type?.toSource() ?? 'dynamic'} ${names.join(', ')};';
     }
     return null;
   }

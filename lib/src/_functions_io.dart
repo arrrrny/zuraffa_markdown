@@ -74,16 +74,21 @@ final ImageErrorWidgetBuilder kDefaultImageErrorWidgetBuilder =
 final MarkdownStyleSheet Function(BuildContext, MarkdownStyleSheetBaseTheme?)
 // ignore: prefer_function_declarations_over_variables
 kFallbackStyle = (BuildContext context, MarkdownStyleSheetBaseTheme? baseTheme) {
+  final MarkdownStyleSheet? zfa = zfaMarkdownStyleSheetOf(context);
   MarkdownStyleSheet result;
-  switch (baseTheme) {
-    case MarkdownStyleSheetBaseTheme.platform:
-      result = (Platform.isIOS || Platform.isMacOS) ? _cupertinoStyleSheet(context) : _materialStyleSheet(context);
-    case MarkdownStyleSheetBaseTheme.cupertino:
-      result = _cupertinoStyleSheet(context);
-    case MarkdownStyleSheetBaseTheme.material:
-    // ignore: no_default_cases
-    default:
-      result = _materialStyleSheet(context);
+  if (zfa != null) {
+    result = zfa;
+  } else {
+    switch (baseTheme) {
+      case MarkdownStyleSheetBaseTheme.platform:
+        result = (Platform.isIOS || Platform.isMacOS) ? _cupertinoStyleSheet(context) : _materialStyleSheet(context);
+      case MarkdownStyleSheetBaseTheme.cupertino:
+        result = _cupertinoStyleSheet(context);
+      case MarkdownStyleSheetBaseTheme.material:
+      // ignore: no_default_cases
+      default:
+        result = _materialStyleSheet(context);
+    }
   }
 
   return result.copyWith(textScaler: MediaQuery.textScalerOf(context));
@@ -96,10 +101,6 @@ kFallbackStyle = (BuildContext context, MarkdownStyleSheetBaseTheme? baseTheme) 
 /// The ancestor widget itself is the discriminator: an SDK `MaterialApp` inserts
 /// an SDK `Theme`, a `material_ui` app inserts a `material_ui` `Theme`.
 MarkdownStyleSheet _materialStyleSheet(BuildContext context) {
-  final MarkdownStyleSheet? zfa = zfaMarkdownStyleSheetOf(context);
-  if (zfa != null) {
-    return zfa;
-  }
   if (context.findAncestorWidgetOfExactType<sdk_material.Theme>() != null) {
     return MarkdownStyleSheet.fromSdkTheme(sdk_material.Theme.of(context));
   }
