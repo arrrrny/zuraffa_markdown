@@ -17,6 +17,7 @@ import 'package:flutter/widgets.dart';
 
 import 'style_sheet.dart';
 import 'widget.dart';
+import 'zfa_theme.dart';
 
 /// Type for a function that creates image widgets.
 typedef ImageBuilder = Widget Function(Uri uri, String? imageDirectory, double? width, double? height);
@@ -73,16 +74,21 @@ final ImageErrorWidgetBuilder kDefaultImageErrorWidgetBuilder =
 final MarkdownStyleSheet Function(BuildContext, MarkdownStyleSheetBaseTheme?)
 // ignore: prefer_function_declarations_over_variables
 kFallbackStyle = (BuildContext context, MarkdownStyleSheetBaseTheme? baseTheme) {
+  final MarkdownStyleSheet? zfa = zfaMarkdownStyleSheetOf(context);
   MarkdownStyleSheet result;
-  switch (baseTheme) {
-    case MarkdownStyleSheetBaseTheme.platform:
-      result = (Platform.isIOS || Platform.isMacOS) ? _cupertinoStyleSheet(context) : _materialStyleSheet(context);
-    case MarkdownStyleSheetBaseTheme.cupertino:
-      result = _cupertinoStyleSheet(context);
-    case MarkdownStyleSheetBaseTheme.material:
-    // ignore: no_default_cases
-    default:
-      result = _materialStyleSheet(context);
+  if (zfa != null) {
+    result = zfa;
+  } else {
+    switch (baseTheme) {
+      case MarkdownStyleSheetBaseTheme.platform:
+        result = (Platform.isIOS || Platform.isMacOS) ? _cupertinoStyleSheet(context) : _materialStyleSheet(context);
+      case MarkdownStyleSheetBaseTheme.cupertino:
+        result = _cupertinoStyleSheet(context);
+      case MarkdownStyleSheetBaseTheme.material:
+      // ignore: no_default_cases
+      default:
+        result = _materialStyleSheet(context);
+    }
   }
 
   return result.copyWith(textScaler: MediaQuery.textScalerOf(context));

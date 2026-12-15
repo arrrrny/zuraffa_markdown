@@ -18,6 +18,7 @@ import 'package:path/path.dart' as p;
 
 import 'style_sheet.dart';
 import 'widget.dart';
+import 'zfa_theme.dart';
 
 /// Type for a function that creates image widgets.
 typedef ImageBuilder = Widget Function(Uri uri, String? imageDirectory, double? width, double? height);
@@ -82,11 +83,15 @@ final ImageErrorWidgetBuilder kDefaultImageErrorWidgetBuilder =
 final MarkdownStyleSheet Function(BuildContext, MarkdownStyleSheetBaseTheme?)
 // ignore: prefer_function_declarations_over_variables
 kFallbackStyle = (BuildContext context, MarkdownStyleSheetBaseTheme? baseTheme) {
-  final MarkdownStyleSheet result = switch (baseTheme) {
-    MarkdownStyleSheetBaseTheme.platform when _userAgent.toDart.contains('Mac OS X') => _cupertinoStyleSheet(context),
-    MarkdownStyleSheetBaseTheme.cupertino => _cupertinoStyleSheet(context),
-    _ => _materialStyleSheet(context),
-  };
+  final MarkdownStyleSheet result =
+      zfaMarkdownStyleSheetOf(context) ??
+      switch (baseTheme) {
+        MarkdownStyleSheetBaseTheme.platform when _userAgent.toDart.contains('Mac OS X') => _cupertinoStyleSheet(
+          context,
+        ),
+        MarkdownStyleSheetBaseTheme.cupertino => _cupertinoStyleSheet(context),
+        _ => _materialStyleSheet(context),
+      };
 
   return result.copyWith(textScaler: MediaQuery.textScalerOf(context));
 };

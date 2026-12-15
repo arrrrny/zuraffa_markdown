@@ -11,6 +11,7 @@ import 'package:flutter/cupertino.dart' as sdk_cupertino;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart' as sdk;
 import 'package:material_ui/material_ui.dart';
+import 'package:zuraffa_ui/dynamic_ui.dart';
 
 /// Monospace families to try when `monospace` is unavailable, in platform
 /// order.
@@ -243,6 +244,82 @@ class MarkdownStyleSheet {
       ),
       horizontalRuleDecoration: BoxDecoration(
         border: Border(top: BorderSide(width: 5.0, color: dividerColor)),
+      ),
+    );
+  }
+
+  /// Creates a [MarkdownStyleSheet] from a v8 semantic token set.
+  ///
+  /// The v8 UI layer never carries a raw color in an AST style: it names a
+  /// semantic token and resolves it against [ZfaThemeTokens] at render time.
+  /// This factory is the Markdown renderer's side of that contract - every
+  /// text style, color and spacing step is looked up by its semantic name,
+  /// with the same defaults [fromTheme] uses when a token is absent.
+  factory MarkdownStyleSheet.fromZfaTokens(ZfaThemeTokens tokens) {
+    const TextStyle defaultBody = TextStyle(fontSize: 14);
+    final TextStyle body = tokens.typography['text.body'] ?? defaultBody;
+    TextStyle text(String name) => tokens.typography[name] ?? body;
+
+    const Color defaultAccent = Color(0xFF1E88E5);
+    const Color defaultSurfaceMuted = Color(0x00000000);
+    const Color defaultBorder = Color(0xFFE0E0E0);
+    final Color accent = tokens.colors['accent.primary'] ?? defaultAccent;
+    final Color surfaceMuted = tokens.colors['surface.muted'] ?? defaultSurfaceMuted;
+    final Color border = tokens.colors['border.default'] ?? defaultBorder;
+
+    final double blockSpacing = tokens.spacing.sm ?? 8;
+    final double listIndent = tokens.spacing.lg ?? 24;
+    final double gap = tokens.spacing.xs ?? 4;
+    final double inset = tokens.spacing.md ?? 16;
+
+    return MarkdownStyleSheet(
+      a: body.copyWith(color: accent, decoration: TextDecoration.underline),
+      p: body,
+      pPadding: EdgeInsets.zero,
+      code: body.copyWith(
+        backgroundColor: surfaceMuted,
+        fontFamily: 'monospace',
+        fontFamilyFallback: _monospaceFallback,
+        fontSize: (body.fontSize ?? 14) * 0.85,
+      ),
+      h1: text('text.headlineLarge'),
+      h1Padding: EdgeInsets.zero,
+      h2: text('text.title'),
+      h2Padding: EdgeInsets.zero,
+      h3: text('text.subtitle'),
+      h3Padding: EdgeInsets.zero,
+      h4: text('text.section'),
+      h4Padding: EdgeInsets.zero,
+      h5: text('text.section'),
+      h5Padding: EdgeInsets.zero,
+      h6: text('text.section'),
+      h6Padding: EdgeInsets.zero,
+      em: const TextStyle(fontStyle: FontStyle.italic),
+      strong: const TextStyle(fontWeight: FontWeight.bold),
+      del: const TextStyle(decoration: TextDecoration.lineThrough),
+      blockquote: text('text.blockquote'),
+      img: body,
+      checkbox: body.copyWith(color: accent),
+      blockSpacing: blockSpacing,
+      listIndent: listIndent,
+      listBullet: text('text.list'),
+      listBulletPadding: EdgeInsets.only(right: gap),
+      tableHead: text('text.table').copyWith(fontWeight: FontWeight.w600),
+      tableBody: text('text.table'),
+      tableHeadAlign: TextAlign.center,
+      tablePadding: EdgeInsets.only(bottom: gap),
+      tableBorder: TableBorder.all(color: border),
+      tableColumnWidth: const FlexColumnWidth(),
+      tableCellsPadding: EdgeInsets.symmetric(horizontal: inset, vertical: blockSpacing),
+      tableCellsDecoration: const BoxDecoration(),
+      blockquotePadding: EdgeInsets.fromLTRB(inset, gap, 0, gap),
+      blockquoteDecoration: BoxDecoration(
+        border: Border(left: BorderSide(color: accent, width: 3)),
+      ),
+      codeblockPadding: EdgeInsets.all(blockSpacing),
+      codeblockDecoration: BoxDecoration(color: surfaceMuted, borderRadius: BorderRadius.circular(gap)),
+      horizontalRuleDecoration: BoxDecoration(
+        border: Border(top: BorderSide(color: border)),
       ),
     );
   }

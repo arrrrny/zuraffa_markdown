@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  mutation-scope.xml - the mutation gate's scope for zuraffa_markdown.
+
+  Every hand-written source in lib/src/ is in scope: the renderer's value is
+  the behavior of its branches, so a mutant that survives is an untested
+  decision, not a style nit. The barrel (lib/zuraffa_markdown.dart) is not
+  listed: it declares no behavior of its own, it re-exports files that are.
+
+  lib/src/_functions_web.dart is not listed: it is the web-only half of the
+  conditional import and the VM test command below never compiles it, so every
+  mutant there would survive by construction. Its shared behavior is covered
+  by the io implementation's tests; the web lane is exercised by the web
+  build, not this sweep.
+
+  The command is the package's own suite, capped at two concurrent suites per
+  the fleet rule (one un-capped Flutter fan starved a shared host,
+  arrrrny/forklift#176).
+-->
+<mutations version="1.2">
+  <files>
+    <file>lib/src/_functions_io.dart</file>
+    <file>lib/src/anchor.dart</file>
+    <file>lib/src/builder.dart</file>
+    <file>lib/src/selection_join.dart</file>
+    <file>lib/src/style_sheet.dart</file>
+    <file>lib/src/syntax_highlighter.dart</file>
+    <file>lib/src/widget.dart</file>
+    <file>lib/src/zfa_sdui.dart</file>
+    <file>lib/src/zfa_theme.dart</file>
+  </files>
+  <commands>
+    <command group="test" expected-return="0" working-directory="." timeout="900">flutter test --concurrency=2</command>
+  </commands>
+</mutations>

@@ -43,6 +43,8 @@ import 'text_test.dart' as text_test;
 import 'theme_family_test.dart' as theme_family_test;
 import 'uri_test.dart' as uri_test;
 import 'video_test.dart' as video_test;
+import 'zfa_sdui_test.dart' as zfa_sdui_test;
+import 'zfa_theme_test.dart' as zfa_theme_test;
 
 void main() {
   accessibility_test.defineTests();
@@ -86,4 +88,6 @@ void main() {
   unknown_container_test.defineTests();
   uri_test.defineTests();
   video_test.defineTests();
+  zfa_sdui_test.defineTests();
+  zfa_theme_test.defineTests();
 }
