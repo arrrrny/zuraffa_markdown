@@ -698,7 +698,7 @@ packages:
       path: ".."
       relative: true
     source: path
-    version: "8.0.0-dev.1"
+    version: "8.0.0-dev.49"
   zuraffa_ui:
     dependency: transitive
     description:
