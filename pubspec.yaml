@@ -20,7 +20,7 @@ dependencies:
   material_ui: ^1.11.1
   meta: ^1.16.0
   path: ^1.9.1
-  zuraffa_ui: ^8.0.0-dev.40
+  zuraffa_ui: ^8.0.0-dev.51
 
 dev_dependencies:
   analyzer: ^14.7.0
@@ -31,7 +31,7 @@ dev_dependencies:
   mockito: ^5.7.0
   mutation_test: ^1.8.1
   standard_message_codec: ^0.0.1+4
-  zuraffa_mutation_gate: ^0.11.1
+  zuraffa_mutation_gate: ^0.12.2
 
 topics:
   - markdown
