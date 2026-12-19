@@ -2,11 +2,13 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import '_functions_io_test.dart' as functions_io_test;
 import 'accessibility_test.dart' as accessibility_test;
 import 'alert_syntax_test.dart' as alert_syntax_test;
 import 'anchor_test.dart' as anchor_test;
 import 'block_spacing_test.dart' as block_spacing_test;
 import 'blockquote_test.dart' as blockquote_test;
+import 'builder_test.dart' as builder_test;
 import 'context_menu_builder_test.dart' as context_menu_builder_test;
 import 'custom_block_markdown_test.dart' as custom_block_markdown_test;
 import 'custom_block_null_safety_test.dart' as custom_block_null_safety_test;
@@ -43,6 +45,7 @@ import 'text_test.dart' as text_test;
 import 'theme_family_test.dart' as theme_family_test;
 import 'uri_test.dart' as uri_test;
 import 'video_test.dart' as video_test;
+import 'widget_test.dart' as widget_test;
 import 'zfa_sdui_test.dart' as zfa_sdui_test;
 import 'zfa_theme_test.dart' as zfa_theme_test;
 
@@ -62,7 +65,9 @@ void main() {
   horizontal_rule_test.defineTests();
   html_test.defineTests();
   image_test.defineTests();
+  functions_io_test.defineTests();
   inline_widget_test.defineTests();
+  builder_test.defineTests();
   line_break_test.defineTests();
   link_test.defineTests();
   list_test.defineTests();
@@ -88,6 +93,7 @@ void main() {
   unknown_container_test.defineTests();
   uri_test.defineTests();
   video_test.defineTests();
+  widget_test.defineTests();
   zfa_sdui_test.defineTests();
   zfa_theme_test.defineTests();
 }

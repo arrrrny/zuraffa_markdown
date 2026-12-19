@@ -18,6 +18,11 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # The TDD branch audit resolves its base ref (origin/HEAD) from the
+          # branch history, so the checkout needs the full history, not a
+          # shallow merge ref.
+          fetch-depth: 0
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
@@ -26,6 +31,12 @@ jobs:
         shell: bash
       - name: Public API snapshot is current
         run: dart run scripts/api_snapshot.dart --check
+      - name: Activate zuraffa_codegen
+        run: dart pub global activate zuraffa_codegen 8.0.0-dev.51
+      - name: Proof check
+        run: zfa proof check
+      - name: TDD evidence
+        run: zfa tdd verify --branch
 
   integration-android:
     name: Android integration tests

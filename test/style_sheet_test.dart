@@ -13,6 +13,18 @@ void main() => defineTests();
 
 void defineTests() {
   group('Style Sheet', () {
+    test('styles map mirrors the named text style fields', () {
+      const TextStyle p = TextStyle(fontSize: 10);
+      const TextStyle a = TextStyle(fontSize: 11);
+      const TextStyle code = TextStyle(fontSize: 12);
+      final MarkdownStyleSheet sheet = MarkdownStyleSheet(p: p, a: a, code: code);
+
+      expect(sheet.styles['a'], same(sheet.a));
+      expect(sheet.styles['p'], same(sheet.p));
+      expect(sheet.styles['li'], same(sheet.p));
+      expect(sheet.styles['code'], same(sheet.code));
+    });
+
     testWidgets('equality - Cupertino', (WidgetTester tester) async {
       const CupertinoThemeData theme = CupertinoThemeData(brightness: Brightness.light);
 
