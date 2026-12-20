@@ -8,9 +8,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' as cupertino_ui;
 // The SDK Material and Cupertino libraries are deprecated as of Flutter 3.47, but
 // applications that have not migrated to `material_ui` still insert their theme
 // ancestors, so the package keeps reading them.
-// ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart' as sdk_cupertino;
-// ignore: deprecated_member_use
 import 'package:flutter/material.dart' as sdk_material;
 import 'package:material_ui/material_ui.dart' as material_ui;
 import 'package:flutter/widgets.dart';
@@ -35,54 +33,54 @@ typedef DefaultImageBuilder = Widget Function(
 });
 
 /// A default image builder handling http/https, resource, data, and file URLs.
-// ignore: prefer_function_declarations_over_variables
-final DefaultImageBuilder kDefaultImageBuilder =
-    (Uri uri, String? imageDirectory, double? width, double? height, {ImageErrorWidgetBuilder? errorBuilder}) {
-      final ImageErrorWidgetBuilder onError = errorBuilder ?? kDefaultImageErrorWidgetBuilder;
-      if (uri.scheme == 'http' || uri.scheme == 'https') {
-        return Image.network(uri.toString(), width: width, height: height, errorBuilder: onError);
-      } else if (uri.scheme == 'data') {
-        return _handleDataSchemeUri(uri, width, height, onError);
-      } else if (uri.scheme == 'resource') {
-        return Image.asset(uri.path, width: width, height: height, errorBuilder: onError);
-      } else {
-        final Uri fileUri;
+Widget kDefaultImageBuilder(
+  Uri uri,
+  String? imageDirectory,
+  double? width,
+  double? height, {
+  ImageErrorWidgetBuilder? errorBuilder,
+}) {
+  final ImageErrorWidgetBuilder onError = errorBuilder ?? kDefaultImageErrorWidgetBuilder;
+  if (uri.scheme == 'http' || uri.scheme == 'https') {
+    return Image.network(uri.toString(), width: width, height: height, errorBuilder: onError);
+  } else if (uri.scheme == 'data') {
+    return _handleDataSchemeUri(uri, width, height, onError);
+  } else if (uri.scheme == 'resource') {
+    return Image.asset(uri.path, width: width, height: height, errorBuilder: onError);
+  } else {
+    final Uri fileUri;
 
-        if (imageDirectory != null) {
-          try {
-            fileUri = Uri.parse(p.join(imageDirectory, uri.toString()));
-          } catch (error, stackTrace) {
-            // Handle any invalid file URI's.
-            return Builder(
-              builder: (BuildContext context) {
-                return onError(context, error, stackTrace);
-              },
-            );
-          }
-        } else {
-          fileUri = uri;
-        }
-
-        if (fileUri.scheme == 'http' || fileUri.scheme == 'https') {
-          return Image.network(fileUri.toString(), width: width, height: height, errorBuilder: onError);
-        } else {
-          final String src = p.join(p.current, fileUri.toString());
-          return Image.network(src, width: width, height: height, errorBuilder: onError);
-        }
+    if (imageDirectory != null) {
+      try {
+        fileUri = Uri.parse(p.join(imageDirectory, uri.toString()));
+      } catch (error, stackTrace) {
+        // Handle any invalid file URI's.
+        return Builder(
+          builder: (BuildContext context) {
+            return onError(context, error, stackTrace);
+          },
+        );
       }
-    };
+    } else {
+      fileUri = uri;
+    }
+
+    if (fileUri.scheme == 'http' || fileUri.scheme == 'https') {
+      return Image.network(fileUri.toString(), width: width, height: height, errorBuilder: onError);
+    } else {
+      final String src = p.join(p.current, fileUri.toString());
+      return Image.network(src, width: width, height: height, errorBuilder: onError);
+    }
+  }
+}
 
 /// A default error widget builder for handling image errors.
-// ignore: prefer_function_declarations_over_variables
-final ImageErrorWidgetBuilder kDefaultImageErrorWidgetBuilder =
-    (BuildContext context, Object error, StackTrace? stackTrace) {
-      return const SizedBox();
-    };
+Widget kDefaultImageErrorWidgetBuilder(BuildContext context, Object error, StackTrace? stackTrace) {
+  return const SizedBox();
+}
 
 /// A default style sheet generator.
-final MarkdownStyleSheet Function(BuildContext, MarkdownStyleSheetBaseTheme?)
-// ignore: prefer_function_declarations_over_variables
-kFallbackStyle = (BuildContext context, MarkdownStyleSheetBaseTheme? baseTheme) {
+MarkdownStyleSheet kFallbackStyle(BuildContext context, MarkdownStyleSheetBaseTheme? baseTheme) {
   final MarkdownStyleSheet result =
       zfaMarkdownStyleSheetOf(context) ??
       switch (baseTheme) {
@@ -94,7 +92,7 @@ kFallbackStyle = (BuildContext context, MarkdownStyleSheetBaseTheme? baseTheme) 
       };
 
   return result.copyWith(textScaler: MediaQuery.textScalerOf(context));
-};
+}
 
 /// Resolves the Material style sheet from whichever theme family the tree has.
 ///

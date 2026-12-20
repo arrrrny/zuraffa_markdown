@@ -58,7 +58,18 @@ class _BlockElement {
 }
 
 class _TableElement {
-  final List<TableRow> rows = <TableRow>[];
+  final List<_TableRow> rows = <_TableRow>[];
+}
+
+/// One table row under construction.
+///
+/// [TableRow] is `@immutable`, so its children are collected here while the
+/// cells are built and the row is materialized once the table is complete.
+class _TableRow {
+  _TableRow({this.decoration});
+
+  final Decoration? decoration;
+  final List<Widget> children = <Widget>[];
 }
 
 /// A collection of widgets that should be placed adjacent to (inline with)
@@ -422,16 +433,7 @@ class MarkdownBuilder implements md.NodeVisitor {
         } else {
           decoration = null;
         }
-        _tables.single.rows.add(
-          TableRow(
-            decoration: decoration,
-            // TODO(stuartmorgan): This should be fixed, not suppressed; enabling
-            // this lint warning exposed that the builder is modifying the
-            // children of TableRows, even though they are @immutable.
-            // ignore: prefer_const_literals_to_create_immutables
-            children: <Widget>[],
-          ),
-        );
+        _tables.single.rows.add(_TableRow(decoration: decoration));
       }
       final _BlockElement bElement = _BlockElement(tag);
       if (start != null) {
@@ -610,7 +612,7 @@ class MarkdownBuilder implements md.NodeVisitor {
             element.children!.add(md.Text(''));
           }
           Widget bullet;
-          final dynamic el = element.children![0];
+          final md.Node el = element.children![0];
           if (el is md.Element && el.attributes['type'] == 'checkbox') {
             final bool val = el.attributes.containsKey('checked');
             bullet = _buildCheckbox(val);
@@ -860,7 +862,10 @@ class MarkdownBuilder implements md.NodeVisitor {
       defaultColumnWidth: _tableColumnWidth,
       defaultVerticalAlignment: styleSheet.tableVerticalAlignment,
       border: styleSheet.tableBorder,
-      children: _tables.removeLast().rows,
+      children: <TableRow>[
+        for (final _TableRow row in _tables.removeLast().rows)
+          TableRow(decoration: row.decoration, children: row.children),
+      ],
     );
 
     // Clip the table to the border radius if one is specified

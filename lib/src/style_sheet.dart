@@ -6,9 +6,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 // The SDK Material library is deprecated as of Flutter 3.47, but applications that
 // have not migrated to `material_ui` still insert its theme ancestor, so the
 // package keeps reading it.
-// ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart' as sdk_cupertino;
-// ignore: deprecated_member_use
 import 'package:flutter/material.dart' as sdk;
 import 'package:material_ui/material_ui.dart';
 import 'package:zuraffa_ui/dynamic_ui.dart';
@@ -1000,11 +998,10 @@ class MarkdownStyleSheet {
   final StrutStyle? strutStyle;
 
   /// A [Map] from element name to the corresponding [TextStyle] object.
-  Map<String, TextStyle?> get styles => _styles;
-  Map<String, TextStyle?> _styles;
+  Map<String, TextStyle?> get styles => Map<String, TextStyle?>.unmodifiable(_styles);
+  final Map<String, TextStyle?> _styles;
 
   @override
-  // ignore: avoid_equals_and_hash_code_on_mutable_classes
   bool operator ==(Object other) {
     if (identical(this, other)) {
       return true;
@@ -1077,7 +1074,6 @@ class MarkdownStyleSheet {
   }
 
   @override
-  // ignore: avoid_equals_and_hash_code_on_mutable_classes
   int get hashCode {
     return Object.hashAll(<Object?>[
       a,
