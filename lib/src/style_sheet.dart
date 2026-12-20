@@ -998,7 +998,7 @@ class MarkdownStyleSheet {
   final StrutStyle? strutStyle;
 
   /// A [Map] from element name to the corresponding [TextStyle] object.
-  Map<String, TextStyle?> get styles => _styles;
+  Map<String, TextStyle?> get styles => Map<String, TextStyle?>.unmodifiable(_styles);
   final Map<String, TextStyle?> _styles;
 
   @override

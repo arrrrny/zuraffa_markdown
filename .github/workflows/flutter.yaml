@@ -35,6 +35,8 @@ jobs:
         run: dart run scripts/api_snapshot.dart --check
       - name: Activate zuraffa_codegen
         run: dart pub global activate zuraffa_codegen 8.0.0-dev.51
+      - name: Add the pub cache bin to PATH
+        run: echo "${PUB_CACHE:-$HOME/.pub-cache}/bin" >> "$GITHUB_PATH"
       - name: Proof check
         run: zfa proof check
       - name: TDD evidence
