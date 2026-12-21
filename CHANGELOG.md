@@ -1,3 +1,8 @@
+## 8.0.0-dev.58 - 2026-12-21
+
+### Changed
+- Mono-version alignment to 8.0.0-dev.58: fleet deps and mutation toolchain floors move together.
+
 ## 8.0.0-dev.1 - 2026-12-15
 
 * **Added: Zuraffa v8 UI integration** (#138). The package now depends on `zuraffa_ui` and resolves its default style sheet from the v8 semantic token set: `MarkdownStyleSheet.fromZfaTokens` maps a `ZfaThemeTokens` (colors, typography, spacing) onto every Markdown element, `zfaThemeTokensOf` reads the ambient `ZfaThemeScope` or derives tokens from a `ZfaTheme`, and the theme fallback prefers them over the `material_ui`/SDK resolution. An application on the v8 stack therefore renders Markdown with the same tokens as the rest of its UI.
