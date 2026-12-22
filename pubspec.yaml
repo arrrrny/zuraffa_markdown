@@ -29,9 +29,9 @@ dev_dependencies:
     sdk: flutter
   leak_tracker_flutter_testing: ^3.0.10
   mockito: ^5.7.0
-  mutation_test: ^1.8.1
   standard_message_codec: ^0.0.1+4
   zuraffa_mutation_gate: ^0.18.2
+  zuraffa_mutation_test: ^2.0.2
 
 topics:
   - markdown
