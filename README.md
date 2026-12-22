@@ -475,7 +475,7 @@ import 'package:markdown/markdown.dart' as md;
 
 The `Img` tag only supports the following image locations:
 
-* From the network: Use a URL prefixed by either `http://` or `https://`.
+* From the network: Use a URL prefixed by either `https://` or `https://`.
 
 * From local files on the device: Use an absolute path to the file, for example by
   concatenating the file name with the path returned by a known storage location,
