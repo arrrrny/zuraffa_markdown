@@ -703,7 +703,13 @@ void defineTests() {
     test('copyWith rejects a scaler and a scale factor together', () {
       expect(
         () => MarkdownStyleSheet().copyWith(textScaler: const TextScaler.linear(2), textScaleFactor: 2),
-        throwsA(isA<AssertionError>()),
+        throwsA(
+          isA<AssertionError>().having(
+            (AssertionError error) => error.message,
+            'message',
+            'copyWith cannot take both textScaler and textScaleFactor.',
+          ),
+        ),
       );
     });
   });

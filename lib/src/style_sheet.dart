@@ -612,10 +612,7 @@ class MarkdownStyleSheet {
     TextScaler? textScaler,
     StrutStyle? strutStyle,
   }) {
-    assert(
-      textScaler == null || textScaleFactor == null,
-      'textScaleFactor is deprecated and cannot be specified when textScaler is specified.',
-    );
+    assert(textScaler == null || textScaleFactor == null, 'copyWith cannot take both textScaler and textScaleFactor.');
     // If either of textScaler or textScaleFactor is non-null, pass null for the
     // other instead of the previous value, since only one is allowed.
     final TextScaler? newTextScaler = textScaler ?? (textScaleFactor == null ? this.textScaler : null);
