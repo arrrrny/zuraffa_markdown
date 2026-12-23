@@ -29,7 +29,38 @@
     <file>lib/src/zfa_sdui.dart</file>
     <file>lib/src/zfa_theme.dart</file>
   </files>
+  <exclude>
+    <!--
+      Three mutants no test can distinguish, each excluded at its exact
+      source text so the rest of the file stays in the sweep:
+
+      1. anchor.dart's punctuation class spells `*+,`. The `+ -> -` mutant
+         rewrites it as `*-,`, a character RANGE from `*` to `,` that is the
+         same set {*, +, ,} - an equivalent mutant, not an untested decision.
+      2. _functions_io.dart's ImageBuilder typedef is
+         `Widget Function(Uri, String?, double?, double?)`. Swapping the two
+         IDENTICALLY typed parameters leaves the function type unchanged:
+         equivalent. (A tear-off assignment in the test still pins the order
+         the engine can no longer grade.)
+      3. kFallbackStyle branches on `Platform.isIOS || Platform.isMacOS`.
+         dart:io's Platform cannot be overridden, so on the Linux runner both
+         are false and every mutant of that decision is unobservable there;
+         the two style sheets are covered through their explicit
+         MarkdownStyleSheetBaseTheme branches instead.
+    -->
+    <regex pattern="(?&lt;=\$%&amp;\(\)\*)\+"/>
+    <regex pattern="Widget Function\(Uri uri, String\? imageDirectory, double\? width, double\? height\)"/>
+    <regex pattern="result = \(Platform\.isIOS \|\| Platform\.isMacOS\) \?"/>
+  </exclude>
   <commands>
-    <command group="test" expected-return="0" working-directory="." timeout="900">flutter test --concurrency=2</command>
+    <!--
+      The aggregated suite, not the test directory: `flutter test test/`
+      compiles each of the 47 test files separately (~197 s here, ~64 s per
+      mutant on a CI runner), while test/all.dart registers the same 606 tests
+      in one process (~46 s here). The sweep runs this command once per mutant,
+      so the compile count is the sweep's cost: measured 4.3x faster, which is
+      what keeps a weighted shard inside the job's 360-minute cap.
+    -->
+    <command group="test" expected-return="0" working-directory="." timeout="900">flutter test --concurrency=2 test/all.dart</command>
   </commands>
 </mutations>

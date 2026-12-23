@@ -96,4 +96,5 @@ jobs:
           ./scripts/mutation_gate.sh --run mutation-scope.xml
           --weights mutation-weights.txt
           --shard ${{ matrix.shard }}/4
+          --engine-arg=--fail-fast-tests
           --out mutation-out/shard-${{ matrix.shard }}
