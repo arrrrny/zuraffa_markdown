@@ -6,7 +6,7 @@ description: A Markdown renderer for Flutter with first-class material_ui suppor
 repository: https://github.com/arrrrny/zuraffa_markdown
 issue_tracker: https://github.com/arrrrny/zuraffa_markdown/issues
 documentation: https://pub.dev/documentation/zuraffa_markdown/latest/
-version: 8.0.0-dev.61
+version: 8.0.0-dev.63
 
 environment:
   sdk: ^3.13.0
@@ -20,10 +20,10 @@ dependencies:
   material_ui: ^1.11.1
   meta: ^1.16.0
   path: ^1.9.1
-  zuraffa_ui: ^8.0.0-dev.61
+  zuraffa_ui: ^8.0.0-dev.63
 
 dev_dependencies:
-  zuraffa_ci: ^1.5.5
+  zuraffa_ci: ^1.5.7
   api_summary: ^1.3.1
   analyzer: ^14.7.0
   flutter_lints: ^6.0.0
@@ -31,9 +31,9 @@ dev_dependencies:
     sdk: flutter
   leak_tracker_flutter_testing: ^3.0.10
   mockito: ^5.7.0
-  zuraffa_mutation_test: ^2.0.4
+  zuraffa_mutation_test: ^2.0.5
   standard_message_codec: ^0.0.1+4
-  zuraffa_mutation_gate: ^0.18.6
+  zuraffa_mutation_gate: ^0.18.7
 
 topics:
   - markdown
@@ -57,4 +57,5 @@ formatter:
 # dependency_overrides are stripped on publish.
 dependency_overrides:
   xml: 7.2.0
+
 
