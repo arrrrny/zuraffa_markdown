@@ -680,7 +680,6 @@ void defineTests() {
       expect(states, <bool>[false, true]);
     });
   });
-
 }
 
 class _RecordingBuilder extends MarkdownElementBuilder {
