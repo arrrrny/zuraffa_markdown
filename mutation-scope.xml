@@ -44,9 +44,16 @@
          the engine can no longer grade.)
       3. kFallbackStyle branches on `Platform.isIOS || Platform.isMacOS`.
          dart:io's Platform cannot be overridden, so on the Linux runner both
-         are false and every mutant of that decision is unobservable there;
-         the two style sheets are covered through their explicit
-         MarkdownStyleSheetBaseTheme branches instead.
+         operands are false and the `|| -> &&` mutant is unobservable there
+         (both forms are false). The engine's NEGATION rewrites of the same
+         decision are observable on Linux, though:
+         `(!(Platform.isIOS) || Platform.isMacOS)` and
+         `(Platform.isIOS || !(Platform.isMacOS))` both evaluate true and flip
+         the sheet to Cupertino. A <regex> exclusion is a range over the whole
+         match span, so it hides those together with the equivalent mutant -
+         this is a documented range, not an equivalence proof. The platform
+         test in test/theme_family_test.dart asserts the resolved sheet, so
+         narrowing the pattern later is safe.
     -->
     <regex pattern="(?&lt;=\$%&amp;\(\)\*)\+"/>
     <regex pattern="Widget Function\(Uri uri, String\? imageDirectory, double\? width, double\? height\)"/>
@@ -59,7 +66,9 @@
       mutant on a CI runner), while test/all.dart registers the same 606 tests
       in one process (~46 s here). The sweep runs this command once per mutant,
       so the compile count is the sweep's cost: measured 4.3x faster, which is
-      what keeps a weighted shard inside the job's 360-minute cap.
+      what keeps a weighted shard inside the job's 360-minute cap. The
+      registration list itself is guarded by a test in test/all.dart, so a new
+      VM test file cannot silently fall out of the sweep.
     -->
     <command group="test" expected-return="0" working-directory="." timeout="900">flutter test --concurrency=2 test/all.dart</command>
   </commands>

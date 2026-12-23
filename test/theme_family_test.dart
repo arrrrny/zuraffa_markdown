@@ -1,10 +1,12 @@
+import 'dart:io';
+
 import 'package:cupertino_ui/cupertino_ui.dart' as cupertino_ui;
 // ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart' as sdk_cupertino;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart' as sdk;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/widgets.dart' show RichText, InlineSpan;
+import 'package:flutter/widgets.dart' show BuildContext, Builder, InlineSpan, RichText;
 import 'package:material_ui/material_ui.dart' as mui;
 import 'package:zuraffa_markdown/zuraffa_markdown.dart';
 
@@ -86,15 +88,31 @@ void defineTests() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('platform base theme resolves without throwing under either app', (tester) async {
+  testWidgets('platform base theme resolves to the platform sheet', (tester) async {
+    late BuildContext context;
     await tester.pumpWidget(
       sdk.MaterialApp(
         theme: sdk.ThemeData(),
-        home: const sdk.Scaffold(
-          body: Markdown(data: 'plain text', styleSheetTheme: MarkdownStyleSheetBaseTheme.platform),
+        home: sdk.Scaffold(
+          body: Builder(
+            builder: (BuildContext c) {
+              context = c;
+              return const Markdown(data: 'plain text', styleSheetTheme: MarkdownStyleSheetBaseTheme.platform);
+            },
+          ),
         ),
       ),
     );
     expect(tester.takeException(), isNull);
+    // The runner is Linux, where neither Platform.isIOS nor Platform.isMacOS
+    // holds, so the platform base theme must resolve to the Material sheet -
+    // not the Cupertino one. Negation rewrites of that decision flip it to
+    // Cupertino on Linux and are observable here.
+    final MarkdownStyleSheet expected = (Platform.isIOS || Platform.isMacOS)
+        ? MarkdownStyleSheet.fromSdkCupertinoTheme(sdk_cupertino.CupertinoTheme.of(context))
+        : MarkdownStyleSheet.fromSdkTheme(sdk.Theme.of(context));
+    final s = _leafStyle(tester);
+    expect(s, contains('size=${expected.p!.fontSize}'));
+    expect(s, contains('color=${expected.p!.color}'));
   });
 }
