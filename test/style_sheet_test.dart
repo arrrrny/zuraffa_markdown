@@ -5,6 +5,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zuraffa_markdown/zuraffa_markdown.dart';
+import 'package:zuraffa_ui/dynamic_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'utils.dart';
@@ -571,6 +572,139 @@ void defineTests() {
           CupertinoColors.systemGrey4.darkColor,
         );
       });
+    });
+  });
+
+  group('Style Sheet mutation regressions', () {
+    test('tableMaxColumnWidth accepts zero and rejects a negative width', () {
+      expect(MarkdownStyleSheet(tableMaxColumnWidth: 0).tableMaxColumnWidth, 0);
+      expect(
+        () => MarkdownStyleSheet(tableMaxColumnWidth: -1),
+        throwsA(
+          isA<AssertionError>().having(
+            (AssertionError error) => error.message,
+            'message',
+            'tableMaxColumnWidth must be non-negative.',
+          ),
+        ),
+      );
+    });
+
+    testWidgets('fromTheme asserts that bodyMedium carries a fontSize', (WidgetTester tester) async {
+      final ThemeData theme = ThemeData.light().copyWith(textTheme: const TextTheme(bodyMedium: TextStyle()));
+      expect(() => MarkdownStyleSheet.fromTheme(theme), throwsA(isA<AssertionError>()));
+    });
+
+    testWidgets('fromTheme stamps the code block radius', (WidgetTester tester) async {
+      final MarkdownStyleSheet sheet = MarkdownStyleSheet.fromTheme(ThemeData.light().copyWith(textTheme: textTheme));
+      expect((sheet.codeblockDecoration! as BoxDecoration).borderRadius, BorderRadius.circular(2.0));
+    });
+
+    test('fromZfaTokens falls back to a 14px body', () {
+      final MarkdownStyleSheet sheet = MarkdownStyleSheet.fromZfaTokens(
+        ZfaThemeTokens(
+          colors: const <String, Color>{},
+          typography: const <String, TextStyle>{'text.body': TextStyle()},
+          spacing: UiSpacing.fromTrusted(),
+        ),
+      );
+      expect(sheet.p!.fontSize, isNull);
+      expect(sheet.code!.fontSize, 14 * 0.85);
+    });
+
+    testWidgets('fromCupertinoTheme asserts that the text style carries a fontSize', (WidgetTester tester) async {
+      const CupertinoThemeData theme = CupertinoThemeData(textTheme: CupertinoTextThemeData(textStyle: TextStyle()));
+      expect(() => MarkdownStyleSheet.fromCupertinoTheme(theme), throwsA(isA<AssertionError>()));
+    });
+
+    testWidgets('fromCupertinoTheme maps the default metrics', (WidgetTester tester) async {
+      final MarkdownStyleSheet sheet = MarkdownStyleSheet.fromCupertinoTheme(
+        const CupertinoThemeData(brightness: Brightness.light),
+      );
+      expect(sheet.listIndent, 24);
+      expect(sheet.tableCellsPadding, const EdgeInsets.fromLTRB(16, 8, 16, 8));
+      expect(sheet.blockquotePadding, const EdgeInsets.only(left: 16));
+      expect(sheet.codeblockPadding, const EdgeInsets.all(8));
+    });
+
+    testWidgets('fromCupertinoTheme resolves the dark greys', (WidgetTester tester) async {
+      final MarkdownStyleSheet sheet = MarkdownStyleSheet.fromCupertinoTheme(
+        const CupertinoThemeData(brightness: Brightness.dark),
+      );
+      expect((sheet.tableCellsDecoration! as BoxDecoration).color, CupertinoColors.systemGrey6.darkColor);
+      expect((sheet.codeblockDecoration! as BoxDecoration).color, CupertinoColors.systemGrey6.darkColor);
+      expect(
+        ((sheet.blockquoteDecoration! as BoxDecoration).border! as Border).left.color,
+        CupertinoColors.systemGrey4.darkColor,
+      );
+      expect(
+        ((sheet.horizontalRuleDecoration! as BoxDecoration).border! as Border).top.color,
+        CupertinoColors.systemGrey4.darkColor,
+      );
+    });
+
+    testWidgets('fromCupertinoTheme resolves the light greys', (WidgetTester tester) async {
+      final MarkdownStyleSheet sheet = MarkdownStyleSheet.fromCupertinoTheme(
+        const CupertinoThemeData(brightness: Brightness.light),
+      );
+      expect((sheet.tableCellsDecoration! as BoxDecoration).color, CupertinoColors.systemGrey6.color);
+      expect((sheet.codeblockDecoration! as BoxDecoration).color, CupertinoColors.systemGrey6.color);
+      expect(
+        ((sheet.blockquoteDecoration! as BoxDecoration).border! as Border).left.color,
+        CupertinoColors.systemGrey4.color,
+      );
+      expect(
+        ((sheet.horizontalRuleDecoration! as BoxDecoration).border! as Border).top.color,
+        CupertinoColors.systemGrey4.color,
+      );
+    });
+
+    testWidgets('largeFromTheme asserts that bodyMedium carries a fontSize', (WidgetTester tester) async {
+      final ThemeData theme = ThemeData.light().copyWith(textTheme: const TextTheme(bodyMedium: TextStyle()));
+      expect(() => MarkdownStyleSheet.largeFromTheme(theme), throwsA(isA<AssertionError>()));
+    });
+
+    testWidgets('largeFromTheme derives the code style and the default metrics', (WidgetTester tester) async {
+      final ThemeData theme = ThemeData.light().copyWith(
+        textTheme: const TextTheme(bodyMedium: TextStyle(fontSize: 20.0)),
+      );
+      final MarkdownStyleSheet sheet = MarkdownStyleSheet.largeFromTheme(theme);
+      expect(sheet.code!.fontSize, 17.0);
+      expect(sheet.blockSpacing, 8.0);
+      expect(sheet.listIndent, 24.0);
+      expect(sheet.tablePadding, const EdgeInsets.only(bottom: 4.0));
+      expect(sheet.tableCellsPadding, const EdgeInsets.fromLTRB(16, 8, 16, 8));
+      expect(sheet.blockquotePadding, const EdgeInsets.only(left: 12, top: 4, bottom: 4));
+      expect(sheet.codeblockPadding, const EdgeInsets.all(8.0));
+      expect((sheet.codeblockDecoration! as BoxDecoration).borderRadius, BorderRadius.circular(2.0));
+      expect(((sheet.horizontalRuleDecoration! as BoxDecoration).border! as Border).top.width, 5.0);
+    });
+
+    test('hashCode distinguishes sheets that differ', () {
+      final MarkdownStyleSheet first = MarkdownStyleSheet(listIndent: 1);
+      final MarkdownStyleSheet second = MarkdownStyleSheet(listIndent: 2);
+      expect(first, isNot(equals(second)));
+      expect(first.hashCode, isNot(second.hashCode));
+    });
+
+    test('blockSpacingByTag takes part in equality and hashCode', () {
+      final MarkdownStyleSheet first = MarkdownStyleSheet(blockSpacingByTag: <String, double>{'p': 1});
+      final MarkdownStyleSheet same = MarkdownStyleSheet(blockSpacingByTag: <String, double>{'p': 1});
+      final MarkdownStyleSheet other = MarkdownStyleSheet(blockSpacingByTag: <String, double>{'p': 2});
+      expect(first, same);
+      expect(first.hashCode, same.hashCode);
+      expect(first, isNot(other));
+      expect(first.hashCode, isNot(other.hashCode));
+      final MarkdownStyleSheet keyOnly = MarkdownStyleSheet(blockSpacingByTag: <String, double>{'q': 1});
+      expect(first, isNot(keyOnly));
+      expect(first.hashCode, isNot(keyOnly.hashCode));
+    });
+
+    test('copyWith rejects a scaler and a scale factor together', () {
+      expect(
+        () => MarkdownStyleSheet().copyWith(textScaler: const TextScaler.linear(2), textScaleFactor: 2),
+        throwsA(isA<AssertionError>()),
+      );
     });
   });
 }

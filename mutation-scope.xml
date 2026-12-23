@@ -58,6 +58,15 @@
     <regex pattern="(?&lt;=\$%&amp;\(\)\*)\+"/>
     <regex pattern="Widget Function\(Uri uri, String\? imageDirectory, double\? width, double\? height\)"/>
     <regex pattern="result = \(Platform\.isIOS \|\| Platform\.isMacOS\) \?"/>
+    <!--
+      4. copyWith's textScaler/textScaleFactor assert duplicates the
+         constructor's: both test `textScaler == null || textScaleFactor ==
+         null` over the values copyWith passes on, with the same message, so
+         removing copyWith's copy still throws from the constructor. The
+         pattern is anchored on the `{` that opens copyWith's body so it
+         cannot hide a mutant of the constructor's own assert.
+    -->
+    <regex pattern="\{\s*assert\(\s*textScaler == null \|\| textScaleFactor == null"/>
   </exclude>
   <commands>
     <!--
