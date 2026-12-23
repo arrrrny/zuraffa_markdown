@@ -5,18 +5,18 @@ packages:
     dependency: transitive
     description:
       name: _fe_analyzer_shared
-      sha256: "1c5591cc6f252d5f440d96ab87c03e43504be552a3fa49d7cb7563f04c51fb0a"
+      sha256: "382eb47d696a0c17fe583f2542aa5492e0d52573c817d9e3ad626a02844e5a4e"
       url: "https://pub.dev"
     source: hosted
-    version: "111.0.0"
+    version: "112.0.0"
   analyzer:
     dependency: "direct dev"
     description:
       name: analyzer
-      sha256: "6c39bd5486a310e56217bed7cb1691377959f31be4227e41750107db7e6dd55c"
+      sha256: "6efeb296e805e7e4b67d1685193ffb6a34eb39486b16bdfc8e38b31e59ccb946"
       url: "https://pub.dev"
     source: hosted
-    version: "14.7.0"
+    version: "14.8.0"
   api_summary:
     dependency: "direct dev"
     description:
@@ -440,14 +440,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "5.8.1"
-  mutation_test:
-    dependency: "direct dev"
-    description:
-      name: mutation_test
-      sha256: "016d5a217e344c09397d770db244a9a648961d2fd4c1c80b958faf887904ae90"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.8.1"
   native_toolchain_c:
     dependency: transitive
     description:
@@ -857,10 +849,18 @@ packages:
     dependency: "direct dev"
     description:
       name: zuraffa_mutation_gate
-      sha256: "64fe2af0eea7cb64c80967934e9bd721446d47ae311cf67c15cd4fd6d4de2e41"
+      sha256: af5d7d94e5a37d6204c7e4010dd5448eccd4f9309e90f7fbba3f5c620c022c7b
       url: "https://pub.dev"
     source: hosted
-    version: "0.18.2"
+    version: "0.18.5"
+  zuraffa_mutation_test:
+    dependency: "direct dev"
+    description:
+      name: zuraffa_mutation_test
+      sha256: "7bbf1a45ffb87af8cca3df1375a1f24792d1af1e200ff440a618998987a34135"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.0.3"
   zuraffa_ui:
     dependency: "direct main"
     description:
