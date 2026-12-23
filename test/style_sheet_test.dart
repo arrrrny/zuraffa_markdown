@@ -421,5 +421,156 @@ void defineTests() {
       expect(copy.textScaler, const TextScaler.linear(newScaleFactor));
       expect(copy.textScaleFactor, newScaleFactor);
     });
+
+    // The tests below pin the exact values the mutation sweep flips in this
+    // file: a boundary, an assert's message, and the defaults each factory
+    // hands to a sheet. A mutant that changes one of them is a behavior
+    // change, not an equivalent rewrite, so each is asserted directly.
+    group('mutation coverage', () {
+      testWidgets('tableMaxColumnWidth accepts zero and keeps its assert message', (WidgetTester tester) async {
+        expect(() => MarkdownStyleSheet(tableMaxColumnWidth: 0), returnsNormally);
+        expect(
+          () => MarkdownStyleSheet(tableMaxColumnWidth: -10),
+          throwsA(
+            isA<AssertionError>().having(
+              (AssertionError error) => error.message.toString(),
+              'message',
+              contains('tableMaxColumnWidth must be non-negative.'),
+            ),
+          ),
+        );
+      });
+
+      testWidgets('fromTheme asserts a bodyMedium carrying a font size', (WidgetTester tester) async {
+        expect(
+          () => MarkdownStyleSheet.fromTheme(ThemeData(textTheme: const TextTheme(bodyMedium: TextStyle()))),
+          throwsAssertionError,
+        );
+      });
+
+      testWidgets('largeFromTheme asserts a bodyMedium carrying a font size', (WidgetTester tester) async {
+        expect(
+          () => MarkdownStyleSheet.largeFromTheme(ThemeData(textTheme: const TextTheme(bodyMedium: TextStyle()))),
+          throwsAssertionError,
+        );
+      });
+
+      testWidgets('fromCupertinoTheme asserts a text style carrying a font size', (WidgetTester tester) async {
+        expect(
+          () => MarkdownStyleSheet.fromCupertinoTheme(
+            const CupertinoThemeData(textTheme: CupertinoTextThemeData(textStyle: TextStyle())),
+          ),
+          throwsAssertionError,
+        );
+      });
+
+      testWidgets('fromTheme pins the code block geometry', (WidgetTester tester) async {
+        final MarkdownStyleSheet style = MarkdownStyleSheet.fromTheme(ThemeData.light().copyWith(textTheme: textTheme));
+
+        final BoxDecoration codeblock = style.codeblockDecoration! as BoxDecoration;
+        expect(codeblock.borderRadius, BorderRadius.circular(2.0));
+        expect(codeblock.color, isNotNull);
+      });
+
+      testWidgets('fromTheme pins its spacing defaults', (WidgetTester tester) async {
+        final MarkdownStyleSheet style = MarkdownStyleSheet.fromTheme(ThemeData.light().copyWith(textTheme: textTheme));
+
+        expect(style.listIndent, 24.0);
+        expect(style.tablePadding, const EdgeInsets.only(bottom: 4.0));
+        expect(style.tableCellsPadding, const EdgeInsets.fromLTRB(16, 8, 16, 8));
+        expect(style.blockquotePadding, const EdgeInsets.only(left: 12, top: 4, bottom: 4));
+        expect(style.codeblockPadding, const EdgeInsets.all(8.0));
+      });
+
+      testWidgets('largeFromTheme pins its scaled body and large defaults', (WidgetTester tester) async {
+        final ThemeData theme = ThemeData.light().copyWith(textTheme: textTheme);
+        final MarkdownStyleSheet style = MarkdownStyleSheet.largeFromTheme(theme);
+
+        expect(style.code!.fontSize, theme.textTheme.bodyMedium!.fontSize! * 0.85);
+        expect(style.blockSpacing, 8.0);
+        expect(style.listIndent, 24.0);
+        expect(style.tablePadding, const EdgeInsets.only(bottom: 4.0));
+        expect(style.tableCellsPadding, const EdgeInsets.fromLTRB(16, 8, 16, 8));
+        expect(style.blockquotePadding, const EdgeInsets.only(left: 12, top: 4, bottom: 4));
+        expect(style.codeblockPadding, const EdgeInsets.all(8.0));
+        expect((style.codeblockDecoration! as BoxDecoration).borderRadius, BorderRadius.circular(2.0));
+      });
+
+      testWidgets('copyWith rejects a scaler and a scale factor together', (WidgetTester tester) async {
+        final MarkdownStyleSheet sheet = MarkdownStyleSheet(textScaler: const TextScaler.linear(1));
+
+        expect(() => sheet.copyWith(textScaler: const TextScaler.linear(2), textScaleFactor: 2), throwsAssertionError);
+      });
+
+      testWidgets('merge keeps the other scale factor and drops the scaler', (WidgetTester tester) async {
+        final MarkdownStyleSheet base = MarkdownStyleSheet.fromTheme(ThemeData.light().copyWith(textTheme: textTheme));
+        final MarkdownStyleSheet other = MarkdownStyleSheet(textScaleFactor: 2);
+
+        // Passing both the scaler and the factor to copyWith would trip its
+        // assert, so a normal merge is itself the assertion.
+        final MarkdownStyleSheet merged = base.merge(other);
+
+        expect(merged.textScaleFactor, 2);
+        expect(merged.textScaler, const TextScaler.linear(2));
+      });
+
+      testWidgets('hashCode separates different sheets', (WidgetTester tester) async {
+        final MarkdownStyleSheet first = MarkdownStyleSheet(p: const TextStyle(fontSize: 10));
+        final MarkdownStyleSheet second = MarkdownStyleSheet(p: const TextStyle(fontSize: 11));
+
+        expect(first.hashCode, isNot(second.hashCode));
+      });
+
+      testWidgets('blockSpacingByTag participates in equality by content', (WidgetTester tester) async {
+        final MarkdownStyleSheet a = MarkdownStyleSheet(blockSpacingByTag: <String, double>{'p': 1});
+        final MarkdownStyleSheet same = MarkdownStyleSheet(blockSpacingByTag: <String, double>{'p': 1});
+        final MarkdownStyleSheet longer = MarkdownStyleSheet(blockSpacingByTag: <String, double>{'p': 1, 'li': 2});
+        final MarkdownStyleSheet different = MarkdownStyleSheet(blockSpacingByTag: <String, double>{'p': 2});
+
+        expect(a, same);
+        expect(a.hashCode, same.hashCode);
+        expect(a, isNot(longer));
+        expect(a, isNot(different));
+      });
+
+      testWidgets('Cupertino sheet pins its defaults and its light colors', (WidgetTester tester) async {
+        final MarkdownStyleSheet style = MarkdownStyleSheet.fromCupertinoTheme(
+          const CupertinoThemeData(brightness: Brightness.light),
+        );
+
+        expect(style.listIndent, 24);
+        expect(style.tableCellsPadding, const EdgeInsets.fromLTRB(16, 8, 16, 8));
+
+        expect(style.a!.color, CupertinoColors.link.color);
+        expect((style.tableCellsDecoration! as BoxDecoration).color, CupertinoColors.systemGrey6.color);
+        expect(
+          ((style.blockquoteDecoration! as BoxDecoration).border! as Border).left.color,
+          CupertinoColors.systemGrey4.color,
+        );
+        expect((style.codeblockDecoration! as BoxDecoration).color, CupertinoColors.systemGrey6.color);
+        expect(
+          ((style.horizontalRuleDecoration! as BoxDecoration).border! as Border).top.color,
+          CupertinoColors.systemGrey4.color,
+        );
+      });
+
+      testWidgets('Cupertino sheet pins its dark colors', (WidgetTester tester) async {
+        final MarkdownStyleSheet style = MarkdownStyleSheet.fromCupertinoTheme(
+          const CupertinoThemeData(brightness: Brightness.dark),
+        );
+
+        expect(style.a!.color, CupertinoColors.link.darkColor);
+        expect((style.tableCellsDecoration! as BoxDecoration).color, CupertinoColors.systemGrey6.darkColor);
+        expect(
+          ((style.blockquoteDecoration! as BoxDecoration).border! as Border).left.color,
+          CupertinoColors.systemGrey4.darkColor,
+        );
+        expect((style.codeblockDecoration! as BoxDecoration).color, CupertinoColors.systemGrey6.darkColor);
+        expect(
+          ((style.horizontalRuleDecoration! as BoxDecoration).border! as Border).top.color,
+          CupertinoColors.systemGrey4.darkColor,
+        );
+      });
+    });
   });
 }
