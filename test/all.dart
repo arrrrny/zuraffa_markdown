@@ -2,6 +2,10 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
 import '_functions_io_test.dart' as functions_io_test;
 import 'accessibility_test.dart' as accessibility_test;
 import 'alert_syntax_test.dart' as alert_syntax_test;
@@ -34,6 +38,7 @@ import 'scrollable_test.dart' as scrollable_test;
 import 'selectable_multi_block_test.dart' as selectable_multi_block_test;
 import 'selection_area_compatibility_test.dart' as selection_area_test;
 import 'selection_controls_test.dart' as selection_controls_test;
+import 'selection_join_test.dart' as selection_join_test;
 import 'style_sheet_test.dart' as style_sheet_test;
 import 'syntax_configuration_test.dart' as syntax_configuration_test;
 import 'syntax_highlighter_test.dart' as syntax_highlighter_test;
@@ -49,7 +54,40 @@ import 'widget_test.dart' as widget_test;
 import 'zfa_sdui_test.dart' as zfa_sdui_test;
 import 'zfa_theme_test.dart' as zfa_theme_test;
 
+/// Whether [source] declares a `@TestOn` selector that excludes the VM.
+///
+/// `flutter test` discovers `*_test.dart` recursively, but the aggregated suite
+/// can only import the files that run on the VM: `@TestOn('browser')` and
+/// `@TestOn('chrome')` files must stay out, while a `vm` alternative
+/// (`@TestOn('vm || chrome')`) still runs here.
+bool _isBrowserOnly(String source) {
+  final Iterable<RegExpMatch> annotations = RegExp(r'''@TestOn\(\s*(['"])(.*?)\1\s*\)''').allMatches(source);
+  return annotations.any((RegExpMatch annotation) {
+    final List<String> platforms = annotation.group(2)!.split(RegExp(r'\s*(?:\|\||&&)\s*'));
+    return !platforms.any((String platform) => platform.trim() == 'vm');
+  });
+}
+
 void main() {
+  test('every VM test file is registered in the aggregated suite', () {
+    // The mutation sweep runs only this file, so a test file missing from it
+    // silently drops out of the sweep. Browser-only files cannot run here.
+    final String self = File('test/all.dart').readAsStringSync();
+    final List<String> vmTests =
+        Directory('test')
+            .listSync(recursive: true)
+            .whereType<File>()
+            .map((File file) => file.path.substring('test/'.length))
+            .where((String name) => name.endsWith('_test.dart'))
+            .where((String name) => !_isBrowserOnly(File('test/$name').readAsStringSync()))
+            .toList()
+          ..sort();
+    expect(vmTests, isNotEmpty);
+    for (final String name in vmTests) {
+      expect(self.contains("import '$name'"), isTrue, reason: '$name is not imported by test/all.dart');
+    }
+  });
+
   accessibility_test.defineTests();
   alert_syntax_test.defineTests();
   anchor_test.defineTests();
@@ -82,6 +120,7 @@ void main() {
   selectable_multi_block_test.defineTests();
   selection_area_test.defineTests();
   selection_controls_test.defineTests();
+  selection_join_test.defineTests();
   style_sheet_test.defineTests();
   syntax_configuration_test.defineTests();
   syntax_highlighter_test.defineTests();
