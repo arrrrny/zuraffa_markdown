@@ -17,7 +17,7 @@ void defineTests() {
       // A compile-time check of the parameter order: a reordered typedef no
       // longer accepts this tear-off.
       const ImageBuilder builder = kDefaultImageBuilder;
-      expect(builder, isNotNull);
+      expect(builder, same(kDefaultImageBuilder));
     });
 
     test('the default image builder decodes a data image URI', () {

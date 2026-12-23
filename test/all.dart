@@ -2,6 +2,10 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
 import '_functions_io_test.dart' as functions_io_test;
 import 'accessibility_test.dart' as accessibility_test;
 import 'alert_syntax_test.dart' as alert_syntax_test;
@@ -51,6 +55,25 @@ import 'zfa_sdui_test.dart' as zfa_sdui_test;
 import 'zfa_theme_test.dart' as zfa_theme_test;
 
 void main() {
+  test('every VM test file is registered in the aggregated suite', () {
+    // The mutation sweep runs only this file, so a test file missing from it
+    // silently drops out of the sweep. Browser-only files cannot run here.
+    final String self = File('test/all.dart').readAsStringSync();
+    final List<String> vmTests =
+        Directory('test')
+            .listSync()
+            .whereType<File>()
+            .map((File file) => file.uri.pathSegments.last)
+            .where((String name) => name.endsWith('_test.dart'))
+            .where((String name) => !File('test/$name').readAsStringSync().contains("@TestOn('browser')"))
+            .toList()
+          ..sort();
+    expect(vmTests, isNotEmpty);
+    for (final String name in vmTests) {
+      expect(self.contains("import '$name'"), isTrue, reason: '$name is not imported by test/all.dart');
+    }
+  });
+
   accessibility_test.defineTests();
   alert_syntax_test.defineTests();
   anchor_test.defineTests();
