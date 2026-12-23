@@ -5,6 +5,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zuraffa_markdown/src/anchor.dart';
 import 'package:zuraffa_markdown/zuraffa_markdown.dart';
 
 import 'utils.dart';
@@ -12,6 +13,21 @@ import 'utils.dart';
 void main() => defineTests();
 
 void defineTests() {
+  group('markdownAnchorId', () {
+    test('drops HTML tags of any length and an HTML comment', () {
+      expect(markdownAnchorId('<strong>Hello</strong>'), 'hello');
+      expect(markdownAnchorId('<!-- note -->Hello'), 'hello');
+    });
+
+    test('drops <, =, *, / and + as punctuation', () {
+      expect(markdownAnchorId('a < b = c * d / e + f'), 'a--b--c--d--e--f');
+    });
+
+    test('drops general and supplemental punctuation block characters', () {
+      expect(markdownAnchorId('a\u2013b\u2E10c'), 'abc');
+    });
+  });
+
   group('Anchors', () {
     testWidgets('a fragment link scrolls its heading into view in a lazy list', (WidgetTester tester) async {
       final List<String?> tapped = <String?>[];

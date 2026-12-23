@@ -318,7 +318,7 @@ package:material_ui/src/theme_data.dart (^1.11.1):
   ThemeData@2 (referenced)
 package:zuraffa_ast/src/ast/ui_node.dart:
   SlotUiNode (referenced)
-package:zuraffa_ui/src/ast/ui_theme_tokens.dart (^8.0.0-dev.61):
+package:zuraffa_ui/src/ast/ui_theme_tokens.dart (^8.0.0-dev.63):
   ZfaThemeTokens (referenced)
-package:zuraffa_ui/src/registry/zfa_widget_registry.dart (^8.0.0-dev.61):
+package:zuraffa_ui/src/registry/zfa_widget_registry.dart (^8.0.0-dev.63):
   ZfaWidgetRegistry (referenced)

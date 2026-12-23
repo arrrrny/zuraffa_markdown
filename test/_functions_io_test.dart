@@ -2,6 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'package:flutter/cupertino.dart' as sdk_cupertino;
+import 'package:flutter/material.dart' as sdk_material;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_markdown/src/_functions_io.dart';
@@ -11,11 +13,19 @@ void main() => defineTests();
 
 void defineTests() {
   group('IO platform functions', () {
+    test('the default image builder matches the ImageBuilder typedef', () {
+      // A compile-time check of the parameter order: a reordered typedef no
+      // longer accepts this tear-off.
+      const ImageBuilder builder = kDefaultImageBuilder;
+      expect(builder, same(kDefaultImageBuilder));
+    });
+
     test('the default image builder decodes a data image URI', () {
       final Widget widget = kDefaultImageBuilder(Uri.parse('data:image/png;base64,iVBORw0KGgo='), null, 10, 20);
 
       expect(widget, isA<Image>());
       final Image image = widget as Image;
+      expect(image.image, isA<MemoryImage>());
       expect(image.width, 10);
       expect(image.height, 20);
     });
@@ -25,6 +35,77 @@ void defineTests() {
 
       expect(widget, isA<Text>());
       expect((widget as Text).data, 'hello');
+    });
+
+    test('the default image builder leaves a non-text, non-image data URI empty', () {
+      final Widget widget = kDefaultImageBuilder(Uri.parse('data:application/json;charset=utf-8,{}'), null, null, null);
+
+      expect(widget, isA<SizedBox>());
+    });
+
+    test('the default image builder renders a resource URI as an asset', () {
+      final Widget widget = kDefaultImageBuilder(Uri.parse('resource:///images/logo.png'), null, 10, 20);
+
+      expect(widget, isA<Image>());
+      expect((widget as Image).image, isA<AssetImage>());
+    });
+
+    test('an http or https URI is a network image and is not prefixed by the image directory', () {
+      for (final String url in <String>['http://example.com/a.png', 'https://example.com/a.png']) {
+        final Widget widget = kDefaultImageBuilder(Uri.parse(url), 'file:///tmp/', 10, 20);
+
+        expect(widget, isA<Image>());
+        expect((widget as Image).image, isA<NetworkImage>());
+      }
+    });
+
+    test('the image directory is joined to a relative URI before its scheme is read', () {
+      for (final String directory in <String>['http://example.com/', 'https://example.com/']) {
+        final Widget widget = kDefaultImageBuilder(Uri.parse('a.png'), directory, null, null);
+
+        expect(widget, isA<Image>());
+        expect((widget as Image).image, isA<NetworkImage>());
+      }
+    });
+
+    testWidgets('the material fallback style reads an SDK Theme ancestor', (WidgetTester tester) async {
+      late MarkdownStyleSheet actual;
+      late MarkdownStyleSheet expected;
+      await tester.pumpWidget(
+        sdk_material.MaterialApp(
+          theme: sdk_material.ThemeData.light().copyWith(
+            colorScheme: const sdk_material.ColorScheme.light(primary: Color(0xFF123456)),
+          ),
+          home: Builder(
+            builder: (BuildContext context) {
+              actual = kFallbackStyle(context, MarkdownStyleSheetBaseTheme.material);
+              expected = MarkdownStyleSheet.fromSdkTheme(sdk_material.Theme.of(context));
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+
+      expect(actual, expected.copyWith(textScaler: actual.textScaler));
+    });
+
+    testWidgets('the cupertino fallback style reads an SDK CupertinoTheme ancestor', (WidgetTester tester) async {
+      late MarkdownStyleSheet actual;
+      late MarkdownStyleSheet expected;
+      await tester.pumpWidget(
+        sdk_cupertino.CupertinoApp(
+          theme: const sdk_cupertino.CupertinoThemeData(brightness: Brightness.dark, primaryColor: Color(0xFF654321)),
+          home: Builder(
+            builder: (BuildContext context) {
+              actual = kFallbackStyle(context, MarkdownStyleSheetBaseTheme.cupertino);
+              expected = MarkdownStyleSheet.fromSdkCupertinoTheme(sdk_cupertino.CupertinoTheme.of(context));
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+
+      expect(actual, expected.copyWith(textScaler: actual.textScaler));
     });
 
     testWidgets('the fallback style carries the ambient text scaler', (WidgetTester tester) async {
