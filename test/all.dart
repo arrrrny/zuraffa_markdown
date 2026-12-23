@@ -54,6 +54,20 @@ import 'widget_test.dart' as widget_test;
 import 'zfa_sdui_test.dart' as zfa_sdui_test;
 import 'zfa_theme_test.dart' as zfa_theme_test;
 
+/// Whether [source] declares a `@TestOn` selector that excludes the VM.
+///
+/// `flutter test` discovers `*_test.dart` recursively, but the aggregated suite
+/// can only import the files that run on the VM: `@TestOn('browser')` and
+/// `@TestOn('chrome')` files must stay out, while a `vm` alternative
+/// (`@TestOn('vm || chrome')`) still runs here.
+bool _isBrowserOnly(String source) {
+  final Iterable<RegExpMatch> annotations = RegExp(r'''@TestOn\(\s*(['"])(.*?)\1\s*\)''').allMatches(source);
+  return annotations.any((RegExpMatch annotation) {
+    final List<String> platforms = annotation.group(2)!.split(RegExp(r'\s*(?:\|\||&&)\s*'));
+    return !platforms.any((String platform) => platform.trim() == 'vm');
+  });
+}
+
 void main() {
   test('every VM test file is registered in the aggregated suite', () {
     // The mutation sweep runs only this file, so a test file missing from it
@@ -61,11 +75,11 @@ void main() {
     final String self = File('test/all.dart').readAsStringSync();
     final List<String> vmTests =
         Directory('test')
-            .listSync()
+            .listSync(recursive: true)
             .whereType<File>()
-            .map((File file) => file.uri.pathSegments.last)
+            .map((File file) => file.path.substring('test/'.length))
             .where((String name) => name.endsWith('_test.dart'))
-            .where((String name) => !File('test/$name').readAsStringSync().contains("@TestOn('browser')"))
+            .where((String name) => !_isBrowserOnly(File('test/$name').readAsStringSync()))
             .toList()
           ..sort();
     expect(vmTests, isNotEmpty);

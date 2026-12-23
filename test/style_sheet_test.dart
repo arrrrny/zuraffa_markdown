@@ -600,7 +600,7 @@ void defineTests() {
       expect((sheet.codeblockDecoration! as BoxDecoration).borderRadius, BorderRadius.circular(2.0));
     });
 
-    test('fromZfaTokens falls back to a 14px body', () {
+    test('fromZfaTokens sizes code from a 14px fallback when the body has no fontSize', () {
       final MarkdownStyleSheet sheet = MarkdownStyleSheet.fromZfaTokens(
         ZfaThemeTokens(
           colors: const <String, Color>{},

@@ -59,25 +59,32 @@
     <regex pattern="Widget Function\(Uri uri, String\? imageDirectory, double\? width, double\? height\)"/>
     <regex pattern="result = \(Platform\.isIOS \|\| Platform\.isMacOS\) \?"/>
     <!--
-      4. copyWith's textScaler/textScaleFactor assert duplicates the
-         constructor's: both test `textScaler == null || textScaleFactor ==
-         null` over the values copyWith passes on, with the same message, so
-         removing copyWith's copy still throws from the constructor. The
-         pattern is anchored on the `{` that opens copyWith's body so it
-         cannot hide a mutant of the constructor's own assert.
+      4. copyWith's textScaler/textScaleFactor assert re-checks the
+         constructor's invariant, but NOT with the same message: the
+         constructor says 'textScaleFactor is deprecated and cannot be
+         specified when textScaler is specified.' while copyWith says
+         'copyWith cannot take both textScaler and textScaleFactor.' - and
+         test/style_sheet_test.dart pins copyWith's message exactly. Removing
+         (or negating) copyWith's assert is therefore detectable: the
+         constructor throws a different message. The one truly equivalent
+         mutant is the `|| -> &&` operator rewrite, which throws copyWith's
+         own message where the constructor would still catch the pair, so the
+         pattern is narrowed to that operator and its right operand instead of
+         hiding the whole assert.
     -->
-    <regex pattern="\{\s*assert\(\s*textScaler == null \|\| textScaleFactor == null"/>
+    <regex pattern="\|\|(?= textScaleFactor == null, 'copyWith)"/>
   </exclude>
   <commands>
     <!--
       The aggregated suite, not the test directory: `flutter test test/`
       compiles each of the 47 test files separately (~197 s here, ~64 s per
-      mutant on a CI runner), while test/all.dart registers the same 606 tests
-      in one process (~46 s here). The sweep runs this command once per mutant,
-      so the compile count is the sweep's cost: measured 4.3x faster, which is
-      what keeps a weighted shard inside the job's 360-minute cap. The
-      registration list itself is guarded by a test in test/all.dart, so a new
-      VM test file cannot silently fall out of the sweep.
+      mutant on a CI runner), while test/all.dart registers the same 707
+      passing tests (13 skipped) in one process (~46 s here). The sweep runs
+      this command once per mutant, so the compile count is the sweep's cost:
+      measured 4.3x faster, which is what keeps a weighted shard inside the
+      job's 360-minute cap. The registration list itself is guarded by a test
+      in test/all.dart, so a new VM test file cannot silently fall out of the
+      sweep.
     -->
     <command group="test" expected-return="0" working-directory="." timeout="900">flutter test --concurrency=2 test/all.dart</command>
   </commands>

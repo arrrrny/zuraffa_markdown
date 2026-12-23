@@ -345,7 +345,7 @@ void defineTests() {
   });
 
   group('Link tap target geometry', () {
-    Rect glyphRect(WidgetTester tester, String needle) {
+    (RenderBox, String) textBox(WidgetTester tester) {
       final Iterable<RenderObject> objects = tester.allRenderObjects;
       final RenderBox box =
           (objects.whereType<RenderEditable>().firstOrNull ?? objects.whereType<RenderParagraph>().first) as RenderBox;
@@ -354,6 +354,11 @@ void defineTests() {
         RenderParagraph() => box.text.toPlainText(includeSemanticsLabels: false),
         _ => throw StateError('not a text render object: $box'),
       };
+      return (box, plain);
+    }
+
+    Rect glyphRect(WidgetTester tester, String needle) {
+      final (RenderBox box, String plain) = textBox(tester);
       final int start = plain.indexOf(needle);
       expect(start, isNonNegative, reason: 'needle "$needle" not in "$plain"');
       final TextSelection selection = TextSelection(baseOffset: start, extentOffset: start + needle.length);
@@ -367,15 +372,10 @@ void defineTests() {
     }
 
     Rect charRect(WidgetTester tester, String needle, int index) {
-      final Iterable<RenderObject> objects = tester.allRenderObjects;
-      final RenderBox box =
-          (objects.whereType<RenderEditable>().firstOrNull ?? objects.whereType<RenderParagraph>().first) as RenderBox;
-      final String plain = switch (box) {
-        RenderEditable() => box.plainText,
-        RenderParagraph() => box.text.toPlainText(includeSemanticsLabels: false),
-        _ => throw StateError('not a text render object: $box'),
-      };
-      final int start = plain.indexOf(needle) + index;
+      final (RenderBox box, String plain) = textBox(tester);
+      final int needleStart = plain.indexOf(needle);
+      expect(needleStart, isNonNegative, reason: 'needle "$needle" not in "$plain"');
+      final int start = needleStart + index;
       final TextSelection selection = TextSelection(baseOffset: start, extentOffset: start + 1);
       final List<TextBox> boxes = switch (box) {
         RenderEditable() => box.getBoxesForSelection(selection).toList(),
