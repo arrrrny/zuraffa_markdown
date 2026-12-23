@@ -362,30 +362,38 @@ void defineTests() {
               height: 200,
               child: Markdown(
                 controller: controller,
-                data: '[go](#target) and more words after it\n\n${'filler paragraph\n\n' * 100}# Target',
+                data: '[goto](#target) and more words after it\n\n${'filler paragraph\n\n' * 100}# Target',
               ),
             ),
           ),
         ),
       );
 
-      final Rect glyph = _glyphRect(tester, 'go');
-      await tester.tapAt(Offset(glyph.right + 6, glyph.center.dy));
+      final (Rect run, Rect space) = _runAndNextSpace(tester, 'goto');
+      // A blank point inside the widened target, just right of the run.
+      final double x = (space.center.dx).clamp(run.center.dx - 20, run.center.dx + 20);
+      await tester.tapAt(Offset(x, run.center.dy));
       await tester.pumpAndSettle();
       expect(controller.offset, greaterThan(0));
     });
   });
 }
 
-Rect _glyphRect(WidgetTester tester, String needle) {
+(Rect, Rect) _runAndNextSpace(WidgetTester tester, String needle) {
   final RenderParagraph box = tester.allRenderObjects.whereType<RenderParagraph>().first;
   final String plain = box.text.toPlainText(includeSemanticsLabels: false);
   final int start = plain.indexOf(needle);
   expect(start, isNonNegative, reason: 'needle "$needle" not in "$plain"');
-  final TextBox textBox = box
+  final Rect run = box
       .getBoxesForSelection(TextSelection(baseOffset: start, extentOffset: start + needle.length))
-      .first;
-  return textBox.toRect().shift(box.localToGlobal(Offset.zero));
+      .first
+      .toRect();
+  final Rect space = box
+      .getBoxesForSelection(TextSelection(baseOffset: start + needle.length, extentOffset: start + needle.length + 1))
+      .first
+      .toRect();
+  final Offset origin = box.localToGlobal(Offset.zero);
+  return (run.shift(origin), space.shift(origin));
 }
 
 bool _hasBold(WidgetTester tester) {
