@@ -97,4 +97,10 @@ jobs:
           --weights mutation-weights.txt
           --shard ${{ matrix.shard }}/4
           --engine-arg=--fail-fast-tests
+          --json
           --out mutation-out/shard-${{ matrix.shard }}
+      # The gate prints only the first 20 survivors; the full list is the file
+      # a red shard must be diagnosed from, so it goes into the log verbatim.
+      - name: Survivor list
+        if: failure()
+        run: cat mutation-out/shard-${{ matrix.shard }}/mutation-survivors.json || true
