@@ -322,6 +322,28 @@ void defineTests() {
       // An info string on the opener is still a fence.
       expect(await blanks('```dart\nx\n\n\ny'), 0);
     });
+    testWidgets('a fragment link reveals a heading far above the viewport', (WidgetTester tester) async {
+      final ScrollController controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: SizedBox(
+              height: 200,
+              child: Markdown(controller: controller, data: '# Target\n\n${'filler paragraph\n\n' * 120}[go](#target)'),
+            ),
+          ),
+        ),
+      );
+
+      // Go to the bottom first: the heading is unbuilt and far above.
+      controller.jumpTo(controller.position.maxScrollExtent);
+      await tester.pump();
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      expect(controller.offset, lessThan(controller.position.maxScrollExtent));
+      expect(find.text('Target'), findsOneWidget);
+    });
   });
 
   group('Deprecated syntax', () {
