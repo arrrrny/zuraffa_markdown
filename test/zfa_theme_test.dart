@@ -102,6 +102,19 @@ void defineTests() {
       expect(sheet.codeblockPadding, const EdgeInsets.all(8));
       expect(sheet.tableCellsPadding, const EdgeInsets.symmetric(horizontal: 16, vertical: 8));
     });
+
+    test('defaults the code size when the body token carries no font size', () {
+      final ZfaThemeTokens tokens = ZfaThemeTokens(
+        colors: const <String, Color>{},
+        typography: const <String, TextStyle>{'text.body': TextStyle(color: Color(0xFF000000))},
+        spacing: UiSpacing.fromTrusted(),
+      );
+
+      final MarkdownStyleSheet sheet = MarkdownStyleSheet.fromZfaTokens(tokens);
+
+      expect(sheet.p!.fontSize, isNull);
+      expect(sheet.code!.fontSize, 14 * 0.85);
+    });
   });
 
   group('zfaThemeTokensOf', () {
