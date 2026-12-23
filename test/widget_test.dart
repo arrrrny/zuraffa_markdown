@@ -300,6 +300,9 @@ void defineTests() {
       // A blockquote line is a container: the run is left alone.
       final int quoteSingle = await blanks('a\n\n> quote');
       expect(await blanks('a\n\n\n> quote'), quoteSingle);
+      // A line starting with && is not a container: the run is preserved.
+      final int ampSingle = await blanks('a\n\n&& b');
+      expect(await blanks('a\n\n\n&& b'), ampSingle + 1);
     });
 
     testWidgets('a fenced code block keeps blank lines inside it untouched', (WidgetTester tester) async {
@@ -316,6 +319,8 @@ void defineTests() {
       expect(await blanks('```\nx\n~~~\n\n\ny'), 0);
       // An info string on the would-be closer keeps the block open.
       expect(await blanks('```\nx\n``` dart\n\n\ny'), 0);
+      // An info string on the opener is still a fence.
+      expect(await blanks('```dart\nx\n\n\ny'), 0);
     });
   });
 
