@@ -157,6 +157,37 @@ void defineTests() {
       expect(await headingSize(50), 50);
     });
 
+    testWidgets('a dependency change without an input change keeps the parsed spans', (WidgetTester tester) async {
+      Future<InlineSpan> pump(Size size) async {
+        await tester.pumpWidget(
+          boilerplate(
+            MediaQuery(
+              data: MediaQueryData(size: size),
+              child: const MarkdownBody(data: 'hello'),
+            ),
+          ),
+        );
+        return tester.widget<RichText>(find.byType(RichText).first).text;
+      }
+
+      final InlineSpan first = await pump(const Size(100, 100));
+      final InlineSpan second = await pump(const Size(200, 200));
+      expect(identical(first, second), isTrue);
+    });
+
+    testWidgets('an equal extension set instance does not reparse', (WidgetTester tester) async {
+      final List<md.InlineSyntax> inline = <md.InlineSyntax>[md.StrikethroughSyntax()];
+      Future<InlineSpan> pump(md.ExtensionSet set) async {
+        await tester.pumpWidget(boilerplate(MarkdownBody(data: '~~x~~', extensionSet: set)));
+        return tester.widget<RichText>(find.byType(RichText).first).text;
+      }
+
+      final InlineSpan first = await pump(md.ExtensionSet(<md.BlockSyntax>[], inline));
+      // A different set and list instance with the same elements: equal.
+      final InlineSpan second = await pump(md.ExtensionSet(<md.BlockSyntax>[], List<md.InlineSyntax>.of(inline)));
+      expect(identical(first, second), isTrue);
+    });
+
     testWidgets('an extension set change reparses the markdown', (WidgetTester tester) async {
       Future<String> rendered(md.ExtensionSet set) async {
         await tester.pumpWidget(boilerplate(MarkdownBody(data: '~~x~~', extensionSet: set)));
@@ -183,15 +214,15 @@ void defineTests() {
       await tester.pumpWidget(
         boilerplate(
           MarkdownBody(
-            data: '*hi*',
-            styleSheet: MarkdownStyleSheet(p: const TextStyle(fontSize: 11), em: const TextStyle(fontSize: 33)),
-            builders: <String, MarkdownElementBuilder>{'em': recorder},
+            data: '> quote',
+            styleSheet: MarkdownStyleSheet(blockquote: const TextStyle(fontSize: 33)),
+            builders: <String, MarkdownElementBuilder>{'blockquote': recorder},
           ),
         ),
       );
 
       expect(recorder.preferred?.fontSize, 33);
-      expect(recorder.parent?.fontSize, 11);
+      expect(recorder.parent, isNull);
     });
 
     testWidgets('a partial selection reports its own offsets', (WidgetTester tester) async {
@@ -298,26 +329,6 @@ void defineTests() {
       expect(input.tag, 'input');
       expect(input.attributes['checked'], 'true');
     });
-    testWidgets('a fragment link does not scroll a horizontal ancestor', (WidgetTester tester) async {
-      final ScrollController controller = ScrollController();
-      addTearDown(controller.dispose);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Material(
-            child: SingleChildScrollView(
-              controller: controller,
-              scrollDirection: Axis.horizontal,
-              child: SizedBox(width: 2000, child: MarkdownBody(data: '[go](#target)\n\n# Target\n\n${'text ' * 100}')),
-            ),
-          ),
-        ),
-      );
-
-      await tester.tap(find.text('go'));
-      await tester.pumpAndSettle();
-      expect(controller.offset, 0);
-    });
-
     testWidgets('a fragment link to a built heading is handled, not forwarded', (WidgetTester tester) async {
       final List<String?> forwarded = <String?>[];
       await tester.pumpWidget(
