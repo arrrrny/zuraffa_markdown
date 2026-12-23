@@ -3,7 +3,6 @@
 // found in the LICENSE file.
 
 import 'package:flutter/rendering.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart';
@@ -40,20 +39,6 @@ void defineTests() {
     });
   });
 
-  group('MarkdownBuilder media hooks', () {
-    testWidgets('videoBuilder replaces a video link with its widget', (WidgetTester tester) async {
-      final List<Uri> seen = <Uri>[];
-      const Key videoKey = ValueKey<String>('video');
-      await tester.pumpWidget(
-        boilerplate(
-          MarkdownBody(
-            data: '[clip](https://example.com/clip.mp4 "a title")',
-            videoBuilder: (Uri uri, String? title, String? alt) {
-              seen.add(uri);
-              expect(title, 'a title');
-              expect(alt, 'clip');
-              return const SizedBox(key: videoKey);
-            },
   group('Builder mutation regressions', () {
     testWidgets('an ordered list honours its start attribute', (WidgetTester tester) async {
       await tester.pumpWidget(boilerplate(const MarkdownBody(data: '5. five\n6. six\n')));
@@ -135,19 +120,6 @@ void defineTests() {
         ),
       );
 
-      expect(seen, <Uri>[Uri.parse('https://example.com/clip.mp4')]);
-      expect(find.byKey(videoKey), findsOneWidget);
-    });
-
-    testWidgets('videoBuilder receives the alt text of a video image', (WidgetTester tester) async {
-      final List<Uri> seen = <Uri>[];
-      await tester.pumpWidget(
-        boilerplate(
-          MarkdownBody(
-            data: '![alt](https://example.com/clip.webm)',
-            videoBuilder: (Uri uri, String? title, String? alt) {
-              seen.add(uri);
-              expect(alt, 'alt');
       final Finder padding = find.byWidgetPredicate(
         (Widget widget) => widget is Padding && widget.padding == listPadding,
       );
@@ -227,23 +199,6 @@ void defineTests() {
         ),
       );
 
-      expect(seen, <Uri>[Uri.parse('https://example.com/clip.webm')]);
-    });
-
-    testWidgets('an image inside a video link builds one video, not two', (WidgetTester tester) async {
-      int videos = 0;
-      int images = 0;
-      await tester.pumpWidget(
-        boilerplate(
-          MarkdownBody(
-            data: '[![alt](https://example.com/clip.mp4)](https://example.com/clip.mp4)',
-            imageBuilder: (Uri uri, String? title, String? alt) {
-              images += 1;
-              return const SizedBox(width: 1, height: 1);
-            },
-            videoBuilder: (Uri uri, String? title, String? alt) {
-              videos += 1;
-              return const SizedBox(width: 1, height: 1);
       expect(built.single.path, '/media/clip.mp4');
     });
 
@@ -261,19 +216,6 @@ void defineTests() {
         ),
       );
 
-      expect(videos, 1);
-      expect(images, 1);
-    });
-
-    testWidgets('checkboxBuilder receives the checked state of task items', (WidgetTester tester) async {
-      final List<bool> states = <bool>[];
-      await tester.pumpWidget(
-        boilerplate(
-          MarkdownBody(
-            data: '- [ ] todo\n- [x] done',
-            checkboxBuilder: (bool value) {
-              states.add(value);
-              return const SizedBox(width: 1, height: 1);
       expect(built, isEmpty);
     });
 
@@ -291,9 +233,6 @@ void defineTests() {
         ),
       );
 
-      expect(states, <bool>[false, true]);
-    });
-  });
       expect(built.single.path, '.mp4');
     });
 
@@ -660,6 +599,88 @@ void defineTests() {
       expect(tapped, 'https://example.com');
     });
   });
+
+  group('MarkdownBuilder media hooks', () {
+    testWidgets('videoBuilder replaces a video link with its widget', (WidgetTester tester) async {
+      final List<Uri> seen = <Uri>[];
+      const Key videoKey = ValueKey<String>('video');
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(
+            data: '[clip](https://example.com/clip.mp4 "a title")',
+            videoBuilder: (Uri uri, String? title, String? alt) {
+              seen.add(uri);
+              expect(title, 'a title');
+              expect(alt, 'clip');
+              return const SizedBox(key: videoKey);
+            },
+          ),
+        ),
+      );
+
+      expect(seen, <Uri>[Uri.parse('https://example.com/clip.mp4')]);
+      expect(find.byKey(videoKey), findsOneWidget);
+    });
+
+    testWidgets('videoBuilder receives the alt text of a video image', (WidgetTester tester) async {
+      final List<Uri> seen = <Uri>[];
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(
+            data: '![alt](https://example.com/clip.webm)',
+            videoBuilder: (Uri uri, String? title, String? alt) {
+              seen.add(uri);
+              expect(alt, 'alt');
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+
+      expect(seen, <Uri>[Uri.parse('https://example.com/clip.webm')]);
+    });
+
+    testWidgets('an image inside a video link builds one video, not two', (WidgetTester tester) async {
+      int videos = 0;
+      int images = 0;
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(
+            data: '[![alt](https://example.com/clip.mp4)](https://example.com/clip.mp4)',
+            imageBuilder: (Uri uri, String? title, String? alt) {
+              images += 1;
+              return const SizedBox(width: 1, height: 1);
+            },
+            videoBuilder: (Uri uri, String? title, String? alt) {
+              videos += 1;
+              return const SizedBox(width: 1, height: 1);
+            },
+          ),
+        ),
+      );
+
+      expect(videos, 1);
+      expect(images, 1);
+    });
+
+    testWidgets('checkboxBuilder receives the checked state of task items', (WidgetTester tester) async {
+      final List<bool> states = <bool>[];
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(
+            data: '- [ ] todo\n- [x] done',
+            checkboxBuilder: (bool value) {
+              states.add(value);
+              return const SizedBox(width: 1, height: 1);
+            },
+          ),
+        ),
+      );
+
+      expect(states, <bool>[false, true]);
+    });
+  });
+
 }
 
 class _RecordingBuilder extends MarkdownElementBuilder {
