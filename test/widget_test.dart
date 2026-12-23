@@ -246,6 +246,11 @@ void defineTests() {
       expect(_hasBold(tester), isFalse);
     });
 
+    testWidgets('relaxed emphasis refuses content across a slash', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: '**a/b"**처럼', relaxedEmphasis: true)));
+      expect(_hasBold(tester), isTrue);
+    });
+
     testWidgets('an extra blank line becomes one line of space', (WidgetTester tester) async {
       Future<int> blanks(String data) async {
         await tester.pumpWidget(boilerplate(MarkdownBody(data: data)));
@@ -260,27 +265,37 @@ void defineTests() {
       // A comma line is not a container, so the run is still preserved.
       final int commaSingle = await blanks('a\n\n,b');
       expect(await blanks('a\n\n\n,b'), commaSingle + 1);
+      // A blockquote line is a container: the run is left alone.
+      final int quoteSingle = await blanks('a\n\n> quote');
+      expect(await blanks('a\n\n\n> quote'), quoteSingle);
     });
 
-    testWidgets('a fenced code block closes only on a matching longer fence without info', (WidgetTester tester) async {
-      Future<List<String>> rendered(String data) async {
+    testWidgets('a fenced code block keeps blank lines inside it untouched', (WidgetTester tester) async {
+      Future<int> blanks(String data) async {
         await tester.pumpWidget(boilerplate(MarkdownBody(data: data)));
-        return tester
-            .widgetList<RichText>(find.byType(RichText))
-            .map((RichText rich) => rich.text.toPlainText(includeSemanticsLabels: false))
-            .toList();
+        return find.byWidgetPredicate((Widget widget) => widget is SizedBox && widget.height != null).evaluate().length;
       }
 
-      // A longer fence closes, so `y` is a paragraph of its own.
-      final List<String> longer = await rendered('```\nx\n````\ny');
-      expect(longer.any((String text) => text.contains('x') && text.contains('y')), isFalse);
-      expect(longer, contains('y'));
-      // A different fence character does not close: `y` stays code.
-      final List<String> other = await rendered('```\nx\n~~~\ny');
-      expect(other.any((String text) => text.contains('x') && text.contains('y')), isTrue);
+      final int open = await blanks('```\nx\n\n\ny');
+      expect(open, 0);
+      // A longer fence closes the block, so the run after it is preserved.
+      expect(await blanks('```\nx\n````\n\n\ny'), greaterThan(0));
+      // A different fence character does not close it.
+      expect(await blanks('```\nx\n~~~\n\n\ny'), 0);
       // An info string on the would-be closer keeps the block open.
-      final List<String> info = await rendered('```\nx\n``` dart\ny');
-      expect(info.any((String text) => text.contains('x') && text.contains('y')), isTrue);
+      expect(await blanks('```\nx\n``` dart\n\n\ny'), 0);
+    });
+  });
+
+  group('Deprecated syntax', () {
+    test('the task list syntax still parses a checkbox', () {
+      // ignore: deprecated_member_use
+      final md.Document document = md.Document(inlineSyntaxes: <md.InlineSyntax>[TaskListSyntax()]);
+      final List<md.Node> nodes = document.parseInline('[x] item');
+
+      final md.Element input = nodes.whereType<md.Element>().single;
+      expect(input.tag, 'input');
+      expect(input.attributes['checked'], 'true');
     });
   });
 }
