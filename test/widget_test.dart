@@ -225,7 +225,78 @@ void defineTests() {
       expect(text, 'First paragraph alpha.');
       expect(selection, isNot(const TextSelection(baseOffset: 0, extentOffset: 20)));
     });
+    testWidgets('a four-asterisk run keeps the punctuation bold', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: '**word****:**')));
+      final RichText rich = tester.widget<RichText>(find.byType(RichText).first);
+      expect(rich.text.toPlainText(includeSemanticsLabels: false), 'word:');
+    });
+
+    testWidgets('relaxed emphasis closes a punctuation run before an attached suffix', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: '**"text"**처럼', relaxedEmphasis: true)));
+      expect(_hasBold(tester), isTrue);
+    });
+
+    testWidgets('relaxed emphasis opens after a preceding punctuation character', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: '"**"text"**처럼', relaxedEmphasis: true)));
+      expect(_hasBold(tester), isTrue);
+    });
+
+    testWidgets('relaxed emphasis leaves a backslash-escaped closer literal', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: '**abc\\**처럼', relaxedEmphasis: true)));
+      expect(_hasBold(tester), isFalse);
+    });
+
+    testWidgets('an extra blank line becomes one line of space', (WidgetTester tester) async {
+      Future<int> blanks(String data) async {
+        await tester.pumpWidget(boilerplate(MarkdownBody(data: data)));
+        return find.byWidgetPredicate((Widget widget) => widget is SizedBox && widget.height != null).evaluate().length;
+      }
+
+      final int single = await blanks('a\n\nb');
+      expect(await blanks('a\n\n\n\nb'), single + 2);
+      // A run next to a container line is left alone so it cannot split it.
+      final int listSingle = await blanks('a\n\n- item');
+      expect(await blanks('a\n\n\n- item'), listSingle);
+      // A comma line is not a container, so the run is still preserved.
+      final int commaSingle = await blanks('a\n\n,b');
+      expect(await blanks('a\n\n\n,b'), commaSingle + 1);
+    });
+
+    testWidgets('a fenced code block closes only on a matching longer fence without info', (WidgetTester tester) async {
+      Future<List<String>> rendered(String data) async {
+        await tester.pumpWidget(boilerplate(MarkdownBody(data: data)));
+        return tester
+            .widgetList<RichText>(find.byType(RichText))
+            .map((RichText rich) => rich.text.toPlainText(includeSemanticsLabels: false))
+            .toList();
+      }
+
+      // A longer fence closes, so `y` is a paragraph of its own.
+      final List<String> longer = await rendered('```\nx\n````\ny');
+      expect(longer.any((String text) => text.contains('x') && text.contains('y')), isFalse);
+      expect(longer, contains('y'));
+      // A different fence character does not close: `y` stays code.
+      final List<String> other = await rendered('```\nx\n~~~\ny');
+      expect(other.any((String text) => text.contains('x') && text.contains('y')), isTrue);
+      // An info string on the would-be closer keeps the block open.
+      final List<String> info = await rendered('```\nx\n``` dart\ny');
+      expect(info.any((String text) => text.contains('x') && text.contains('y')), isTrue);
+    });
   });
+}
+
+bool _hasBold(WidgetTester tester) {
+  bool found = false;
+  for (final RichText rich in tester.widgetList<RichText>(find.byType(RichText))) {
+    rich.text.visitChildren((InlineSpan span) {
+      if (span is TextSpan && span.style?.fontWeight == FontWeight.bold) {
+        found = true;
+        return false;
+      }
+      return true;
+    });
+  }
+  return found;
 }
 
 class _StyleRecorder extends MarkdownElementBuilder {
