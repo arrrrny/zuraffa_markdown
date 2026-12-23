@@ -57,6 +57,9 @@ void defineTests() {
       for (final String next in <String>['+ item', '- item', '* item', ' indented', '> quote']) {
         expect(await preservedBlankLines(tester, 'a\n\n\n\n$next'), 0, reason: 'next line: $next');
       }
+      for (final String previous in <String>['+ item', '> quote']) {
+        expect(await preservedBlankLines(tester, '$previous\n\n\n\na'), 0, reason: 'previous line: $previous');
+      }
     });
 
     testWidgets('task list checkboxes receive their checked state', (WidgetTester tester) async {

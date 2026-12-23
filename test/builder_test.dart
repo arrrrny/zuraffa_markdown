@@ -448,9 +448,13 @@ void defineTests() {
     });
 
     testWidgets('a tap at the start of a link does not read before the text', (WidgetTester tester) async {
+      final List<MarkdownLink> taps = <MarkdownLink>[];
       await tester.pumpWidget(
         boilerplate(
-          MarkdownBody(data: '[link](https://example.com)', onTapLink: (String text, String? href, String title) {}),
+          MarkdownBody(
+            data: '[link](https://example.com)',
+            onTapLink: (String text, String? href, String title) => taps.add(MarkdownLink(text, href, title)),
+          ),
         ),
       );
 
@@ -464,6 +468,8 @@ void defineTests() {
 
       await tester.tapAt(paragraph.localToGlobal(target));
       await tester.pump();
+
+      expect(taps, hasLength(1));
     });
 
     testWidgets('a selectable link widens into the gap after it', (WidgetTester tester) async {
