@@ -3,6 +3,7 @@
 // found in the LICENSE file.
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:flutter_test/flutter_test.dart';
@@ -297,7 +298,78 @@ void defineTests() {
       expect(input.tag, 'input');
       expect(input.attributes['checked'], 'true');
     });
+    testWidgets('a fragment link does not scroll a horizontal ancestor', (WidgetTester tester) async {
+      final ScrollController controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: SingleChildScrollView(
+              controller: controller,
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(width: 2000, child: MarkdownBody(data: '[go](#target)\n\n# Target\n\n${'text ' * 100}')),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      expect(controller.offset, 0);
+    });
+
+    testWidgets('a fragment link to a built heading is handled, not forwarded', (WidgetTester tester) async {
+      final List<String?> forwarded = <String?>[];
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(
+            data: '[go](#target)\n\n# Target',
+            onTapLink: (String text, String? href, String title) {
+              forwarded.add(href);
+            },
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      expect(forwarded, isEmpty);
+    });
+
+    testWidgets('a fragment link answers a tap beside its glyphs', (WidgetTester tester) async {
+      final ScrollController controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: SizedBox(
+              height: 200,
+              child: Markdown(
+                controller: controller,
+                data: '[go](#target) and more words after it\n\n${'filler paragraph\n\n' * 100}# Target',
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final Rect glyph = _glyphRect(tester, 'go');
+      await tester.tapAt(Offset(glyph.right + 6, glyph.center.dy));
+      await tester.pumpAndSettle();
+      expect(controller.offset, greaterThan(0));
+    });
   });
+}
+
+Rect _glyphRect(WidgetTester tester, String needle) {
+  final RenderParagraph box = tester.allRenderObjects.whereType<RenderParagraph>().first;
+  final String plain = box.text.toPlainText(includeSemanticsLabels: false);
+  final int start = plain.indexOf(needle);
+  expect(start, isNonNegative, reason: 'needle "$needle" not in "$plain"');
+  final TextBox textBox = box
+      .getBoxesForSelection(TextSelection(baseOffset: start, extentOffset: start + needle.length))
+      .first;
+  return textBox.toRect().shift(box.localToGlobal(Offset.zero));
 }
 
 bool _hasBold(WidgetTester tester) {
