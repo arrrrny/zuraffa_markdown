@@ -1,324 +1,244 @@
-environment:
-  flutter: >=3.47.0
-  sdk: ^3.13.0
-package:zuraffa_markdown/zuraffa_markdown.dart:
-  zfaMarkdownSlotName (static const getter: String = 'zuraffa.markdown')
-  registerZfaMarkdownSlots (function: void Function(ZfaWidgetRegistry))
-  zfaMarkdownStyleSheetOf (function: MarkdownStyleSheet? Function(BuildContext))
-  zfaThemeTokensOf (function: ZfaThemeTokens? Function(BuildContext))
-  BulletStyle (enum):
-    orderedList (enum constant: BulletStyle)
-    unorderedList (enum constant: BulletStyle)
-    values (static const getter: List<BulletStyle>)
-  Markdown (class extends MarkdownWidget):
-    new (const constructor: Markdown Function({bool anchorLinks = true, List<BlockSyntax>? blockSyntaxes, Map<String, MarkdownElementBuilder> builders = {}, Widget Function(MarkdownBulletParameters)? bulletBuilder, Widget Function(bool)? checkboxBuilder, Widget Function(BuildContext, EditableTextState)? contextMenuBuilder, ScrollController? controller, required String data, ExtensionSet? extensionSet, bool forceStrutHeight = true, Widget Function(Uri, String?, String?)? imageBuilder, String? imageDirectory, Widget Function(BuildContext, Object, StackTrace?)? imageErrorBuilder, List<InlineSyntax>? inlineSyntaxes, bool joinSelectedBlocks = false, Key? key, MarkdownListItemCrossAxisAlignment listItemCrossAxisAlignment = MarkdownListItemCrossAxisAlignment.baseline, int? maxLines, bool noScroll = false, void Function(String?, TextSelection, SelectionChangedCause?)? onSelectionChanged, void Function(String, String?, String)? onTapLink, void Function()? onTapText, TextOverflow? overflow, EdgeInsetsGeometry padding = EdgeInsetsGeometry.all(16.0), Map<String, MarkdownPaddingBuilder> paddingBuilders = {}, ScrollPhysics? physics, bool relaxedEmphasis = false, bool selectable = false, TextSelectionControls? selectionControls, bool shrinkWrap = false, bool softLineBreak = false, MarkdownStyleSheet? styleSheet, MarkdownStyleSheetBaseTheme? styleSheetTheme, SyntaxHighlighter? syntaxHighlighter, Widget Function(Uri, String?, String?)? videoBuilder}))
-    controller (getter: ScrollController?)
-    noScroll (getter: bool)
-    padding (getter: EdgeInsetsGeometry)
-    physics (getter: ScrollPhysics?)
-    shrinkWrap (getter: bool)
-    build (method: Widget Function(BuildContext, List<Widget>?))
-  MarkdownBody (class extends MarkdownWidget):
-    new (const constructor: MarkdownBody Function({bool anchorLinks = true, List<BlockSyntax>? blockSyntaxes, Map<String, MarkdownElementBuilder> builders = {}, Widget Function(MarkdownBulletParameters)? bulletBuilder, Widget Function(bool)? checkboxBuilder, Widget Function(BuildContext, EditableTextState)? contextMenuBuilder, required String data, ExtensionSet? extensionSet, bool fitContent = true, bool forceStrutHeight = true, Widget Function(Uri, String?, String?)? imageBuilder, String? imageDirectory, Widget Function(BuildContext, Object, StackTrace?)? imageErrorBuilder, List<InlineSyntax>? inlineSyntaxes, bool joinSelectedBlocks = false, Key? key, MarkdownListItemCrossAxisAlignment listItemCrossAxisAlignment = MarkdownListItemCrossAxisAlignment.baseline, int? maxLines, void Function(String?, TextSelection, SelectionChangedCause?)? onSelectionChanged, void Function(String, String?, String)? onTapLink, void Function()? onTapText, TextOverflow? overflow, Map<String, MarkdownPaddingBuilder> paddingBuilders = {}, bool relaxedEmphasis = false, bool selectable = false, TextSelectionControls? selectionControls, bool shrinkWrap = true, bool softLineBreak = false, MarkdownStyleSheet? styleSheet, MarkdownStyleSheetBaseTheme? styleSheetTheme, SyntaxHighlighter? syntaxHighlighter, Widget Function(Uri, String?, String?)? videoBuilder}))
-    shrinkWrap (getter: bool)
-    build (method: Widget Function(BuildContext, List<Widget>?))
-  MarkdownBuilder (class extends Object implements NodeVisitor):
-    videoExtensions (static const getter: Set<String> = {'mp4', 'm4v', 'mov', 'webm', 'ogv'})
-    new (constructor: MarkdownBuilder Function({Map<String, GlobalKey<State<StatefulWidget>>>? anchorKeys, required Map<String, MarkdownElementBuilder> builders, required Widget Function(MarkdownBulletParameters)? bulletBuilder, required Widget Function(bool)? checkboxBuilder, Widget Function(BuildContext, EditableTextState)? contextMenuBuilder, required MarkdownBuilderDelegate delegate, bool fitContent = false, bool forceStrutHeight = true, bool hasLinkTapHandler = false, required Widget Function(Uri, String?, String?)? imageBuilder, required String? imageDirectory, Widget Function(BuildContext, Object, StackTrace?)? imageErrorBuilder, bool Function(String?)? isTappableLink, required MarkdownListItemCrossAxisAlignment listItemCrossAxisAlignment, int? maxLines, void Function(String?, TextSelection, SelectionChangedCause?)? onSelectionChanged, void Function()? onTapText, TextOverflow? overflow, required Map<String, MarkdownPaddingBuilder> paddingBuilders, required bool selectable, bool selectionArea = false, TextSelectionControls? selectionControls, bool softLineBreak = false, required MarkdownStyleSheet styleSheet, Widget Function(Uri, String?, String?)? videoBuilder}))
-    anchorIndices (getter: Map<String, int>)
-    anchorKeys (getter: Map<String, GlobalKey<State<StatefulWidget>>>?)
-    builders (getter: Map<String, MarkdownElementBuilder>)
-    bulletBuilder (getter: Widget Function(MarkdownBulletParameters)?)
-    checkboxBuilder (getter: Widget Function(bool)?)
-    contextMenuBuilder (getter: Widget Function(BuildContext, EditableTextState)?)
-    delegate (getter: MarkdownBuilderDelegate)
-    fitContent (getter: bool)
-    forceStrutHeight (getter: bool)
-    hasLinkTapHandler (getter: bool)
-    imageBuilder (getter: Widget Function(Uri, String?, String?)?)
-    imageDirectory (getter: String?)
-    imageErrorBuilder (getter: Widget Function(BuildContext, Object, StackTrace?)?)
-    isTappableLink (getter: bool Function(String?)?)
-    listItemCrossAxisAlignment (getter: MarkdownListItemCrossAxisAlignment)
-    maxLines (getter: int?)
-    onSelectionChanged (getter: void Function(String?, TextSelection, SelectionChangedCause?)?)
-    onTapText (getter: void Function()?)
-    overflow (getter: TextOverflow?)
-    paddingBuilders (getter: Map<String, MarkdownPaddingBuilder>)
-    selectable (getter: bool)
-    selectionArea (getter: bool)
-    selectionControls (getter: TextSelectionControls?)
-    softLineBreak (getter: bool)
-    styleSheet (getter: MarkdownStyleSheet)
-    videoBuilder (getter: Widget Function(Uri, String?, String?)?)
-    build (method: List<Widget> Function(List<Node>))
-    extractTextFromElement (method: String? Function(Node))
-    visitElementAfter (method: void Function(Element))
-    visitElementBefore (method: bool Function(Element))
-    visitText (method: void Function(Text))
-  MarkdownBuilderDelegate (class extends Object, abstract):
-    new (constructor: MarkdownBuilderDelegate Function())
-    context (getter: BuildContext)
-    createLink (method: GestureRecognizer Function(String, String?, String))
-    formatText (method: TextSpan Function(MarkdownStyleSheet, String))
-  MarkdownBulletParameters (class extends Object):
-    new (const constructor: MarkdownBulletParameters Function({required int index, required int nestLevel, required BulletStyle style}))
-    index (getter: int)
-    nestLevel (getter: int)
-    style (getter: BulletStyle)
-  MarkdownElementBuilder (class extends Object, abstract):
-    new (constructor: MarkdownElementBuilder Function())
-    isBlockElement (method: bool Function())
-    visitElementAfter (method: Widget? Function(Element, TextStyle?), deprecated)
-    visitElementAfterWithContext (method: Widget? Function(BuildContext, Element, TextStyle?, TextStyle?))
-    visitElementAfterWithContextAndChild (method: Widget? Function(BuildContext, Element, TextStyle?, TextStyle?, Widget?))
-    visitElementBefore (method: void Function(Element))
-    visitText (method: Widget? Function(Text, TextStyle?))
-  MarkdownListItemCrossAxisAlignment (enum):
-    baseline (enum constant: MarkdownListItemCrossAxisAlignment)
-    start (enum constant: MarkdownListItemCrossAxisAlignment)
-    values (static const getter: List<MarkdownListItemCrossAxisAlignment>)
-  MarkdownPaddingBuilder (class extends Object, abstract):
-    new (constructor: MarkdownPaddingBuilder Function())
-    getPadding (method: EdgeInsets Function())
-    visitElementBefore (method: void Function(Element))
-  MarkdownStyleSheet (class extends Object):
-    new (constructor: MarkdownStyleSheet Function({TextStyle? a, double? blockSpacing, Map<String, double>? blockSpacingByTag, TextStyle? blockquote, WrapAlignment blockquoteAlign = WrapAlignment.start, Decoration? blockquoteDecoration, EdgeInsets? blockquotePadding, TextStyle? checkbox, TextStyle? code, WrapAlignment codeblockAlign = WrapAlignment.start, Decoration? codeblockDecoration, EdgeInsets? codeblockPadding, TextStyle? del, TextStyle? em, TextStyle? h1, WrapAlignment h1Align = WrapAlignment.start, EdgeInsets? h1Padding, TextStyle? h2, WrapAlignment h2Align = WrapAlignment.start, EdgeInsets? h2Padding, TextStyle? h3, WrapAlignment h3Align = WrapAlignment.start, EdgeInsets? h3Padding, TextStyle? h4, WrapAlignment h4Align = WrapAlignment.start, EdgeInsets? h4Padding, TextStyle? h5, WrapAlignment h5Align = WrapAlignment.start, EdgeInsets? h5Padding, TextStyle? h6, WrapAlignment h6Align = WrapAlignment.start, EdgeInsets? h6Padding, Decoration? horizontalRuleDecoration, TextStyle? img, TextStyle? listBullet, EdgeInsets? listBulletPadding, TextAlign? listBulletTextAlign, double? listIndent, EdgeInsets? listPadding, double? listSpacing, WrapAlignment orderedListAlign = WrapAlignment.start, TextStyle? p, EdgeInsets? pPadding, TextStyle? strong, StrutStyle? strutStyle, String? superscriptFontFeatureTag, TextStyle? tableBody, TableBorder? tableBorder, Decoration? tableCellsDecoration, EdgeInsets? tableCellsPadding, TableColumnWidth? tableColumnWidth, TextStyle? tableHead, TextAlign? tableHeadAlign, Decoration? tableHeadCellsDecoration, EdgeInsets? tableHeadCellsPadding, double? tableMaxColumnWidth, EdgeInsets? tablePadding, bool? tableScrollbarThumbVisibility, TableCellVerticalAlignment tableVerticalAlignment = TableCellVerticalAlignment.middle, WrapAlignment textAlign = WrapAlignment.start, deprecated double? textScaleFactor, TextScaler? textScaler, WrapAlignment unorderedListAlign = WrapAlignment.start}))
-    fromCupertinoTheme (constructor: MarkdownStyleSheet Function(CupertinoThemeData@1))
-    fromSdkCupertinoTheme (constructor: MarkdownStyleSheet Function(CupertinoThemeData@2))
-    fromSdkTheme (constructor: MarkdownStyleSheet Function(ThemeData@1))
-    fromTheme (constructor: MarkdownStyleSheet Function(ThemeData@2))
-    fromZfaTokens (constructor: MarkdownStyleSheet Function(ZfaThemeTokens))
-    largeFromSdkTheme (constructor: MarkdownStyleSheet Function(ThemeData@1))
-    largeFromTheme (constructor: MarkdownStyleSheet Function(ThemeData@2))
-    a (getter: TextStyle?)
-    blockSpacing (getter: double?)
-    blockSpacingByTag (getter: Map<String, double>?)
-    blockquote (getter: TextStyle?)
-    blockquoteAlign (getter: WrapAlignment)
-    blockquoteDecoration (getter: Decoration?)
-    blockquotePadding (getter: EdgeInsets?)
-    checkbox (getter: TextStyle?)
-    code (getter: TextStyle?)
-    codeblockAlign (getter: WrapAlignment)
-    codeblockDecoration (getter: Decoration?)
-    codeblockPadding (getter: EdgeInsets?)
-    del (getter: TextStyle?)
-    em (getter: TextStyle?)
-    h1 (getter: TextStyle?)
-    h1Align (getter: WrapAlignment)
-    h1Padding (getter: EdgeInsets?)
-    h2 (getter: TextStyle?)
-    h2Align (getter: WrapAlignment)
-    h2Padding (getter: EdgeInsets?)
-    h3 (getter: TextStyle?)
-    h3Align (getter: WrapAlignment)
-    h3Padding (getter: EdgeInsets?)
-    h4 (getter: TextStyle?)
-    h4Align (getter: WrapAlignment)
-    h4Padding (getter: EdgeInsets?)
-    h5 (getter: TextStyle?)
-    h5Align (getter: WrapAlignment)
-    h5Padding (getter: EdgeInsets?)
-    h6 (getter: TextStyle?)
-    h6Align (getter: WrapAlignment)
-    h6Padding (getter: EdgeInsets?)
-    hashCode (getter: int)
-    horizontalRuleDecoration (getter: Decoration?)
-    img (getter: TextStyle?)
-    listBullet (getter: TextStyle?)
-    listBulletPadding (getter: EdgeInsets?)
-    listBulletTextAlign (getter: TextAlign?)
-    listIndent (getter: double?)
-    listPadding (getter: EdgeInsets?)
-    listSpacing (getter: double?)
-    orderedListAlign (getter: WrapAlignment)
-    p (getter: TextStyle?)
-    pPadding (getter: EdgeInsets?)
-    strong (getter: TextStyle?)
-    strutStyle (getter: StrutStyle?)
-    styles (getter: Map<String, TextStyle?>)
-    superscriptFontFeatureTag (getter: String?)
-    tableBody (getter: TextStyle?)
-    tableBorder (getter: TableBorder?)
-    tableCellsDecoration (getter: Decoration?)
-    tableCellsPadding (getter: EdgeInsets?)
-    tableColumnWidth (getter: TableColumnWidth?)
-    tableHead (getter: TextStyle?)
-    tableHeadAlign (getter: TextAlign?)
-    tableHeadCellsDecoration (getter: Decoration?)
-    tableHeadCellsPadding (getter: EdgeInsets?)
-    tableMaxColumnWidth (getter: double?)
-    tablePadding (getter: EdgeInsets?)
-    tableScrollbarThumbVisibility (getter: bool?)
-    tableVerticalAlignment (getter: TableCellVerticalAlignment)
-    textAlign (getter: WrapAlignment)
-    textScaleFactor (getter: double?, deprecated)
-    textScaler (getter: TextScaler?)
-    unorderedListAlign (getter: WrapAlignment)
-    == (method: bool Function(Object))
-    copyWith (method: MarkdownStyleSheet Function({TextStyle? a, double? blockSpacing, Map<String, double>? blockSpacingByTag, TextStyle? blockquote, WrapAlignment? blockquoteAlign, Decoration? blockquoteDecoration, EdgeInsets? blockquotePadding, TextStyle? checkbox, TextStyle? code, WrapAlignment? codeblockAlign, Decoration? codeblockDecoration, EdgeInsets? codeblockPadding, TextStyle? del, TextStyle? em, TextStyle? h1, WrapAlignment? h1Align, EdgeInsets? h1Padding, TextStyle? h2, WrapAlignment? h2Align, EdgeInsets? h2Padding, TextStyle? h3, WrapAlignment? h3Align, EdgeInsets? h3Padding, TextStyle? h4, WrapAlignment? h4Align, EdgeInsets? h4Padding, TextStyle? h5, WrapAlignment? h5Align, EdgeInsets? h5Padding, TextStyle? h6, WrapAlignment? h6Align, EdgeInsets? h6Padding, Decoration? horizontalRuleDecoration, TextStyle? img, TextStyle? listBullet, EdgeInsets? listBulletPadding, TextAlign? listBulletTextAlign, double? listIndent, EdgeInsets? listPadding, double? listSpacing, WrapAlignment? orderedListAlign, TextStyle? p, EdgeInsets? pPadding, TextStyle? strong, StrutStyle? strutStyle, String? superscriptFontFeatureTag, TextStyle? tableBody, TableBorder? tableBorder, Decoration? tableCellsDecoration, EdgeInsets? tableCellsPadding, TableColumnWidth? tableColumnWidth, TextStyle? tableHead, TextAlign? tableHeadAlign, Decoration? tableHeadCellsDecoration, EdgeInsets? tableHeadCellsPadding, double? tableMaxColumnWidth, EdgeInsets? tablePadding, bool? tableScrollbarThumbVisibility, TableCellVerticalAlignment? tableVerticalAlignment, WrapAlignment? textAlign, deprecated double? textScaleFactor, TextScaler? textScaler, WrapAlignment? unorderedListAlign}))
-    merge (method: MarkdownStyleSheet Function(MarkdownStyleSheet?))
-  MarkdownStyleSheetBaseTheme (enum):
-    cupertino (enum constant: MarkdownStyleSheetBaseTheme)
-    material (enum constant: MarkdownStyleSheetBaseTheme)
-    platform (enum constant: MarkdownStyleSheetBaseTheme)
-    values (static const getter: List<MarkdownStyleSheetBaseTheme>)
-  MarkdownWidget (class extends StatefulWidget, abstract):
-    new (const constructor: MarkdownWidget Function({bool anchorLinks = true, List<BlockSyntax>? blockSyntaxes, Map<String, MarkdownElementBuilder> builders = {}, Widget Function(MarkdownBulletParameters)? bulletBuilder, Widget Function(bool)? checkboxBuilder, Widget Function(BuildContext, EditableTextState)? contextMenuBuilder, required String data, ExtensionSet? extensionSet, bool fitContent = false, bool forceStrutHeight = true, Widget Function(Uri, String?, String?)? imageBuilder, String? imageDirectory, Widget Function(BuildContext, Object, StackTrace?)? imageErrorBuilder, List<InlineSyntax>? inlineSyntaxes, bool joinSelectedBlocks = false, Key? key, MarkdownListItemCrossAxisAlignment listItemCrossAxisAlignment = MarkdownListItemCrossAxisAlignment.baseline, int? maxLines, void Function(String?, TextSelection, SelectionChangedCause?)? onSelectionChanged, void Function(String, String?, String)? onTapLink, void Function()? onTapText, TextOverflow? overflow, Map<String, MarkdownPaddingBuilder> paddingBuilders = {}, bool relaxedEmphasis = false, bool selectable = false, TextSelectionControls? selectionControls, bool softLineBreak = false, MarkdownStyleSheet? styleSheet, MarkdownStyleSheetBaseTheme? styleSheetTheme = MarkdownStyleSheetBaseTheme.material, SyntaxHighlighter? syntaxHighlighter, Widget Function(Uri, String?, String?)? videoBuilder}))
-    anchorLinks (getter: bool)
-    blockSyntaxes (getter: List<BlockSyntax>?)
-    builders (getter: Map<String, MarkdownElementBuilder>)
-    bulletBuilder (getter: Widget Function(MarkdownBulletParameters)?)
-    checkboxBuilder (getter: Widget Function(bool)?)
-    contextMenuBuilder (getter: Widget Function(BuildContext, EditableTextState)?)
-    data (getter: String)
-    extensionSet (getter: ExtensionSet?)
-    fitContent (getter: bool)
-    forceStrutHeight (getter: bool)
-    imageBuilder (getter: Widget Function(Uri, String?, String?)?)
-    imageDirectory (getter: String?)
-    imageErrorBuilder (getter: Widget Function(BuildContext, Object, StackTrace?)?)
-    inlineSyntaxes (getter: List<InlineSyntax>?)
-    joinSelectedBlocks (getter: bool)
-    listItemCrossAxisAlignment (getter: MarkdownListItemCrossAxisAlignment)
-    maxLines (getter: int?)
-    onSelectionChanged (getter: void Function(String?, TextSelection, SelectionChangedCause?)?)
-    onTapLink (getter: void Function(String, String?, String)?)
-    onTapText (getter: void Function()?)
-    overflow (getter: TextOverflow?)
-    paddingBuilders (getter: Map<String, MarkdownPaddingBuilder>)
-    relaxedEmphasis (getter: bool)
-    selectable (getter: bool)
-    selectionControls (getter: TextSelectionControls?)
-    softLineBreak (getter: bool)
-    styleSheet (getter: MarkdownStyleSheet?)
-    styleSheetTheme (getter: MarkdownStyleSheetBaseTheme?)
-    syntaxHighlighter (getter: SyntaxHighlighter?)
-    videoBuilder (getter: Widget Function(Uri, String?, String?)?)
-    build (method: Widget Function(BuildContext, List<Widget>?), protected)
-    createState (method: State<MarkdownWidget> Function())
-  NewlineJoiningSelectionDelegate (class extends StaticSelectionContainerDelegate):
-    defaultBlankLineGap (static const getter: double = 4.0)
-    new (constructor: NewlineJoiningSelectionDelegate Function({double? blankLineGap}))
-    blankLineGap (getter: double?)
-    registeredSelectables (getter: Iterable<Selectable>)
-    getSelectedContent (method: SelectedContent? Function())
-  PatternSyntaxHighlighter (class extends SyntaxHighlighter):
-    new (constructor: PatternSyntaxHighlighter Function({TextStyle? baseStyle, required List<SyntaxHighlightRule> rules}))
-    baseStyle (getter: TextStyle?)
-    rules (getter: List<SyntaxHighlightRule>)
-    format (method: TextSpan Function(String))
-  SyntaxHighlightRule (class extends Object):
-    new (const constructor: SyntaxHighlightRule Function({required Pattern pattern, required TextStyle style}))
-    pattern (getter: Pattern)
-    style (getter: TextStyle)
-  SyntaxHighlighter (class extends Object, abstract):
-    new (constructor: SyntaxHighlighter Function())
-    format (method: TextSpan Function(String))
-  TaskListSyntax (class extends InlineSyntax, deprecated):
-    new (constructor: TaskListSyntax Function(), deprecated)
-    onMatch (method: bool Function(InlineParser, Match))
-  ZfaMarkdownSlot (class extends StatelessWidget):
-    new (const constructor: ZfaMarkdownSlot Function({Key? key, required SlotUiNode node}))
-    node (getter: SlotUiNode)
-    build (method: Widget Function(BuildContext))
-  MarkdownBulletBuilder (type alias for Widget Function(MarkdownBulletParameters))
-  MarkdownCheckboxBuilder (type alias for Widget Function(bool))
-  MarkdownImageBuilder (type alias for Widget Function(Uri, String?, String?))
-  MarkdownOnSelectionChangedCallback (type alias for void Function(String?, TextSelection, SelectionChangedCause?))
-  MarkdownTapLinkCallback (type alias for void Function(String, String?, String))
-  MarkdownVideoBuilder (type alias for Widget Function(Uri, String?, String?))
-dart:core:
-  Iterable (referenced)
-  List (referenced)
-  Map (referenced)
-  Match (referenced)
-  Object (referenced)
-  Pattern (referenced)
-  Set (referenced)
-  StackTrace (referenced)
-  String (referenced)
-  Uri (referenced)
-  bool (referenced)
-  double (referenced)
-  int (referenced)
-dart:ui:
-  TextAlign (referenced)
-package:cupertino_ui/src/theme.dart (^1.1.7):
-  CupertinoThemeData@1 (referenced)
-package:flutter/src/cupertino/theme.dart ({sdk: flutter}):
-  CupertinoThemeData@2 (referenced)
-package:flutter/src/foundation/key.dart ({sdk: flutter}):
-  Key (referenced)
-package:flutter/src/gestures/recognizer.dart ({sdk: flutter}):
-  GestureRecognizer (referenced)
-package:flutter/src/material/theme_data.dart ({sdk: flutter}):
-  ThemeData@1 (referenced)
-package:flutter/src/painting/decoration.dart ({sdk: flutter}):
-  Decoration (referenced)
-package:flutter/src/painting/edge_insets.dart ({sdk: flutter}):
-  EdgeInsets (referenced)
-  EdgeInsetsGeometry (referenced)
-package:flutter/src/painting/strut_style.dart ({sdk: flutter}):
-  StrutStyle (referenced)
-package:flutter/src/painting/text_painter.dart ({sdk: flutter}):
-  TextOverflow (referenced)
-package:flutter/src/painting/text_scaler.dart ({sdk: flutter}):
-  TextScaler (referenced)
-package:flutter/src/painting/text_span.dart ({sdk: flutter}):
-  TextSpan (referenced)
-package:flutter/src/painting/text_style.dart ({sdk: flutter}):
-  TextStyle (referenced)
-package:flutter/src/rendering/selection.dart ({sdk: flutter}):
-  Selectable (referenced)
-  SelectedContent (referenced)
-package:flutter/src/rendering/table.dart ({sdk: flutter}):
-  TableCellVerticalAlignment (referenced)
-  TableColumnWidth (referenced)
-package:flutter/src/rendering/table_border.dart ({sdk: flutter}):
-  TableBorder (referenced)
-package:flutter/src/rendering/wrap.dart ({sdk: flutter}):
-  WrapAlignment (referenced)
-package:flutter/src/services/text_editing.dart ({sdk: flutter}):
-  TextSelection (referenced)
-package:flutter/src/services/text_input.dart ({sdk: flutter}):
-  SelectionChangedCause (referenced)
-package:flutter/src/widgets/editable_text.dart ({sdk: flutter}):
-  EditableTextState (referenced)
-package:flutter/src/widgets/framework.dart ({sdk: flutter}):
-  BuildContext (referenced)
-  GlobalKey (referenced)
-  State (referenced)
-  StatefulWidget (referenced)
-  StatelessWidget (referenced)
-  Widget (referenced)
-package:flutter/src/widgets/scroll_controller.dart ({sdk: flutter}):
-  ScrollController (referenced)
-package:flutter/src/widgets/scroll_physics.dart ({sdk: flutter}):
-  ScrollPhysics (referenced)
-package:flutter/src/widgets/selectable_region.dart ({sdk: flutter}):
-  StaticSelectionContainerDelegate (referenced)
-package:flutter/src/widgets/text_selection.dart ({sdk: flutter}):
-  TextSelectionControls (referenced)
-package:markdown/src/ast.dart (^7.4.0):
-  Element (referenced)
-  Node (referenced)
-  NodeVisitor (referenced)
-  Text (referenced)
-package:markdown/src/block_syntaxes/block_syntax.dart (^7.4.0):
-  BlockSyntax (referenced)
-package:markdown/src/extension_set.dart (^7.4.0):
-  ExtensionSet (referenced)
-package:markdown/src/inline_parser.dart (^7.4.0):
-  InlineParser (referenced)
-package:markdown/src/inline_syntaxes/inline_syntax.dart (^7.4.0):
-  InlineSyntax (referenced)
-package:material_ui/src/theme_data.dart (^1.11.1):
-  ThemeData@2 (referenced)
-package:zuraffa_ast/src/ast/ui_node.dart:
-  SlotUiNode (referenced)
-package:zuraffa_ui/src/ast/ui_theme_tokens.dart (^8.0.0-dev.63):
-  ZfaThemeTokens (referenced)
-package:zuraffa_ui/src/registry/zfa_widget_registry.dart (^8.0.0-dev.63):
-  ZfaWidgetRegistry (referenced)
+==============================================================================
+# lib/zuraffa_markdown.dart
+==============================================================================
+
+==============================================================================
+# lib/src/builder.dart
+==============================================================================
+abstract class MarkdownBuilderDelegate
+  BuildContext get context;
+  GestureRecognizer createLink(String text, String? href, String title);
+  TextSpan formatText(MarkdownStyleSheet styleSheet, String code);
+class MarkdownBuilder
+  MarkdownBuilder({required this.delegate, required this.selectable, required this.styleSheet, required this.imageDirectory, required this.imageBuilder, this.imageErrorBuilder, this.videoBuilder, required this.checkboxBuilder, required this.bulletBuilder, required this.builders, required this.paddingBuilders, required this.listItemCrossAxisAlignment, this.fitContent = false, this.onSelectionChanged, this.onTapText, this.forceStrutHeight = true, this.contextMenuBuilder, this.selectionControls, this.selectionArea = false, this.softLineBreak = false, this.hasLinkTapHandler = false, this.isTappableLink, this.anchorKeys, this.maxLines, this.overflow});
+  final MarkdownBuilderDelegate delegate;
+  final bool selectable;
+  final bool hasLinkTapHandler;
+  final bool Function(String? href)? isTappableLink;
+  final Map<String, GlobalKey>? anchorKeys;
+  final MarkdownStyleSheet styleSheet;
+  final String? imageDirectory;
+  final MarkdownImageBuilder? imageBuilder;
+  final ImageErrorWidgetBuilder? imageErrorBuilder;
+  final MarkdownVideoBuilder? videoBuilder;
+  final MarkdownCheckboxBuilder? checkboxBuilder;
+  final MarkdownBulletBuilder? bulletBuilder;
+  final Map<String, MarkdownElementBuilder> builders;
+  final Map<String, MarkdownPaddingBuilder> paddingBuilders;
+  final bool fitContent;
+  final MarkdownListItemCrossAxisAlignment listItemCrossAxisAlignment;
+  final MarkdownOnSelectionChangedCallback? onSelectionChanged;
+  final VoidCallback? onTapText;
+  final bool forceStrutHeight;
+  final EditableTextContextMenuBuilder? contextMenuBuilder;
+  final TextSelectionControls? selectionControls;
+  final bool selectionArea;
+  final bool softLineBreak;
+  final int? maxLines;
+  final TextOverflow? overflow;
+  List<Widget> build(List<md.Node> nodes);
+  Map<String, int> get anchorIndices;
+  bool visitElementBefore(md.Element element);
+  String? extractTextFromElement(md.Node element);
+  void visitText(md.Text text);
+  void visitElementAfter(md.Element element);
+  static const Set<String> videoExtensions;
+
+==============================================================================
+# lib/src/selection_join.dart
+==============================================================================
+class NewlineJoiningSelectionDelegate
+  NewlineJoiningSelectionDelegate({this.blankLineGap});
+  static const double defaultBlankLineGap;
+  final double? blankLineGap;
+  Iterable<Selectable> get registeredSelectables;
+  SelectedContent? getSelectedContent();
+
+==============================================================================
+# lib/src/style_sheet.dart
+==============================================================================
+class MarkdownStyleSheet
+  MarkdownStyleSheet({this.a, this.p, this.pPadding, this.code, this.h1, this.h1Padding, this.h2, this.h2Padding, this.h3, this.h3Padding, this.h4, this.h4Padding, this.h5, this.h5Padding, this.h6, this.h6Padding, this.em, this.strong, this.del, this.blockquote, this.img, this.checkbox, this.blockSpacing, Map<String, double>? blockSpacingByTag, this.listIndent, this.listBullet, this.listBulletPadding, this.listBulletTextAlign, this.listSpacing, this.listPadding, this.tableHead, this.tableBody, this.tableHeadAlign, this.tablePadding, this.tableBorder, this.tableColumnWidth, this.tableMaxColumnWidth, this.tableScrollbarThumbVisibility, this.tableCellsPadding, this.tableCellsDecoration, this.tableHeadCellsPadding, this.tableHeadCellsDecoration, this.tableVerticalAlignment = TableCellVerticalAlignment.middle, this.blockquotePadding, this.blockquoteDecoration, this.codeblockPadding, this.codeblockDecoration, this.horizontalRuleDecoration, this.textAlign = WrapAlignment.start, this.h1Align = WrapAlignment.start, this.h2Align = WrapAlignment.start, this.h3Align = WrapAlignment.start, this.h4Align = WrapAlignment.start, this.h5Align = WrapAlignment.start, this.h6Align = WrapAlignment.start, this.unorderedListAlign = WrapAlignment.start, this.orderedListAlign = WrapAlignment.start, this.blockquoteAlign = WrapAlignment.start, this.codeblockAlign = WrapAlignment.start, this.superscriptFontFeatureTag, this.strutStyle, @Deprecated('Use textScaler instead.') this.textScaleFactor, TextScaler? textScaler});
+  factory MarkdownStyleSheet.fromTheme(ThemeData theme);
+  factory MarkdownStyleSheet.fromSdkTheme(sdk.ThemeData theme);
+  factory MarkdownStyleSheet.fromZfaTokens(ZfaThemeTokens tokens);
+  factory MarkdownStyleSheet.fromCupertinoTheme(CupertinoThemeData theme);
+  factory MarkdownStyleSheet.fromSdkCupertinoTheme(sdk_cupertino.CupertinoThemeData theme);
+  factory MarkdownStyleSheet.largeFromTheme(ThemeData theme);
+  factory MarkdownStyleSheet.largeFromSdkTheme(sdk.ThemeData theme);
+  MarkdownStyleSheet copyWith({TextStyle? a, TextStyle? p, EdgeInsets? pPadding, TextStyle? code, TextStyle? h1, EdgeInsets? h1Padding, TextStyle? h2, EdgeInsets? h2Padding, TextStyle? h3, EdgeInsets? h3Padding, TextStyle? h4, EdgeInsets? h4Padding, TextStyle? h5, EdgeInsets? h5Padding, TextStyle? h6, EdgeInsets? h6Padding, TextStyle? em, TextStyle? strong, TextStyle? del, TextStyle? blockquote, TextStyle? img, TextStyle? checkbox, double? blockSpacing, Map<String, double>? blockSpacingByTag, double? listIndent, TextStyle? listBullet, EdgeInsets? listBulletPadding, TextAlign? listBulletTextAlign, double? listSpacing, EdgeInsets? listPadding, TextStyle? tableHead, TextStyle? tableBody, TextAlign? tableHeadAlign, EdgeInsets? tablePadding, TableBorder? tableBorder, TableColumnWidth? tableColumnWidth, double? tableMaxColumnWidth, bool? tableScrollbarThumbVisibility, EdgeInsets? tableCellsPadding, Decoration? tableCellsDecoration, EdgeInsets? tableHeadCellsPadding, Decoration? tableHeadCellsDecoration, TableCellVerticalAlignment? tableVerticalAlignment, EdgeInsets? blockquotePadding, Decoration? blockquoteDecoration, EdgeInsets? codeblockPadding, Decoration? codeblockDecoration, Decoration? horizontalRuleDecoration, WrapAlignment? textAlign, WrapAlignment? h1Align, WrapAlignment? h2Align, WrapAlignment? h3Align, WrapAlignment? h4Align, WrapAlignment? h5Align, WrapAlignment? h6Align, WrapAlignment? unorderedListAlign, WrapAlignment? orderedListAlign, WrapAlignment? blockquoteAlign, WrapAlignment? codeblockAlign, String? superscriptFontFeatureTag, @Deprecated('Use textScaler instead.') double? textScaleFactor, TextScaler? textScaler, StrutStyle? strutStyle});
+  MarkdownStyleSheet merge(MarkdownStyleSheet? other);
+  final TextStyle? a;
+  final TextStyle? p;
+  final EdgeInsets? pPadding;
+  final TextStyle? code;
+  final TextStyle? h1;
+  final EdgeInsets? h1Padding;
+  final TextStyle? h2;
+  final EdgeInsets? h2Padding;
+  final TextStyle? h3;
+  final EdgeInsets? h3Padding;
+  final TextStyle? h4;
+  final EdgeInsets? h4Padding;
+  final TextStyle? h5;
+  final EdgeInsets? h5Padding;
+  final TextStyle? h6;
+  final EdgeInsets? h6Padding;
+  final TextStyle? em;
+  final TextStyle? strong;
+  final TextStyle? del;
+  final TextStyle? blockquote;
+  final TextStyle? img;
+  final TextStyle? checkbox;
+  final double? blockSpacing;
+  final Map<String, double>? blockSpacingByTag;
+  final double? listIndent;
+  final TextStyle? listBullet;
+  final EdgeInsets? listBulletPadding;
+  final TextAlign? listBulletTextAlign;
+  final double? listSpacing;
+  final EdgeInsets? listPadding;
+  final TextStyle? tableHead;
+  final TextStyle? tableBody;
+  final TextAlign? tableHeadAlign;
+  final EdgeInsets? tablePadding;
+  final TableBorder? tableBorder;
+  final TableColumnWidth? tableColumnWidth;
+  final double? tableMaxColumnWidth;
+  final bool? tableScrollbarThumbVisibility;
+  final EdgeInsets? tableCellsPadding;
+  final Decoration? tableCellsDecoration;
+  final EdgeInsets? tableHeadCellsPadding;
+  final Decoration? tableHeadCellsDecoration;
+  final TableCellVerticalAlignment tableVerticalAlignment;
+  final EdgeInsets? blockquotePadding;
+  final Decoration? blockquoteDecoration;
+  final EdgeInsets? codeblockPadding;
+  final Decoration? codeblockDecoration;
+  final Decoration? horizontalRuleDecoration;
+  final WrapAlignment textAlign;
+  final WrapAlignment h1Align;
+  final WrapAlignment h2Align;
+  final WrapAlignment h3Align;
+  final WrapAlignment h4Align;
+  final WrapAlignment h5Align;
+  final WrapAlignment h6Align;
+  final WrapAlignment unorderedListAlign;
+  final WrapAlignment orderedListAlign;
+  final WrapAlignment blockquoteAlign;
+  final WrapAlignment codeblockAlign;
+  final TextScaler? textScaler;
+  final double? textScaleFactor;
+  final String? superscriptFontFeatureTag;
+  final StrutStyle? strutStyle;
+  Map<String, TextStyle?> get styles;
+  bool ==(Object other);
+  int get hashCode;
+
+==============================================================================
+# lib/src/syntax_highlighter.dart
+==============================================================================
+class SyntaxHighlightRule
+  SyntaxHighlightRule({required this.pattern, required this.style});
+  final Pattern pattern;
+  final TextStyle style;
+class PatternSyntaxHighlighter
+  PatternSyntaxHighlighter({required List<SyntaxHighlightRule> rules, this.baseStyle});
+  final List<SyntaxHighlightRule> rules;
+  final TextStyle? baseStyle;
+  TextSpan format(String source);
+
+==============================================================================
+# lib/src/widget.dart
+==============================================================================
+typedef MarkdownOnSelectionChangedCallback = void Function(String? text, TextSelection selection, SelectionChangedCause? cause);
+typedef MarkdownTapLinkCallback = void Function(String text, String? href, String title);
+typedef MarkdownImageBuilder = Widget Function(Uri uri, String? title, String? alt);
+typedef MarkdownVideoBuilder = Widget Function(Uri uri, String? title, String? alt);
+typedef MarkdownCheckboxBuilder = Widget Function(bool value);
+typedef MarkdownBulletBuilder = Widget Function(MarkdownBulletParameters parameters);
+class MarkdownBulletParameters
+  MarkdownBulletParameters({required this.index, required this.style, required this.nestLevel});
+  final int index;
+  final BulletStyle style;
+  final int nestLevel;
+enum BulletStyle { orderedList, unorderedList }
+abstract class SyntaxHighlighter
+  TextSpan format(String source);
+abstract class MarkdownElementBuilder
+  bool isBlockElement();
+  void visitElementBefore(md.Element element);
+  Widget? visitText(md.Text text, TextStyle? preferredStyle);
+  Widget? visitElementAfterWithContext(BuildContext context, md.Element element, TextStyle? preferredStyle, TextStyle? parentStyle);
+  Widget? visitElementAfterWithContextAndChild(BuildContext context, md.Element element, TextStyle? preferredStyle, TextStyle? parentStyle, Widget? child);
+  Widget? visitElementAfter(md.Element element, TextStyle? preferredStyle);
+enum MarkdownStyleSheetBaseTheme { material, cupertino, platform }
+enum MarkdownListItemCrossAxisAlignment { baseline, start }
+abstract class MarkdownWidget
+  MarkdownWidget({super.key, required this.data, this.selectable = false, this.styleSheet, this.styleSheetTheme = MarkdownStyleSheetBaseTheme.material, this.syntaxHighlighter, this.onSelectionChanged, this.onTapLink, this.onTapText, this.forceStrutHeight = true, this.contextMenuBuilder = _defaultContextMenuBuilder, this.selectionControls, this.imageDirectory, this.blockSyntaxes, this.inlineSyntaxes, this.extensionSet, this.imageBuilder, this.imageErrorBuilder, this.videoBuilder, this.checkboxBuilder, this.bulletBuilder, this.builders = const <String, MarkdownElementBuilder>{}, this.paddingBuilders = const <String, MarkdownPaddingBuilder>{}, this.fitContent = false, this.listItemCrossAxisAlignment = MarkdownListItemCrossAxisAlignment.baseline, this.softLineBreak = false, this.joinSelectedBlocks = false, this.relaxedEmphasis = false, this.anchorLinks = true, this.maxLines, this.overflow});
+  final String data;
+  final bool selectable;
+  final MarkdownStyleSheet? styleSheet;
+  final MarkdownStyleSheetBaseTheme? styleSheetTheme;
+  final SyntaxHighlighter? syntaxHighlighter;
+  final MarkdownTapLinkCallback? onTapLink;
+  final MarkdownOnSelectionChangedCallback? onSelectionChanged;
+  final VoidCallback? onTapText;
+  final bool forceStrutHeight;
+  final EditableTextContextMenuBuilder? contextMenuBuilder;
+  final TextSelectionControls? selectionControls;
+  final String? imageDirectory;
+  final List<md.BlockSyntax>? blockSyntaxes;
+  final List<md.InlineSyntax>? inlineSyntaxes;
+  final md.ExtensionSet? extensionSet;
+  final MarkdownImageBuilder? imageBuilder;
+  final ImageErrorWidgetBuilder? imageErrorBuilder;
+  final MarkdownVideoBuilder? videoBuilder;
+  final MarkdownCheckboxBuilder? checkboxBuilder;
+  final MarkdownBulletBuilder? bulletBuilder;
+  final Map<String, MarkdownElementBuilder> builders;
+  final Map<String, MarkdownPaddingBuilder> paddingBuilders;
+  final bool fitContent;
+  final MarkdownListItemCrossAxisAlignment listItemCrossAxisAlignment;
+  final bool softLineBreak;
+  final bool joinSelectedBlocks;
+  final bool relaxedEmphasis;
+  final bool anchorLinks;
+  final int? maxLines;
+  final TextOverflow? overflow;
+  Widget build(BuildContext context, List<Widget>? children);
+  State<MarkdownWidget> createState();
+class MarkdownBody
+  MarkdownBody({super.key, required super.data, super.selectable, super.styleSheet, super.styleSheetTheme = null, super.syntaxHighlighter, super.onSelectionChanged, super.onTapLink, super.onTapText, super.forceStrutHeight, super.contextMenuBuilder, super.selectionControls, super.imageDirectory, super.blockSyntaxes, super.inlineSyntaxes, super.extensionSet, super.imageBuilder, super.imageErrorBuilder, super.videoBuilder, super.checkboxBuilder, super.bulletBuilder, super.builders, super.paddingBuilders, super.listItemCrossAxisAlignment, this.shrinkWrap = true, super.fitContent = true, super.softLineBreak, super.joinSelectedBlocks, super.relaxedEmphasis, super.anchorLinks, super.maxLines, super.overflow});
+  final bool shrinkWrap;
+  Widget build(BuildContext context, List<Widget>? children);
+class Markdown
+  Markdown({super.key, required super.data, super.selectable, super.styleSheet, super.styleSheetTheme = null, super.syntaxHighlighter, super.onSelectionChanged, super.onTapLink, super.onTapText, super.forceStrutHeight, super.contextMenuBuilder, super.selectionControls, super.imageDirectory, super.blockSyntaxes, super.inlineSyntaxes, super.extensionSet, super.imageBuilder, super.imageErrorBuilder, super.videoBuilder, super.checkboxBuilder, super.bulletBuilder, super.builders, super.paddingBuilders, super.listItemCrossAxisAlignment, this.padding = const EdgeInsetsGeometry.all(16.0), this.controller, this.physics, this.shrinkWrap = false, this.noScroll = false, super.softLineBreak, super.joinSelectedBlocks, super.relaxedEmphasis, super.anchorLinks, super.maxLines, super.overflow});
+  final EdgeInsetsGeometry padding;
+  final ScrollController? controller;
+  final ScrollPhysics? physics;
+  final bool shrinkWrap;
+  final bool noScroll;
+  Widget build(BuildContext context, List<Widget>? children);
+class TaskListSyntax
+  TaskListSyntax();
+  bool onMatch(md.InlineParser parser, Match match);
+abstract class MarkdownPaddingBuilder
+  void visitElementBefore(md.Element element);
+  EdgeInsets getPadding();
+
+==============================================================================
+# lib/src/zfa_sdui.dart
+==============================================================================
+const String zfaMarkdownSlotName = 'zuraffa.markdown';
+void registerZfaMarkdownSlots(ZfaWidgetRegistry registry);
+class ZfaMarkdownSlot
+  ZfaMarkdownSlot({super.key, required this.node});
+  final SlotUiNode node;
+  Widget build(BuildContext context);
+
+==============================================================================
+# lib/src/zfa_theme.dart
+==============================================================================
+ZfaThemeTokens? zfaThemeTokensOf(BuildContext context);
+MarkdownStyleSheet? zfaMarkdownStyleSheetOf(BuildContext context);
