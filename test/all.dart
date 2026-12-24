@@ -26,6 +26,7 @@ import 'image_test.dart' as image_test;
 import 'inline_widget_test.dart' as inline_widget_test;
 import 'line_break_test.dart' as line_break_test;
 import 'link_test.dart' as link_test;
+import 'locks_current_test.dart' as locks_current_test;
 import 'list_test.dart' as list_test;
 import 'markdown_body_shrink_wrap_test.dart' as markdown_body_shrink_wrap_test;
 import 'max_lines_test.dart' as max_lines_test;
@@ -109,6 +110,7 @@ void main() {
   builder_test.defineTests();
   line_break_test.defineTests();
   link_test.defineTests();
+  locks_current_test.defineTests();
   list_test.defineTests();
   markdown_body_shrink_wrap_test.defineTests();
   max_lines_test.defineTests();
