@@ -343,6 +343,105 @@ void defineTests() {
       expect(controller.offset, lessThan(controller.position.maxScrollExtent));
       expect(find.text('Target'), findsOneWidget);
     });
+
+    testWidgets('turning joinSelectedBlocks off disposes the selection delegate', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: '', joinSelectedBlocks: true)));
+      expect(find.byType(SelectionContainer), findsWidgets);
+
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: '')));
+      expect(find.byType(SelectionContainer), findsNothing);
+    });
+
+    testWidgets('a four-asterisk run keeps a slash inside the bold content', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: '**word/****:**')));
+      final RichText rich = tester.widget<RichText>(find.byType(RichText).first);
+      expect(rich.text.toPlainText(includeSemanticsLabels: false), 'word/:');
+      expect(_hasBold(tester), isTrue);
+    });
+
+    testWidgets('a four-asterisk run does not absorb a star inside its content', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: '**a*b****:**')));
+      final RichText rich = tester.widget<RichText>(find.byType(RichText).first);
+      expect(rich.text.toPlainText(includeSemanticsLabels: false), 'ab*:**');
+    });
+
+    testWidgets('a four-asterisk run requires punctuation after the closing run', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: '**a*****:**')));
+      final RichText rich = tester.widget<RichText>(find.byType(RichText).first);
+      expect(rich.text.toPlainText(includeSemanticsLabels: false), 'a***:**');
+    });
+
+    testWidgets('a selection reaching the end of a block reports the block text and offsets', (
+      WidgetTester tester,
+    ) async {
+      final List<(String, TextSelection)> reported = <(String, TextSelection)>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: MarkdownBody(
+              data: 'First paragraph alpha.',
+              selectable: true,
+              onSelectionChanged: (String? text, TextSelection selection, SelectionChangedCause? cause) {
+                if (text != null) {
+                  reported.add((text, selection));
+                }
+              },
+            ),
+          ),
+        ),
+      );
+
+      final Offset start = positionInRenderedParagraph(tester, 'First paragraph alpha.', 4) + const Offset(0, 5);
+      final Offset end = positionInRenderedParagraph(tester, 'First paragraph alpha.', 22) + const Offset(0, 5);
+      final TestGesture gesture = await tester.startGesture(start, kind: PointerDeviceKind.mouse);
+      addTearDown(gesture.removePointer);
+      await tester.pump();
+      await gesture.moveTo(end);
+      await gesture.up();
+      await tester.pump();
+
+      expect(reported, isNotEmpty);
+      final (String text, TextSelection selection) = reported.last;
+      expect(text, 'First paragraph alpha.');
+      expect(selection.baseOffset, 4);
+      expect(selection.extentOffset, 22);
+    });
+
+    testWidgets('a wrapped selectable block reports its full paragraph text', (WidgetTester tester) async {
+      final List<(String, TextSelection)> reported = <(String, TextSelection)>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: MarkdownBody(
+              data: '@@sel@@',
+              selectable: true,
+              blockSyntaxes: <md.BlockSyntax>[_WrappedSelectionSyntax()],
+              builders: <String, MarkdownElementBuilder>{'xsel': _WrappedSelectionBuilder()},
+              onSelectionChanged: (String? text, TextSelection selection, SelectionChangedCause? cause) {
+                if (text != null) {
+                  reported.add((text, selection));
+                }
+              },
+            ),
+          ),
+        ),
+      );
+
+      final Offset start = positionInRenderedParagraph(tester, 'wrapped block text', 8);
+      final Offset end = positionInRenderedParagraph(tester, 'wrapped block text', 13);
+      final TestGesture gesture = await tester.startGesture(start, kind: PointerDeviceKind.mouse);
+      addTearDown(gesture.removePointer);
+      await tester.pump();
+      await gesture.moveTo(end);
+      await tester.pump();
+      await gesture.up();
+      await tester.pump();
+
+      expect(reported, isNotEmpty);
+      final (String text, TextSelection selection) = reported.last;
+      expect(text, 'wrapped block text');
+      expect(selection.textInside(text), 'block');
+    });
   });
 
   group('Deprecated syntax', () {
@@ -455,5 +554,57 @@ class _RecordingHighlighter extends SyntaxHighlighter {
   TextSpan format(String source) {
     sources.add(source);
     return TextSpan(text: source);
+  }
+}
+
+class _WrappedSelectionSyntax extends md.BlockSyntax {
+  @override
+  RegExp get pattern => RegExp(r'^@@sel@@$');
+
+  @override
+  md.Node? parse(md.BlockParser parser) {
+    parser.advance();
+    return md.Element('xsel', <md.Node>[]);
+  }
+}
+
+class _WrappedSelectionBuilder extends MarkdownElementBuilder {
+  @override
+  bool isBlockElement() => true;
+
+  @override
+  Widget? visitElementAfterWithContextAndChild(
+    BuildContext context,
+    md.Element element,
+    TextStyle? preferredStyle,
+    TextStyle? parentStyle,
+    Widget? child,
+  ) {
+    return const _WrappedSelection();
+  }
+}
+
+class _WrappedSelection extends StatefulWidget {
+  const _WrappedSelection();
+
+  @override
+  State<_WrappedSelection> createState() => _WrappedSelectionState();
+}
+
+class _WrappedSelectionState extends State<_WrappedSelection> {
+  final NewlineJoiningSelectionDelegate _delegate = NewlineJoiningSelectionDelegate();
+
+  @override
+  void dispose() {
+    _delegate.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SelectionContainer(
+      delegate: _delegate,
+      child: const Padding(padding: EdgeInsets.all(4), child: Text('wrapped block text')),
+    );
   }
 }

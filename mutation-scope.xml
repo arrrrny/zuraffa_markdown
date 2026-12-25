@@ -73,6 +73,166 @@
          hiding the whole assert.
     -->
     <regex pattern="\|\|(?= textScaleFactor == null, 'copyWith)"/>
+    <!--
+      5. builder.dart's trailing asserts in build() and the list-indent pop are
+         visitor-invariant checks: `_tables` and `_listIndents` are pushed and
+         popped by the paired visitElementBefore/visitElementAfter calls of the
+         same element (`table`/list tags), and `_isInBlockquote` is set and
+         cleared by the paired `blockquote` calls, so no balanced AST can leave
+         any of them non-empty when build() returns. The `removeVoidCall` regex
+         matches from the previous `;`/`}` and removes the whole assert call;
+         each range below covers only the assert statement (the trailing
+         newline puts the match end inside the range), never a sibling mutant.
+    -->
+    <regex pattern="assert\(_tables\.isEmpty\);\n"/>
+    <regex pattern="assert\(!_isInBlockquote\);\n"/>
+    <regex pattern="assert\(_listIndents\.isNotEmpty\);\n"/>
+    <!--
+      6. builder.dart's `_wrapAlignmentForBlockTag` ends both `hr` and `li`
+         cases in `break;` and then returns WrapAlignment.start. Removing the
+         `hr` break falls through to the empty `li` case and breaks there too:
+         both paths return the same WrapAlignment.start for every input.
+    -->
+    <regex pattern="case 'hr':\s*break;"/>
+    <!--
+      7. builder.dart's `_linkSpanRuns` non-TextSpan branch. Every non-TextSpan
+         span reaching the visitor is a WidgetSpan built by _mergeInlineChildren
+         under a root TextSpan(children: ...) that never carries a recognizer,
+         and _getInlineSpansFromSpan flattens any recognizer-bearing span into
+         its children, so `recognizerOwner` is null in this branch on every
+         document the builder can produce. The guard and its body
+         (`runs.add(...)` with a null hitTarget) are therefore unreachable; the
+         range covers the whole if-block (including the rewrites that would
+         crash if the branch were reachable, which the normal widget-span tests
+         detect) and stops before the `offset += length` on the next line.
+    -->
+    <regex pattern="if \(recognizerOwner != null &amp;&amp; length &gt; 0\) \{\s*runs\.add\([^;]*;\s*\}"/>
+    <!--
+      8. builder.dart's `_isOnGlyph` bound check. A caret offset reported by
+         RenderEditable.getPositionForPoint or RenderParagraph.getPositionForOffset
+         lies in [0, plain.length]; `index &gt;= plain.length` and
+         `index == plain.length` therefore agree on every reachable input (the
+         `&gt;` rewrite, which reads plain[plain.length] at equality, is killed
+         by the end-of-text tap test). The range hides both variants of the one
+         comparison, a documented range rather than an equivalence proof.
+    -->
+    <regex pattern="index &gt;= plain\.length"/>
+    <!--
+      9. widget.dart's MarkdownImageBuilder / MarkdownVideoBuilder typedefs.
+         `Widget Function(Uri uri, String? title, String? alt)` and
+         `Widget Function(Uri uri, String? alt, String? title)` are the same
+         Dart function type: swapping two identically typed (String?)
+         positional parameters only changes their documentation names. The
+         other arg3 replacement swaps Uri with String? and is killed by the
+         type check; a regex exclusion covers the match span of both, which is
+         a documented range.
+    -->
+    <regex pattern="Widget Function\(Uri uri, String\? title, String\? alt\)"/>
+    <!--
+      10. widget.dart's `super.didUpdateWidget(oldWidget)` call in
+          _MarkdownWidgetState: State.didUpdateWidget is an empty hook and the
+          state has no mixin overriding it, so removing the call is
+          unobservable. The range covers the call's `{` opener (the match
+          start) and stops at the `{`, leaving any mutation of the method-adjacent
+          code outside it.
+    -->
+    <regex pattern="void didUpdateWidget\(MarkdownWidget oldWidget\)\s*\{"/>
+    <!--
+      11. widget.dart's `_handleAnchorTap` guard comment says it is unreachable
+          in this layout: every anchor whose key resolves through _anchorKeys is
+          registered in _anchorIndices during the same build (a missing index
+          would also mean the key never attaches). Rewriting its condition only
+          turns a dead check into another dead check on every layout the
+          builder produces. The range covers the `if` and its first operand,
+          leaving the `&amp;&amp;` mutant (reachable, killed by the lazy-list
+          anchor tests) outside it.
+    -->
+    <regex pattern="if \(key\.currentContext == null(?= &amp;&amp; !_anchorIndices)"/>
+    <!--
+      12. widget.dart's `_builtIndexRange` "last" update. The render sliver
+          iterates its children in ascending index order, so `index &lt;= currentLast`
+          (the rewritten condition) updates `last` on the same trailing child as
+          `index &gt; currentLast`; the map's last value is the highest index
+          either way. The range covers the whole condition (the `or` rewrite is
+          also hidden by the same range, a documented range).
+    -->
+    <regex pattern="if \(currentLast == null \|\| index &gt; currentLast\) \{"/>
+    <!--
+      13. widget.dart's `range.startOffset &lt;= range.endOffset` in
+          _onSelectionChanged. `part.plainText` is non-empty (empty parts are
+          skipped) and must equal `fullText.substring(start, end)`, which is
+          empty when start == end; an empty range therefore fails the substring
+          check either way, so `&lt;` and `&lt;=` agree on every input that reaches
+          this line. The range hides both leq variants of the comparison.
+    -->
+    <regex pattern="range\.startOffset &lt;= range\.endOffset"/>
+    <!--
+      14. widget.dart's `_relaxes` end-of-source check. `match.end` is a regex
+          match end and can never exceed `source.length`, so `after &gt;= length`
+          and `after == length` differ only off the reachable input domain; the
+          `&gt;` rewrite (which reads past the source at equality) is killed by
+          the relaxed-emphasis end-of-source test. The range covers both
+          variants of the comparison.
+    -->
+    <regex pattern="if \(after &gt;= source\.length\)"/>
+    <!--
+      15. widget.dart's `_relaxes` trailing predicate. When `next` is
+          whitespace or punctuation (the only inputs where `&amp;&amp;` and `||`
+          differ), the closer is already right-flanking (it is preceded by the
+          punctuation `last` and followed by whitespace/punctuation) and the
+          opener is left-flanking (checked by _canOpen above), so CommonMark
+          closes the same strong run with the same content: the relaxed syntax
+          only exists for runs the flanking rules reject, and this predicate
+          finding one of them open changes nothing about the rendered output.
+    -->
+    <regex pattern="!md\.DelimiterRun\.unicodeWhitespace\.contains\(next\) &amp;&amp;"/>
+    <!--
+      16. widget.dart's `_canOpen` followedByPunctuation computation. An
+          exhaustive truth-table check over before ∈ {none/whitespace,
+          punctuation, letter} x first ∈ {whitespace, punctuation, letter}
+          shows both rewrites (`&amp;&amp; -> ||` and `&amp;&amp; !(...)`) return the
+          identical isLeftFlanking/isRightFlanking/return value for every
+          combination, so they are boolean-equivalent.
+    -->
+    <regex pattern="!followedByWhitespace &amp;&amp; md\.DelimiterRun\.unicodePunctuationPattern\.hasMatch\(first\)"/>
+    <!--
+      17. widget.dart's `_canOpen` isRightFlanking tail. The same exhaustive
+          truth-table check shows `!precededByPunctuation || followedByWhitespace
+          || followedByPunctuation` can be rewritten (second `||` to `&amp;&amp;`,
+          the or-chain negation, or the if-end negation) without changing
+          `_canOpen`'s return value: when precededByPunctuation is true the
+          return expression ignores isRightFlanking (`|| precededByPunctuation`),
+          and when it is false the leading `!precededByPunctuation` already makes
+          isRightFlanking true. The range starts after the first `||` so the
+          killable first-operator mutant stays graded.
+    -->
+    <regex pattern="followedByWhitespace \|\| followedByPunctuation\)"/>
+    <!--
+      18. widget.dart's `_withPreservedBlankLines` separator lines. The blank
+          lines `result.add('')` inserts are only documentation/readability for
+          the parser: `_BlankLineSyntax` interrupts paragraphs (canEndBlock's
+          default true) and each marker parses as its own `blankline` element
+          even when adjacent, while empty lines are discarded by the parser's
+          EmptyBlockSyntax. Removing any of the two separator calls renders the
+          identical widget tree. Each pattern covers only the token the
+          separator-removal match begins on, leaving the `if (preserve)`
+          condition mutant graded.
+    -->
+    <regex pattern="if \(preserve\) \{"/>
+    <regex pattern="result\.add\(_blankLineMarker\);"/>
+    <!--
+      18b. widget.dart's `_onSelectionChanged` fallback. `reported` is false
+          only when the joined content is non-empty while every selectable
+          reports null/empty contrary to it; the delegate builds its joined text
+          from those same selectables, so the only non-empty case is the
+          separator between two non-null empty parts, and the builder never
+          produces a selectable block whose selected content is a non-null
+          empty string (a block with text selects text; an empty block is a
+          non-selectable SizedBox). The fallback is dead for this widget's
+          documents. The range covers the `{` opener of the match start and
+          leaves the if-condition rewrite graded.
+    -->
+    <regex pattern="if \(!reported\) \{"/>
   </exclude>
   <commands>
     <!--

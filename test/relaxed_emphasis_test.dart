@@ -169,5 +169,23 @@ void defineTests() {
       await tester.pumpWidget(boilerplate(const MarkdownBody(data: data, relaxedEmphasis: true)));
       expect(renderedSpan(tester).toPlainText(), expected);
     });
+
+    testWidgets('a backslash-escaped backslash still protects the opener', (WidgetTester tester) async {
+      const String data = r'\\**"본"**처럼';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data, relaxedEmphasis: true)));
+
+      final TextSpan span = renderedSpan(tester);
+      expect(span.toPlainText(), r'\**"본"**처럼');
+      expect(styledText(span, bold: true), isEmpty);
+    });
+
+    testWidgets('a whitespace-first run is not relaxed', (WidgetTester tester) async {
+      const String data = '** "본"**처럼';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data, relaxedEmphasis: true)));
+
+      final TextSpan span = renderedSpan(tester);
+      expect(span.toPlainText(), data);
+      expect(styledText(span, bold: true), isEmpty);
+    });
   });
 }
