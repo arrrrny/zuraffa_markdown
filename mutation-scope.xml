@@ -147,7 +147,7 @@
           leaving the `&amp;&amp;` mutant (reachable, killed by the lazy-list
           anchor tests) outside it.
     -->
-    <regex pattern="if \(key\.currentContext == null"/>
+    <regex pattern="if \(key\.currentContext == null(?= &amp;&amp; !_anchorIndices)"/>
     <!--
       12. widget.dart's `_builtIndexRange` "last" update. The render sliver
           iterates its children in ascending index order, so `index &lt;= currentLast`
@@ -214,10 +214,12 @@
           default true) and each marker parses as its own `blankline` element
           even when adjacent, while empty lines are discarded by the parser's
           EmptyBlockSyntax. Removing any of the two separator calls renders the
-          identical widget tree. Each pattern covers only the call's opening
-          delimiter, leaving the `if (preserve)` condition mutant graded.
+          identical widget tree. Each pattern covers only the token the
+          separator-removal match begins on, leaving the `if (preserve)`
+          condition mutant graded.
     -->
-    <regex pattern="if \(!reported\) \{"/>
+    <regex pattern="if \(preserve\) \{"/>
+    <regex pattern="result\.add\(_blankLineMarker\);"/>
     <!--
       18b. widget.dart's `_onSelectionChanged` fallback. `reported` is false
           only when the joined content is non-empty while every selectable
@@ -231,7 +233,6 @@
           leaves the if-condition rewrite graded.
     -->
     <regex pattern="if \(!reported\) \{"/>
-    <regex pattern="result\.add\(_blankLineMarker\);"/>
   </exclude>
   <commands>
     <!--
