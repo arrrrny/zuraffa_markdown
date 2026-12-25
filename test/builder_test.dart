@@ -1095,6 +1095,205 @@ void defineTests() {
       expect(taps, hasLength(1));
       expect(taps.single.destination, 'https://b.example');
     });
+
+    testWidgets('an unknown container at the root clears the current block tag', (WidgetTester tester) async {
+      // The alert's `div` is the first element visited, so it becomes the
+      // current block tag. A later heading must still take its own alignment
+      // from the style sheet instead of falling back to the div default.
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(
+            data: '> [!NOTE]\n> alert body\n\n# Heading',
+            extensionSet: md.ExtensionSet.gitHubWeb,
+            styleSheet: MarkdownStyleSheet(h1Align: WrapAlignment.end),
+          ),
+        ),
+      );
+
+      final RichText heading = tester
+          .widgetList<RichText>(find.byType(RichText))
+          .firstWhere((RichText text) => text.text.toPlainText().contains('Heading'));
+      expect(heading.textAlign, TextAlign.end);
+    });
+
+    testWidgets('a closed block clears the current block tag for the next block', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(
+            data: 'paragraph\n\n# Heading',
+            styleSheet: MarkdownStyleSheet(h1Align: WrapAlignment.end),
+          ),
+        ),
+      );
+
+      final RichText heading = tester
+          .widgetList<RichText>(find.byType(RichText))
+          .firstWhere((RichText text) => text.text.toPlainText().contains('Heading'));
+      expect(heading.textAlign, TextAlign.end);
+    });
+
+    testWidgets('a link after an inline widget keeps its widened target', (WidgetTester tester) async {
+      String? tapped;
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(
+            data: 'prefix ![i](https://example.com/x.png) [zz](https://example.com) words after it',
+            anchorLinks: false,
+            imageBuilder: (Uri uri, String? title, String? alt) => const SizedBox(width: 10, height: 10),
+            onTapLink: (String text, String? href, String title) {
+              tapped = href;
+            },
+          ),
+        ),
+      );
+
+      final RenderParagraph paragraph = tester.renderObject<RenderParagraph>(find.byType(RichText).first);
+      final String plain = paragraph.text.toPlainText(includeSemanticsLabels: false);
+      final int start = plain.indexOf('zz');
+      expect(start, isNonNegative);
+      final Rect glyph = paragraph
+          .getBoxesForSelection(TextSelection(baseOffset: start, extentOffset: start + 2))
+          .first
+          .toRect();
+      // Empty space beside the link glyphs: only the widened target claims it.
+      await tester.tapAt(paragraph.localToGlobal(Offset(glyph.right + 6, glyph.center.dy)));
+      await tester.pump();
+      expect(tapped, 'https://example.com');
+    });
+
+    testWidgets('a selectable link does not claim a plain glyph beside it', (WidgetTester tester) async {
+      final List<MarkdownLink> taps = <MarkdownLink>[];
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(
+            selectable: true,
+            data: '[l](https://example.com)plain text after',
+            onTapLink: (String text, String? href, String title) => taps.add(MarkdownLink(text, href, title)),
+          ),
+        ),
+      );
+
+      final RenderEditable editable = findRenderEditableWithText(tester, 'lplain text after');
+      final Rect link = editable
+          .getBoxesForSelection(const TextSelection(baseOffset: 0, extentOffset: 1))
+          .first
+          .toRect();
+      final Rect next = editable
+          .getBoxesForSelection(const TextSelection(baseOffset: 1, extentOffset: 2))
+          .first
+          .toRect();
+      expect((next.center.dx - link.center.dx).abs(), lessThan(kMinInteractiveDimension / 2));
+
+      await tester.tapAt(editable.localToGlobal(next.center));
+      await tester.pump();
+
+      expect(taps, isEmpty);
+    });
+
+    testWidgets('a link target stays centred above its glyph line', (WidgetTester tester) async {
+      String? tapped;
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(
+            data: 'line one\nline two\nline three\nline four [aa   aa](https://example.com)\nline six\nline seven\nline eight',
+            anchorLinks: false,
+            onTapLink: (String text, String? href, String title) {
+              tapped = href;
+            },
+          ),
+        ),
+      );
+
+      final RenderParagraph paragraph = tester.renderObject<RenderParagraph>(find.byType(RichText).first);
+      final String plain = paragraph.text.toPlainText(includeSemanticsLabels: false);
+      final int spaceStart = plain.indexOf('aa   aa') + 3;
+      final Rect space = paragraph
+          .getBoxesForSelection(TextSelection(baseOffset: spaceStart, extentOffset: spaceStart + 1))
+          .first
+          .toRect();
+      // 20px above the space's centre: inside the 48px target centred on the
+      // glyph line, never on a painted glyph.
+      await tester.tapAt(paragraph.localToGlobal(Offset(space.center.dx, space.center.dy - 20)));
+      await tester.pump();
+      expect(tapped, 'https://example.com');
+    });
+
+    testWidgets('a link target near the bottom stays inside the text bounds', (WidgetTester tester) async {
+      String? tapped;
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(
+            data: 'line one\nline two\nline three\nline four\nline five\nline six\nline seven [aa   aa](https://example.com)',
+            styleSheet: MarkdownStyleSheet(p: const TextStyle(fontSize: 20)),
+            anchorLinks: false,
+            onTapLink: (String text, String? href, String title) {
+              tapped = href;
+            },
+          ),
+        ),
+      );
+
+      final RenderParagraph paragraph = tester.renderObject<RenderParagraph>(find.byType(RichText).first);
+      final String plain = paragraph.text.toPlainText(includeSemanticsLabels: false);
+      final int spaceStart = plain.indexOf('aa   aa') + 3;
+      final Rect space = paragraph
+          .getBoxesForSelection(TextSelection(baseOffset: spaceStart, extentOffset: spaceStart + 1))
+          .first
+          .toRect();
+      // The last line's target is clamped to the bottom of the text: the
+      // probe is 10px below the clamped top (bottom - 48), still inside the
+      // clamped target and above where an unclamped target would start.
+      final double probeY = paragraph.size.height - 38;
+      expect(probeY, greaterThanOrEqualTo(space.center.dy - 34));
+      await tester.tapAt(paragraph.localToGlobal(Offset(space.center.dx, probeY)));
+      await tester.pump();
+      expect(tapped, 'https://example.com');
+    });
+
+    testWidgets('a selectable link target follows the editable scroll offset', (WidgetTester tester) async {
+      final List<MarkdownLink> taps = <MarkdownLink>[];
+      await tester.pumpWidget(
+        boilerplate(
+          SizedBox(
+            width: 240,
+            child: MarkdownBody(
+              selectable: true,
+              maxLines: 3,
+              data: 'line one\nline two  [zz](https://example.com)  more words\nline three\nline four\nline five',
+              onTapLink: (String text, String? href, String title) => taps.add(MarkdownLink(text, href, title)),
+            ),
+          ),
+        ),
+      );
+
+      final RenderEditable editable = tester.allRenderObjects.whereType<RenderEditable>().first;
+      final String plain = editable.plainText;
+      final int start = plain.indexOf('zz');
+      final Rect before = editable
+          .getBoxesForSelection(TextSelection(baseOffset: start, extentOffset: start + 2))
+          .first
+          .toRect();
+
+      // Tap once on the link's widened target so the glyph-box cache fills at
+      // the initial editable offset.
+      await tester.tapAt(editable.localToGlobal(Offset(before.right + 5, before.center.dy)));
+      await tester.pump();
+      expect(taps, isNotEmpty);
+
+      // Scroll the editable itself; the cached glyph boxes are now stale.
+      editable.offset.jumpTo(12);
+      await tester.pump();
+      taps.clear();
+
+      final Rect after = editable
+          .getBoxesForSelection(TextSelection(baseOffset: start, extentOffset: start + 2))
+          .first
+          .toRect();
+      expect((after.center.dy - before.center.dy).abs(), greaterThan(1));
+      await tester.tapAt(editable.localToGlobal(Offset(after.right + 5, after.center.dy)));
+      await tester.pump();
+      expect(taps, hasLength(1));
+    });
   });
 }
 

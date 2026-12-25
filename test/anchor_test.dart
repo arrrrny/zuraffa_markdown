@@ -5,6 +5,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:markdown/markdown.dart' as md;
 import 'package:zuraffa_markdown/src/anchor.dart';
 import 'package:zuraffa_markdown/zuraffa_markdown.dart';
 
@@ -211,7 +212,246 @@ void defineTests() {
 
       expect(controller.offset, greaterThan(0));
     });
+
+    testWidgets('the anchor search lands on a uniform list target in its first probe', (WidgetTester tester) async {
+      final ScrollController controller = ScrollController();
+      addTearDown(controller.dispose);
+      final String before = List<String>.filled(34, 'alpha').join('\n\n');
+      final String between = List<String>.filled(26, 'beta').join('\n\n');
+      final String after = List<String>.filled(40, 'gamma').join('\n\n');
+      final String data = '$before\n\n[go](#target)\n\n$between\n\n## Target\n\n$after';
+
+      Widget build(MarkdownStyleSheet sheet) => boilerplate(
+        SizedBox(
+          height: 300,
+          child: Markdown(controller: controller, padding: EdgeInsets.zero, styleSheet: sheet, data: data),
+        ),
+      );
+
+      await tester.pumpWidget(build(MarkdownStyleSheet(blockSpacing: 0)));
+      final double blockHeight = tester.getSize(find.byType(RichText).first).height;
+      expect(blockHeight, greaterThan(1));
+      await tester.pumpWidget(build(MarkdownStyleSheet(blockSpacing: blockHeight)));
+      await tester.pumpAndSettle();
+
+      // The link block is block 34 (children index 2*34); scroll it into view
+      // so its recognizer exists and the built range is non-trivial.
+      controller.jumpTo(2 * 34 * blockHeight);
+      await tester.pumpAndSettle();
+
+      final List<double> jumps = <double>[];
+      controller.addListener(() => jumps.add(controller.position.pixels));
+
+      _linkRecognizers(tester).single.onTap!();
+      await tester.pumpAndSettle();
+
+      // The heading is block 61, children index 122, offset 122 * blockHeight.
+      expect(jumps, isNotEmpty);
+      expect(jumps.first, closeTo(122 * blockHeight, 1.0));
+    });
+
+    testWidgets('the anchor search probes the midpoint when the estimate is out of range', (WidgetTester tester) async {
+      final ScrollController controller = ScrollController();
+      addTearDown(controller.dispose);
+      final String filler = List<String>.filled(30, 'word').join('\n\n');
+      final String data = '[go](#target)\n\n$filler\n\n## Target';
+      await tester.pumpWidget(
+        boilerplate(
+          SizedBox(
+            height: 400,
+            child: Markdown(controller: controller, padding: EdgeInsets.zero, data: data),
+          ),
+        ),
+      );
+
+      final List<double> jumps = <double>[];
+      controller.addListener(() => jumps.add(controller.position.pixels));
+
+      _linkRecognizers(tester).single.onTap!();
+      final double midpoint = (controller.position.minScrollExtent + controller.position.maxScrollExtent) / 2;
+      await tester.pumpAndSettle();
+
+      expect(jumps, isNotEmpty);
+      expect(jumps.first, closeTo(midpoint, 1.0));
+    });
+
+    testWidgets('a newer anchor tap supersedes an in-flight reveal', (WidgetTester tester) async {
+      final ScrollController controller = ScrollController();
+      addTearDown(controller.dispose);
+      final String filler = List<String>.filled(34, 'alpha').join('\n\n');
+      final String after = List<String>.filled(40, 'gamma').join('\n\n');
+      final String data = '[to a](#a) [to b](#b)\n\n## B\n\n$filler\n\n## A\n\n$after';
+
+      Widget build(MarkdownStyleSheet sheet) => boilerplate(
+        SizedBox(
+          height: 300,
+          child: Markdown(controller: controller, styleSheet: sheet, data: data),
+        ),
+      );
+
+      await tester.pumpWidget(build(MarkdownStyleSheet(blockSpacing: 0)));
+      final double blockHeight = tester.getSize(find.byType(RichText).first).height;
+      await tester.pumpWidget(build(MarkdownStyleSheet(blockSpacing: blockHeight)));
+      await tester.pumpAndSettle();
+
+      final List<TapGestureRecognizer> links = _linkRecognizers(tester);
+      expect(links, hasLength(2));
+      final List<double> offsets = <double>[];
+      controller.addListener(() => offsets.add(controller.position.pixels));
+
+      links[0].onTap!();
+      links[1].onTap!();
+      await tester.pumpAndSettle();
+
+      // The newer tap wins: the viewport ends at the near heading B.
+      expect(controller.offset, lessThan(200));
+      // The superseded search must not jump back to its original offset.
+      expect(offsets.where((double offset) => offset < 1), isEmpty);
+    });
+
+    testWidgets('a superseded anchor search does not keep probing', (WidgetTester tester) async {
+      final ScrollController controller = ScrollController();
+      addTearDown(controller.dispose);
+      final String filler = List<String>.filled(50, 'word').join('\n\n');
+      final String data = '[to a](#a) [to b](#b)\n\n## B\n\n@@tall@@\n\n@@tall@@\n\n$filler\n\n## A';
+      await tester.pumpWidget(
+        boilerplate(
+          SizedBox(
+            height: 400,
+            child: Markdown(
+              controller: controller,
+              padding: EdgeInsets.zero,
+              blockSyntaxes: <md.BlockSyntax>[_TallBlockSyntax()],
+              builders: <String, MarkdownElementBuilder>{'xtall': _TallBuilder()},
+              data: data,
+            ),
+          ),
+        ),
+      );
+
+      final List<TapGestureRecognizer> links = _linkRecognizers(tester);
+      expect(links, hasLength(2));
+      final List<double> offsets = <double>[];
+      controller.addListener(() => offsets.add(controller.position.pixels));
+
+      links[0].onTap!();
+      links[1].onTap!();
+      await tester.pumpAndSettle();
+
+      // The newer tap owns the final position; the superseded reveal stopped
+      // after its first probe instead of jumping across the list.
+      expect(controller.offset, lessThan(200));
+      expect(offsets.where((double offset) => offset < 1), isEmpty);
+    });
+
+    testWidgets('a keyless anchor search restores the original offset when it cannot reveal', (
+      WidgetTester tester,
+    ) async {
+      final ScrollController controller = ScrollController();
+      addTearDown(controller.dispose);
+      final String filler = List<String>.filled(80, 'filler paragraph').join('\n\n');
+      await tester.pumpWidget(
+        boilerplate(
+          SizedBox(
+            height: 300,
+            child: Markdown(
+              controller: controller,
+              padding: EdgeInsets.zero,
+              builders: <String, MarkdownElementBuilder>{'h2': _SwallowedHeadingBuilder()},
+              data: '[go](#target)\n\n## Target\n\n$filler',
+            ),
+          ),
+        ),
+      );
+      final TapGestureRecognizer link = _linkRecognizers(tester).single;
+
+      controller.jumpTo(400);
+      await tester.pumpAndSettle();
+      final List<double> jumps = <double>[];
+      controller.addListener(() => jumps.add(controller.position.pixels));
+
+      link.onTap!();
+      await tester.pumpAndSettle();
+
+      expect(jumps, isNotEmpty);
+      expect(controller.offset, closeTo(400, 0.5));
+    });
+
+    testWidgets('a keyless heading anchor still searches the enclosing scroll view', (WidgetTester tester) async {
+      final ScrollController controller = ScrollController();
+      addTearDown(controller.dispose);
+      final String filler = List<String>.filled(20, 'filler paragraph').join('\n\n');
+      await tester.pumpWidget(
+        boilerplate(
+          SizedBox(
+            height: 200,
+            child: SingleChildScrollView(
+              controller: controller,
+              child: MarkdownBody(
+                data: '[go](#target)\n\n## Target\n\n$filler',
+                builders: <String, MarkdownElementBuilder>{'h2': _SwallowedHeadingBuilder()},
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final List<double> jumps = <double>[];
+      controller.addListener(() => jumps.add(controller.position.pixels));
+      _linkRecognizers(tester).single.onTap!();
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      // The custom heading widget swallowed the keyed column, so the search
+      // cannot reveal it; it must still probe the scrollable it lives in and
+      // then restore the original offset.
+      expect(jumps, isNotEmpty);
+      expect(controller.offset, 0);
+    });
   });
+}
+
+class _TallBlockSyntax extends md.BlockSyntax {
+  @override
+  RegExp get pattern => RegExp(r'^@@tall@@$');
+
+  @override
+  md.Node? parse(md.BlockParser parser) {
+    parser.advance();
+    return md.Element('xtall', <md.Node>[]);
+  }
+}
+
+class _TallBuilder extends MarkdownElementBuilder {
+  @override
+  bool isBlockElement() => true;
+
+  @override
+  Widget? visitElementAfterWithContextAndChild(
+    BuildContext context,
+    md.Element element,
+    TextStyle? preferredStyle,
+    TextStyle? parentStyle,
+    Widget? child,
+  ) {
+    return const SizedBox(height: 2000);
+  }
+}
+
+class _SwallowedHeadingBuilder extends MarkdownElementBuilder {
+  @override
+  Widget? visitText(md.Text text, TextStyle? preferredStyle) => Text(text.text, style: preferredStyle);
+
+  @override
+  Widget? visitElementAfterWithContextAndChild(
+    BuildContext context,
+    md.Element element,
+    TextStyle? preferredStyle,
+    TextStyle? parentStyle,
+    Widget? child,
+  ) {
+    return const SizedBox(height: 40);
+  }
 }
 
 /// Every tap recognizer attached to a rendered link span, in document order.

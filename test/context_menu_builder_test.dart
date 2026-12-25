@@ -55,6 +55,45 @@ void defineTests() {
       expect(text.contextMenuBuilder, same(customContextMenuBuilder));
     });
 
+    testWidgets('the default editable context menu builder picks the SDK toolbar under an SDK Theme', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        sdk_material.Theme(
+          data: sdk_material.ThemeData(),
+          child: boilerplate(const MarkdownBody(data: 'Selectable text', selectable: true)),
+        ),
+      );
+
+      expect(find.byType(SelectableText), findsOneWidget);
+      final SelectableText text = tester.widget<SelectableText>(find.byType(SelectableText));
+      final BuildContext context = tester.element(find.byType(SelectableText));
+      final EditableTextState state = tester.state<EditableTextState>(find.byType(EditableText));
+
+      final Widget toolbar = text.contextMenuBuilder!(context, state);
+      expect(toolbar, isA<sdk_material.AdaptiveTextSelectionToolbar>());
+    });
+
+    testWidgets('the default editable context menu builder keeps material_ui without an SDK Theme', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        Theme(
+          data: ThemeData.light(),
+          child: boilerplate(const MarkdownBody(data: 'Selectable text', selectable: true)),
+        ),
+      );
+
+      expect(find.byType(SelectableText), findsOneWidget);
+      final SelectableText text = tester.widget<SelectableText>(find.byType(SelectableText));
+      final BuildContext context = tester.element(find.byType(SelectableText));
+      final EditableTextState state = tester.state<EditableTextState>(find.byType(EditableText));
+
+      final Widget toolbar = text.contextMenuBuilder!(context, state);
+      expect(toolbar, isA<AdaptiveTextSelectionToolbar>());
+      expect(toolbar, isNot(isA<sdk_material.AdaptiveTextSelectionToolbar>()));
+    });
+
     testWidgets('selection callback receives rich text as plain text', (WidgetTester tester) async {
       String? selectedText;
 
