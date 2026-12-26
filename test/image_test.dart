@@ -189,7 +189,7 @@ void defineTests() {
     testWidgets(
       'should show properly next to text',
       (WidgetTester tester) async {
-        const String data = 'Hello ![alt](img#50x50)';
+        const String data = 'Hello ![alt](https://img#50x50)';
         await tester.pumpWidget(
           boilerplate(
             const Markdown(data: data),
@@ -352,7 +352,13 @@ void defineTests() {
         // On non-web, any URI with an unrecognized scheme is treated as a file image.
         // However, constructing a file from an invalid URI will throw an exception.
         // Thus the Image widget is never created, nor is its error builder called.
-        if (kIsWeb || isLinux) {
+        //
+        // Note: Linux is deliberately not added to the `kIsWeb` branch. On Linux
+        // (dart:io) a non-file scheme such as `ttps` throws in `File.fromUri`
+        // ("Cannot extract a file path from a ttps URI"), so no Image widget is
+        // created there either — Linux matches the other non-web platforms
+        // (findsNothing), as the comment above and the macOS CI expectation state.
+        if (kIsWeb) {
           expect(find.byType(Image), findsOneWidget);
         } else {
           expect(find.byType(Image), findsNothing);
