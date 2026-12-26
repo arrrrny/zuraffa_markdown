@@ -1,36 +1,60 @@
-name: Flutter CI
+name: CI
+
+# Standardized CI (issue #161). The shared Flutter gate — analyze, format,
+# manifest-check and the test suite — comes from arrrrny/zuraffa_ci's
+# reusable-flutter.yml, pinned to the v1.5.7 commit. The repo-specific contract
+# gates that workflow does not carry (public API golden, codegen proof chain,
+# TDD evidence, coverage floor) are the validate-extras job; the push/dispatch-
+# only gates (Android integration, mutation shards) are kept here verbatim.
+#
+# flutter.yaml is removed: its validate job is replaced by this file's validate
+# (the reusable call) and validate-extras, and its integration-android and
+# mutation jobs moved here verbatim — no gate is dropped.
 
 on:
-  push:
-    branches:
-      - 'master'
   pull_request:
+  push:
+    branches: [master]
   workflow_dispatch:
 
 # Least privilege by default: every job below only reads the repository.
-# A job that needs more declares it on the job itself (publish.yaml's OIDC).
 permissions:
   contents: read
+
+# One run per ref: the newest run supersedes its predecessor on every ref,
+# pull_request and default-branch push alike, so the newest run certifies the
+# cumulative HEAD.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   validate:
     name: Validate
-    # Linux so the same job runs under `scripts/local_ci.sh` on the fleet's
-    # Linux hosts; the suite (goldens included) is verified on Linux.
+    # The shared Flutter gate: analyze (--fatal-infos, format, manifest-check)
+    # then the test suite, both from zuraffa_ci v1.5.7. The caller declares
+    # zuraffa_ci in dev_dependencies (^1.5.8), which the workflow resolves.
+    uses: arrrrny/zuraffa_ci/.github/workflows/reusable-flutter.yml@b104cb46db9ba942a1c5b1728276f7532f0b2d0f
+    with:
+      manifest-profile: ecosystem-flutter
+      test-concurrency: 2
+
+  validate-extras:
+    name: Validate extras
+    # Repo-specific contract gates the reusable workflow does not carry. These
+    # are the non-standard steps of the old flutter.yaml validate job.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          # The TDD branch audit resolves its base ref (origin/HEAD) from the
-          # branch history, so the checkout needs the full history, not a
-          # shallow merge ref.
+          # `zfa tdd verify --branch` audits the branch's commits against its
+          # base, so the base ref must be in the local history.
           fetch-depth: 0
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
-      - name: Run Flutter validation script
-        run: ./validate.sh
-        shell: bash
+      - name: Install dependencies
+        run: flutter pub get
       - name: Public API snapshot is current
         run: dart run scripts/api_snapshot.dart --check
       - name: Activate zuraffa_codegen
