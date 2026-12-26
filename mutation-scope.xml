@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  mutation-scope.xml - the mutation gate's scope for zuraffa_markdown.
+
+  Every hand-written source in lib/src/ is in scope: the renderer's value is
+  the behavior of its branches, so a mutant that survives is an untested
+  decision, not a style nit. The barrel (lib/zuraffa_markdown.dart) is not
+  listed: it declares no behavior of its own, it re-exports files that are.
+
+  lib/src/_functions_web.dart is not listed: it is the web-only half of the
+  conditional import and the VM test command below never compiles it, so every
+  mutant there would survive by construction. Its shared behavior is covered
+  by the io implementation's tests; the web lane is exercised by the web
+  build, not this sweep.
+
+  The command is the package's own suite, capped at two concurrent suites per
+  the fleet rule (one un-capped Flutter fan starved a shared host,
+  arrrrny/forklift#176).
+-->
+<mutations version="1.2">
+  <files>
+    <file>lib/src/_functions_io.dart</file>
+    <file>lib/src/anchor.dart</file>
+    <!-- builder.dart was split into the parts under lib/src/builder/ (issue #156).
+     All new part files are registered below, plus base.dart (the abstract base
+     the engine mixes in) and the existing root builder.dart (kept in scope, not
+     dropped). The facade and engine declarations in the root are declarative
+     (thin delegations, ctor forwarding) but the file stays scoped as before. -->
+    <file>lib/src/builder.dart</file>
+    <file>lib/src/builder/base.dart</file>
+    <file>lib/src/builder/build_ops.dart</file>
+    <file>lib/src/builder/close_ops.dart</file>
+    <file>lib/src/builder/element_build_ops.dart</file>
+    <file>lib/src/builder/layout_ops.dart</file>
+    <file>lib/src/builder/link_targets.dart</file>
+    <file>lib/src/builder/helpers.dart</file>
+    <file>lib/src/builder/elements.dart</file>
+    <file>lib/src/selection_join.dart</file>
+    <file>lib/src/style_sheet.dart</file>
+    <file>lib/src/style_sheet/sheet_helpers.dart</file>
+    <file>lib/src/style_sheet/sheet_builders.dart</file>
+    <file>lib/src/style_sheet/sheet_methods.dart</file>
+    <file>lib/src/syntax_highlighter.dart</file>
+    <file>lib/src/widget.dart</file>
+    <file>lib/src/widget/anchor_scroller.dart</file>
+    <file>lib/src/widget/definitions.dart</file>
+    <file>lib/src/widget/markdown_widget.dart</file>
+    <file>lib/src/widget/markdown_widgets.dart</file>
+    <file>lib/src/widget/syntaxes.dart</file>
+    <file>lib/src/widget/widget_state.dart</file>
+    <file>lib/src/zfa_sdui.dart</file>
+    <file>lib/src/zfa_theme.dart</file>
+  </files>
+  <exclude>
+    <!--
+      Three mutants no test can distinguish, each excluded at its exact
+      source text so the rest of the file stays in the sweep:
+
+      1. anchor.dart's punctuation class spells `*+,`. The `+ -> -` mutant
+         rewrites it as `*-,`, a character RANGE from `*` to `,` that is the
+         same set {*, +, ,} - an equivalent mutant, not an untested decision.
+      2. _functions_io.dart's ImageBuilder typedef is
+         `Widget Function(Uri, String?, double?, double?)`. Swapping the two
+         IDENTICALLY typed parameters leaves the function type unchanged:
+         equivalent. (A tear-off assignment in the test still pins the order
+         the engine can no longer grade.)
+      3. kFallbackStyle branches on `Platform.isIOS || Platform.isMacOS`.
+         dart:io's Platform cannot be overridden, so on the Linux runner both
+         operands are false and the `|| -> &&` mutant is unobservable there
+         (both forms are false). The engine's NEGATION rewrites of the same
+         decision are observable on Linux, though:
+         `(!(Platform.isIOS) || Platform.isMacOS)` and
+         `(Platform.isIOS || !(Platform.isMacOS))` both evaluate true and flip
+         the sheet to Cupertino. A <regex> exclusion is a range over the whole
+         match span, so it hides those together with the equivalent mutant -
+         this is a documented range, not an equivalence proof. The platform
+         test in test/theme_family_test.dart asserts the resolved sheet, so
+         narrowing the pattern later is safe.
+    -->
+    <regex pattern="(?&lt;=\$%&amp;\(\)\*)\+"/>
+    <regex pattern="Widget Function\(Uri uri, String\? imageDirectory, double\? width, double\? height\)"/>
+    <regex pattern="result = \(Platform\.isIOS \|\| Platform\.isMacOS\) \?"/>
+    <!--
+      4. copyWith's textScaler/textScaleFactor assert re-checks the
+         constructor's invariant, but NOT with the same message: the
+         constructor says 'textScaleFactor is deprecated and cannot be
+         specified when textScaler is specified.' while copyWith says
+         'copyWith cannot take both textScaler and textScaleFactor.' - and
+         test/style_sheet_test.dart pins copyWith's message exactly. Removing
+         (or negating) copyWith's assert is therefore detectable: the
+         constructor throws a different message. The one truly equivalent
+         mutant is the `|| -> &&` operator rewrite, which throws copyWith's
+         own message where the constructor would still catch the pair, so the
+         pattern is narrowed to that operator and its right operand instead of
+         hiding the whole assert.
+    -->
+    <regex pattern="\|\|(?= textScaleFactor == null, 'copyWith)"/>
+    <!--
+      5. builder.dart's trailing asserts in build() and the list-indent pop are
+         visitor-invariant checks: `_tables` and `_listIndents` are pushed and
+         popped by the paired visitElementBefore/visitElementAfter calls of the
+         same element (`table`/list tags), and `_isInBlockquote` is set and
+         cleared by the paired `blockquote` calls, so no balanced AST can leave
+         any of them non-empty when build() returns. The `removeVoidCall` regex
+         matches from the previous `;`/`}` and removes the whole assert call;
+         each range below covers only the assert statement (the trailing
+         newline puts the match end inside the range), never a sibling mutant.
+    -->
+    <regex pattern="assert\(_tables\.isEmpty\);\n"/>
+    <regex pattern="assert\(!_isInBlockquote\);\n"/>
+    <regex pattern="assert\(_listIndents\.isNotEmpty\);\n"/>
+    <!--
+      6. builder.dart's `_wrapAlignmentForBlockTag` ends both `hr` and `li`
+         cases in `break;` and then returns WrapAlignment.start. Removing the
+         `hr` break falls through to the empty `li` case and breaks there too:
+         both paths return the same WrapAlignment.start for every input.
+    -->
+    <regex pattern="case 'hr':\s*break;"/>
+    <!--
+      7. builder.dart's `_linkSpanRuns` non-TextSpan branch. Every non-TextSpan
+         span reaching the visitor is a WidgetSpan built by _mergeInlineChildren
+         under a root TextSpan(children: ...) that never carries a recognizer,
+         and _getInlineSpansFromSpan flattens any recognizer-bearing span into
+         its children, so `recognizerOwner` is null in this branch on every
+         document the builder can produce. The guard and its body
+         (`runs.add(...)` with a null hitTarget) are therefore unreachable; the
+         range covers the whole if-block (including the rewrites that would
+         crash if the branch were reachable, which the normal widget-span tests
+         detect) and stops before the `offset += length` on the next line.
+    -->
+    <regex pattern="if \(recognizerOwner != null &amp;&amp; length &gt; 0\) \{\s*runs\.add\([^;]*;\s*\}"/>
+    <!--
+      8. builder.dart's `_isOnGlyph` bound check. A caret offset reported by
+         RenderEditable.getPositionForPoint or RenderParagraph.getPositionForOffset
+         lies in [0, plain.length]; `index &gt;= plain.length` and
+         `index == plain.length` therefore agree on every reachable input (the
+         `&gt;` rewrite, which reads plain[plain.length] at equality, is killed
+         by the end-of-text tap test). The range hides both variants of the one
+         comparison, a documented range rather than an equivalence proof.
+    -->
+    <regex pattern="index &gt;= plain\.length"/>
+    <!--
+      9. widget.dart's MarkdownImageBuilder / MarkdownVideoBuilder typedefs.
+         `Widget Function(Uri uri, String? title, String? alt)` and
+         `Widget Function(Uri uri, String? alt, String? title)` are the same
+         Dart function type: swapping two identically typed (String?)
+         positional parameters only changes their documentation names. The
+         other arg3 replacement swaps Uri with String? and is killed by the
+         type check; a regex exclusion covers the match span of both, which is
+         a documented range.
+    -->
+    <regex pattern="Widget Function\(Uri uri, String\? title, String\? alt\)"/>
+    <!--
+      10. widget.dart's `super.didUpdateWidget(oldWidget)` call in
+          _MarkdownWidgetState: State.didUpdateWidget is an empty hook and the
+          state has no mixin overriding it, so removing the call is
+          unobservable. The range covers the call's `{` opener (the match
+          start) and stops at the `{`, leaving any mutation of the method-adjacent
+          code outside it.
+    -->
+    <regex pattern="void didUpdateWidget\(MarkdownWidget oldWidget\)\s*\{"/>
+    <!--
+      11. widget.dart's `_handleAnchorTap` guard comment says it is unreachable
+          in this layout: every anchor whose key resolves through _anchorKeys is
+          registered in _anchorIndices during the same build (a missing index
+          would also mean the key never attaches). Rewriting its condition only
+          turns a dead check into another dead check on every layout the
+          builder produces. The range covers the `if` and its first operand,
+          leaving the `&amp;&amp;` mutant (reachable, killed by the lazy-list
+          anchor tests) outside it.
+    -->
+    <regex pattern="if \(key\.currentContext == null(?= &amp;&amp; !_anchorIndices)"/>
+    <!--
+      12. widget.dart's `_builtIndexRange` "last" update. The render sliver
+          iterates its children in ascending index order, so `index &lt;= currentLast`
+          (the rewritten condition) updates `last` on the same trailing child as
+          `index &gt; currentLast`; the map's last value is the highest index
+          either way. The range covers the whole condition (the `or` rewrite is
+          also hidden by the same range, a documented range).
+    -->
+    <regex pattern="if \(currentLast == null \|\| index &gt; currentLast\) \{"/>
+    <!--
+      13. widget.dart's `range.startOffset &lt;= range.endOffset` in
+          _onSelectionChanged. `part.plainText` is non-empty (empty parts are
+          skipped) and must equal `fullText.substring(start, end)`, which is
+          empty when start == end; an empty range therefore fails the substring
+          check either way, so `&lt;` and `&lt;=` agree on every input that reaches
+          this line. The range hides both leq variants of the comparison.
+    -->
+    <regex pattern="range\.startOffset &lt;= range\.endOffset"/>
+    <!--
+      14. widget.dart's `_relaxes` end-of-source check. `match.end` is a regex
+          match end and can never exceed `source.length`, so `after &gt;= length`
+          and `after == length` differ only off the reachable input domain; the
+          `&gt;` rewrite (which reads past the source at equality) is killed by
+          the relaxed-emphasis end-of-source test. The range covers both
+          variants of the comparison.
+    -->
+    <regex pattern="if \(after &gt;= source\.length\)"/>
+    <!--
+      15. widget.dart's `_relaxes` trailing predicate. When `next` is
+          whitespace or punctuation (the only inputs where `&amp;&amp;` and `||`
+          differ), the closer is already right-flanking (it is preceded by the
+          punctuation `last` and followed by whitespace/punctuation) and the
+          opener is left-flanking (checked by _canOpen above), so CommonMark
+          closes the same strong run with the same content: the relaxed syntax
+          only exists for runs the flanking rules reject, and this predicate
+          finding one of them open changes nothing about the rendered output.
+    -->
+    <regex pattern="!md\.DelimiterRun\.unicodeWhitespace\.contains\(next\) &amp;&amp;"/>
+    <!--
+      16. widget.dart's `_canOpen` followedByPunctuation computation. An
+          exhaustive truth-table check over before ∈ {none/whitespace,
+          punctuation, letter} x first ∈ {whitespace, punctuation, letter}
+          shows both rewrites (`&amp;&amp; -> ||` and `&amp;&amp; !(...)`) return the
+          identical isLeftFlanking/isRightFlanking/return value for every
+          combination, so they are boolean-equivalent.
+    -->
+    <regex pattern="!followedByWhitespace &amp;&amp; md\.DelimiterRun\.unicodePunctuationPattern\.hasMatch\(first\)"/>
+    <!--
+      17. widget.dart's `_canOpen` isRightFlanking tail. The same exhaustive
+          truth-table check shows `!precededByPunctuation || followedByWhitespace
+          || followedByPunctuation` can be rewritten (second `||` to `&amp;&amp;`,
+          the or-chain negation, or the if-end negation) without changing
+          `_canOpen`'s return value: when precededByPunctuation is true the
+          return expression ignores isRightFlanking (`|| precededByPunctuation`),
+          and when it is false the leading `!precededByPunctuation` already makes
+          isRightFlanking true. The range starts after the first `||` so the
+          killable first-operator mutant stays graded.
+    -->
+    <regex pattern="followedByWhitespace \|\| followedByPunctuation\)"/>
+    <!--
+      18. widget.dart's `_withPreservedBlankLines` separator lines. The blank
+          lines `result.add('')` inserts are only documentation/readability for
+          the parser: `_BlankLineSyntax` interrupts paragraphs (canEndBlock's
+          default true) and each marker parses as its own `blankline` element
+          even when adjacent, while empty lines are discarded by the parser's
+          EmptyBlockSyntax. Removing any of the two separator calls renders the
+          identical widget tree. Each pattern covers only the token the
+          separator-removal match begins on, leaving the `if (preserve)`
+          condition mutant graded.
+    -->
+    <regex pattern="if \(preserve\) \{"/>
+    <regex pattern="result\.add\(_blankLineMarker\);"/>
+    <!--
+      18b. widget.dart's `_onSelectionChanged` fallback. `reported` is false
+          only when the joined content is non-empty while every selectable
+          reports null/empty contrary to it; the delegate builds its joined text
+          from those same selectables, so the only non-empty case is the
+          separator between two non-null empty parts, and the builder never
+          produces a selectable block whose selected content is a non-null
+          empty string (a block with text selects text; an empty block is a
+          non-selectable SizedBox). The fallback is dead for this widget's
+          documents. The range covers the `{` opener of the match start and
+          leaves the if-condition rewrite graded.
+    -->
+    <regex pattern="if \(!reported\) \{"/>
+  </exclude>
+  <commands>
+    <!--
+      The aggregated suite, not the test directory: `flutter test test/`
+      compiles each of the 47 test files separately (~197 s here, ~64 s per
+      mutant on a CI runner), while test/all.dart registers the same 707
+      passing tests (13 skipped) in one process (~46 s here). The sweep runs
+      this command once per mutant, so the compile count is the sweep's cost:
+      measured 4.3x faster, which is what keeps a weighted shard inside the
+      job's 360-minute cap. The registration list itself is guarded by a test
+      in test/all.dart, so a new VM test file cannot silently fall out of the
+      sweep.
+    -->
+    <command group="test" expected-return="0" working-directory="." timeout="900">flutter test --concurrency=2 test/all.dart</command>
+  </commands>
+</mutations>

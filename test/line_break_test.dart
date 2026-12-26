@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import 'package:flutter/widgets.dart';
-import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:zuraffa_markdown/zuraffa_markdown.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'utils.dart';
@@ -17,11 +17,7 @@ void defineTests() {
       'two spaces at end of line',
       (WidgetTester tester) async {
         const String data = 'foo  \nbar';
-        await tester.pumpWidget(
-          boilerplate(
-            const MarkdownBody(data: data),
-          ),
-        );
+        await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
 
         final Finder richTextFinder = find.byType(RichText);
         expect(richTextFinder, findsOneWidget);
@@ -37,11 +33,7 @@ void defineTests() {
       'backslash at end of line',
       (WidgetTester tester) async {
         const String data = 'foo\\\nbar';
-        await tester.pumpWidget(
-          boilerplate(
-            const MarkdownBody(data: data),
-          ),
-        );
+        await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
 
         final Finder richTextFinder = find.byType(RichText);
         expect(richTextFinder, findsOneWidget);
@@ -57,11 +49,7 @@ void defineTests() {
       'more than two spaces at end of line',
       (WidgetTester tester) async {
         const String data = 'foo       \nbar';
-        await tester.pumpWidget(
-          boilerplate(
-            const MarkdownBody(data: data),
-          ),
-        );
+        await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
 
         final Finder richTextFinder = find.byType(RichText);
         expect(richTextFinder, findsOneWidget);
@@ -77,11 +65,7 @@ void defineTests() {
       'leading spaces at beginning of next line are ignored',
       (WidgetTester tester) async {
         const String data = 'foo  \n     bar';
-        await tester.pumpWidget(
-          boilerplate(
-            const MarkdownBody(data: data),
-          ),
-        );
+        await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
 
         final Finder richTextFinder = find.byType(RichText);
         expect(richTextFinder, findsOneWidget);
@@ -97,11 +81,7 @@ void defineTests() {
       'leading spaces at beginning of next line are ignored',
       (WidgetTester tester) async {
         const String data = 'foo\\\n     bar';
-        await tester.pumpWidget(
-          boilerplate(
-            const MarkdownBody(data: data),
-          ),
-        );
+        await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
 
         final Finder richTextFinder = find.byType(RichText);
         expect(richTextFinder, findsOneWidget);
@@ -117,11 +97,7 @@ void defineTests() {
       'two spaces line break inside emphasis',
       (WidgetTester tester) async {
         const String data = '*foo  \nbar*';
-        await tester.pumpWidget(
-          boilerplate(
-            const MarkdownBody(data: data),
-          ),
-        );
+        await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
 
         final Finder textFinder = find.byType(Text);
         expect(textFinder, findsOneWidget);
@@ -152,11 +128,7 @@ void defineTests() {
       'backslash line break inside emphasis',
       (WidgetTester tester) async {
         const String data = '*foo\\\nbar*';
-        await tester.pumpWidget(
-          boilerplate(
-            const MarkdownBody(data: data),
-          ),
-        );
+        await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
 
         final Finder textFinder = find.byType(Text);
         expect(textFinder, findsOneWidget);
@@ -187,11 +159,7 @@ void defineTests() {
       'two space line break does not occur in code span',
       (WidgetTester tester) async {
         const String data = '`code  \nspan`';
-        await tester.pumpWidget(
-          boilerplate(
-            const MarkdownBody(data: data),
-          ),
-        );
+        await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
 
         final Finder textFinder = find.byType(Text);
         expect(textFinder, findsOneWidget);
@@ -212,11 +180,7 @@ void defineTests() {
       'backslash line break does not occur in code span',
       (WidgetTester tester) async {
         const String data = '`code\\\nspan`';
-        await tester.pumpWidget(
-          boilerplate(
-            const MarkdownBody(data: data),
-          ),
-        );
+        await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
 
         final Finder textFinder = find.byType(Text);
         expect(textFinder, findsOneWidget);
@@ -237,11 +201,7 @@ void defineTests() {
       'backslash at end of paragraph is ignored',
       (WidgetTester tester) async {
         const String data = r'foo\';
-        await tester.pumpWidget(
-          boilerplate(
-            const MarkdownBody(data: data),
-          ),
-        );
+        await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
 
         final Finder richTextFinder = find.byType(RichText);
         expect(richTextFinder, findsOneWidget);
@@ -257,11 +217,7 @@ void defineTests() {
       'two spaces at end of paragraph is ignored',
       (WidgetTester tester) async {
         const String data = 'foo  ';
-        await tester.pumpWidget(
-          boilerplate(
-            const MarkdownBody(data: data),
-          ),
-        );
+        await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
 
         final Finder richTextFinder = find.byType(RichText);
         expect(richTextFinder, findsOneWidget);
@@ -277,11 +233,7 @@ void defineTests() {
       'backslash at end of header is ignored',
       (WidgetTester tester) async {
         const String data = r'### foo\';
-        await tester.pumpWidget(
-          boilerplate(
-            const MarkdownBody(data: data),
-          ),
-        );
+        await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
 
         final Finder richTextFinder = find.byType(RichText);
         expect(richTextFinder, findsOneWidget);
@@ -297,11 +249,7 @@ void defineTests() {
       'two spaces at end of header is ignored',
       (WidgetTester tester) async {
         const String data = '### foo  ';
-        await tester.pumpWidget(
-          boilerplate(
-            const MarkdownBody(data: data),
-          ),
-        );
+        await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
 
         final Finder richTextFinder = find.byType(RichText);
         expect(richTextFinder, findsOneWidget);
@@ -315,22 +263,20 @@ void defineTests() {
 
   group('Soft Line Breaks', () {
     testWidgets(
-      // Example 669 from GFM.
+      // Example 669 from GFM. A soft line break renders as a line break:
+      // CommonMark allows either a space or a line break, and Flutter text
+      // shows the line the reader typed.
       'lines of text in paragraph',
       (WidgetTester tester) async {
         const String data = 'foo\nbaz';
-        await tester.pumpWidget(
-          boilerplate(
-            const MarkdownBody(data: data),
-          ),
-        );
+        await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
 
         final Finder richTextFinder = find.byType(RichText);
         expect(richTextFinder, findsOneWidget);
 
         final RichText richText = richTextFinder.evaluate().first.widget as RichText;
         final String text = richText.text.toPlainText();
-        expect(text, 'foo baz');
+        expect(text, 'foo\nbaz');
       },
     );
 
@@ -339,19 +285,158 @@ void defineTests() {
       'spaces at beginning and end of lines of text in paragraph are removed',
       (WidgetTester tester) async {
         const String data = 'foo \n baz';
-        await tester.pumpWidget(
-          boilerplate(
-            const MarkdownBody(data: data),
-          ),
-        );
+        await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
 
         final Finder richTextFinder = find.byType(RichText);
         expect(richTextFinder, findsOneWidget);
 
         final RichText richText = richTextFinder.evaluate().first.widget as RichText;
         final String text = richText.text.toPlainText();
-        expect(text, 'foo baz');
+        expect(text, 'foo\nbaz');
       },
     );
+  });
+
+  group('Preserved Blank Lines', () {
+    Finder paragraph(String text) => find.byWidgetPredicate(
+      (Widget widget) => widget is RichText && widget.text.toPlainText() == text,
+      description: 'paragraph with text "$text"',
+    );
+
+    double gapBetween(WidgetTester tester, String first, String second) =>
+        tester.getTopLeft(paragraph(second)).dy - tester.getBottomLeft(paragraph(first)).dy;
+
+    double lineHeight(WidgetTester tester, String text) => tester.getSize(paragraph(text)).height;
+
+    bool hasBlankLineMarker(WidgetTester tester) => tester
+        .widgetList<RichText>(find.byType(RichText))
+        .any((RichText widget) => widget.text.toPlainText().contains('\u200B'));
+
+    testWidgets('two newlines remain a paragraph separator', (WidgetTester tester) async {
+      const String data = 'a\n\nb';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+      final Iterable<Widget> widgets = selfAndDescendantWidgetsOf(find.byType(MarkdownBody), tester);
+      expectTextStrings(widgets, <String>['a', 'b']);
+    });
+
+    testWidgets('three newlines keep one blank line', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: 'a\n\nb')));
+      final double separator = gapBetween(tester, 'a', 'b');
+
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: 'a\n\n\nb')));
+      expect(hasBlankLineMarker(tester), isFalse);
+      expect(find.byType(RichText), findsNWidgets(2));
+      // Exactly one extra line of space, not a paragraph with block spacing on
+      // both sides.
+      expect(gapBetween(tester, 'a', 'b') - separator, moreOrLessEquals(lineHeight(tester, 'a'), epsilon: 0.01));
+    });
+
+    testWidgets('four newlines keep two blank lines', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: 'a\n\nb')));
+      final double separator = gapBetween(tester, 'a', 'b');
+
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: 'a\n\n\n\nb')));
+      expect(hasBlankLineMarker(tester), isFalse);
+      expect(find.byType(RichText), findsNWidgets(2));
+      expect(gapBetween(tester, 'a', 'b') - separator, moreOrLessEquals(2 * lineHeight(tester, 'a'), epsilon: 0.01));
+    });
+
+    testWidgets('blank lines inside a fenced code block are untouched', (WidgetTester tester) async {
+      const String data = '```\na\n\n\nb\n```';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+      final Iterable<Widget> widgets = selfAndDescendantWidgetsOf(find.byType(MarkdownBody), tester);
+      expectTextStrings(widgets, <String>['a\n\n\nb']);
+    });
+
+    testWidgets('a fence-like line with an info string does not end a fenced code block', (WidgetTester tester) async {
+      // A "```js" line inside an open fence is code content, not a closer.
+      const String data = '```\n```js\ncode\n\n\n\nmore\n```';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+      final Iterable<Widget> widgets = selfAndDescendantWidgetsOf(find.byType(MarkdownBody), tester);
+      expectTextStrings(widgets, <String>['```js\ncode\n\n\n\nmore']);
+      expect(widgets.whereType<RichText>().any((RichText w) => w.text.toPlainText().contains('\u200B')), isFalse);
+    });
+
+    testWidgets('blank lines inside tab-indented code blocks are untouched', (WidgetTester tester) async {
+      const String data = '\tcode\n\n\n\n\tmore';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+      final Iterable<Widget> widgets = selfAndDescendantWidgetsOf(find.byType(MarkdownBody), tester);
+      expectTextStrings(widgets, <String>['code\n\n\n\nmore']);
+      expect(widgets.whereType<RichText>().any((RichText w) => w.text.toPlainText().contains('\u200B')), isFalse);
+    });
+
+    testWidgets('blank lines between list items do not split the list', (WidgetTester tester) async {
+      const String data = '- a\n\n\n- b';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+      final Iterable<Widget> widgets = selfAndDescendantWidgetsOf(find.byType(MarkdownBody), tester);
+      expectTextStrings(widgets, <String>['•', 'a', '•', 'b']);
+      expect(widgets.whereType<RichText>().any((RichText w) => w.text.toPlainText().contains('\u200B')), isFalse);
+    });
+  });
+
+  group('HTML Line Breaks', () {
+    // https://github.com/arrrrny/zuraffa_markdown/issues/78
+    testWidgets('inline <br/> produces a hard line break', (WidgetTester tester) async {
+      const String data = 'Hello ABC, <br/> I would like to thank you.';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+      final Finder richTextFinder = find.byType(RichText);
+      expect(richTextFinder, findsOneWidget);
+
+      final RichText richText = richTextFinder.evaluate().first.widget as RichText;
+      final String text = richText.text.toPlainText();
+      expect(text, 'Hello ABC, \nI would like to thank you.');
+    });
+
+    testWidgets('inline <br /> produces a hard line break', (WidgetTester tester) async {
+      const String data = 'Hello ABC, <br /> I would like to thank you.';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+      final Finder richTextFinder = find.byType(RichText);
+      expect(richTextFinder, findsOneWidget);
+
+      final RichText richText = richTextFinder.evaluate().first.widget as RichText;
+      final String text = richText.text.toPlainText();
+      expect(text, 'Hello ABC, \nI would like to thank you.');
+    });
+
+    testWidgets('inline <br> produces a hard line break', (WidgetTester tester) async {
+      const String data = 'Hello ABC, <br> I would like to thank you.';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+      final Finder richTextFinder = find.byType(RichText);
+      expect(richTextFinder, findsOneWidget);
+
+      final RichText richText = richTextFinder.evaluate().first.widget as RichText;
+      final String text = richText.text.toPlainText();
+      expect(text, 'Hello ABC, \nI would like to thank you.');
+    });
+
+    testWidgets('<br/> in a code span is not a line break', (WidgetTester tester) async {
+      const String data = '`code <br/> span`';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+      final Finder textFinder = find.byType(Text);
+      expect(textFinder, findsOneWidget);
+
+      final Text textWidget = textFinder.evaluate().first.widget as Text;
+      expect(textWidget.textSpan!.toPlainText(), 'code <br/> span');
+    });
+
+    testWidgets('<br/> in a fenced code block is not a line break', (WidgetTester tester) async {
+      const String data = '```\nfoo<br/>bar\n```';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+
+      final Finder richTextFinder = find.byType(RichText);
+      expect(richTextFinder, findsOneWidget);
+
+      final RichText richText = richTextFinder.evaluate().first.widget as RichText;
+      expect(richText.text.toPlainText(), 'foo<br/>bar');
+    });
   });
 }

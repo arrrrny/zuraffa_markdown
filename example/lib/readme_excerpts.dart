@@ -2,11 +2,12 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'package:flutter/cupertino.dart';
-import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zuraffa_markdown/zuraffa_markdown.dart';
 
 // #docregion CreateMarkdownWithEmojiExtension
 import 'package:markdown/markdown.dart' as md;
+
 // #enddocregion CreateMarkdownWithEmojiExtension
 
 /// Create a simple `Markdown` wdget.
@@ -17,6 +18,25 @@ void createMarkdown() {
   const Markdown(data: markdownSource);
   // #enddocregion CreateMarkdown
 }
+
+/// Show Markdown inside a dialog.
+// #docregion ShowMarkdownDialog
+Future<void> showMarkdownDialog(BuildContext context, String markdownSource) {
+  return showDialog<void>(
+    context: context,
+    builder: (BuildContext context) => AlertDialog(
+      title: const Text('Markdown'),
+      content: SingleChildScrollView(child: MarkdownBody(data: markdownSource)),
+      actions: <Widget>[TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close'))],
+    ),
+  );
+}
+// #enddocregion ShowMarkdownDialog
+
+/// Call `showMarkdownDialog` with the Markdown source to display.
+// #docregion ShowMarkdownDialogCall
+void openMarkdownDialog(BuildContext context) => showMarkdownDialog(context, '# Hello\n\nA **bold** statement.');
+// #enddocregion ShowMarkdownDialogCall
 
 /// Create a simple `MarkdownBody` widget.
 void createMarkdownBody() {
@@ -32,11 +52,7 @@ void createMarkdownWithEmoji() {
   final ScrollController controller = ScrollController();
 
   // #docregion CreateMarkdownWithEmoji
-  Markdown(
-    controller: controller,
-    selectable: true,
-    data: 'Insert emoji here😀 ',
-  );
+  Markdown(controller: controller, selectable: true, data: 'Insert emoji here😀 ');
   // #enddocregion CreateMarkdownWithEmoji
 }
 
@@ -49,10 +65,10 @@ void createMarkdownWithEmojiExtension() {
     controller: controller,
     selectable: true,
     data: 'Insert emoji :smiley: here',
-    extensionSet: md.ExtensionSet(
-      md.ExtensionSet.gitHubFlavored.blockSyntaxes,
-      <md.InlineSyntax>[md.EmojiSyntax(), ...md.ExtensionSet.gitHubFlavored.inlineSyntaxes],
-    ),
+    extensionSet: md.ExtensionSet(md.ExtensionSet.gitHubFlavored.blockSyntaxes, <md.InlineSyntax>[
+      md.EmojiSyntax(),
+      ...md.ExtensionSet.gitHubFlavored.inlineSyntaxes,
+    ]),
   );
   // #enddocregion CreateMarkdownWithEmojiExtension
 }

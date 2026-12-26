@@ -5,8 +5,9 @@
 // TODO(goderbauer): Restructure the examples to avoid this ignore, https://github.com/flutter/flutter/issues/110208.
 // ignore_for_file: avoid_implementing_value_types
 
-import 'package:flutter/material.dart';
-import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zuraffa_markdown/zuraffa_markdown.dart';
+
 import '../shared/markdown_demo_widget.dart';
 
 // ignore_for_file: public_member_api_docs
@@ -37,7 +38,7 @@ const String _notes = """
 ## Overview
 
 The simplest use case that illustrates how to make use of the
-flutter_markdown_plus package is to include a Markdown widget in a widget tree
+zuraffa_markdown package is to include a Markdown widget in a widget tree
 and supply it with a character string of text containing Markdown formatting
 syntax. Here is a simple Flutter app that creates a Markdown widget that
 formats and displays the text in the string _markdownData. The resulting
@@ -49,8 +50,8 @@ plain text Markdown syntax.
 The code sample below demonstrates a simple Flutter app with a Markdown widget.
 
 ```
-import 'package:flutter/material.dart';
-import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zuraffa_markdown/zuraffa_markdown.dart';
 
 const String _markdownData = \"""
 # Minimal Markdown Test
@@ -100,7 +101,8 @@ class MinimalMarkdownDemo extends StatelessWidget implements MarkdownDemoWidget 
   String get title => MinimalMarkdownDemo._title;
 
   @override
-  String get description => 'A minimal example of how to use the Markdown '
+  String get description =>
+      'A minimal example of how to use the Markdown '
       'widget in a Flutter app.';
 
   @override
@@ -111,8 +113,6 @@ class MinimalMarkdownDemo extends StatelessWidget implements MarkdownDemoWidget 
 
   @override
   Widget build(BuildContext context) {
-    return const Markdown(
-      data: _data,
-    );
+    return const Markdown(data: _data);
   }
 }

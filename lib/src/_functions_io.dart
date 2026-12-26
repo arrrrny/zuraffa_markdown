@@ -4,114 +4,118 @@
 
 import 'dart:io';
 
-import 'package:flutter/cupertino.dart' show CupertinoTheme;
-import 'package:flutter/material.dart' show Theme;
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino_ui;
+// The SDK Material and Cupertino libraries are deprecated as of Flutter 3.47, but
+// applications that have not migrated to `material_ui` still insert their theme
+// ancestors, so the package keeps reading them.
+import 'package:flutter/cupertino.dart' as sdk_cupertino;
+import 'package:flutter/material.dart' as sdk_material;
+import 'package:material_ui/material_ui.dart' as material_ui;
 import 'package:flutter/widgets.dart';
 
 import 'style_sheet.dart';
 import 'widget.dart';
+import 'zfa_theme.dart';
 
 /// Type for a function that creates image widgets.
 typedef ImageBuilder = Widget Function(Uri uri, String? imageDirectory, double? width, double? height);
 
-/// A default image builder handling http/https, resource, and file URLs.
-// ignore: prefer_function_declarations_over_variables
-final ImageBuilder kDefaultImageBuilder = (
+/// The type of [kDefaultImageBuilder]: an [ImageBuilder] whose error widget can
+/// be overridden, so a caller can render a fallback (the alt text) when the
+/// source turns out not to be an image.
+typedef DefaultImageBuilder = Widget Function(
   Uri uri,
   String? imageDirectory,
   double? width,
-  double? height,
-) {
+  double? height, {
+  ImageErrorWidgetBuilder? errorBuilder,
+});
+
+/// A default image builder handling http/https, resource, and file URLs.
+Widget kDefaultImageBuilder(
+  Uri uri,
+  String? imageDirectory,
+  double? width,
+  double? height, {
+  ImageErrorWidgetBuilder? errorBuilder,
+}) {
+  final ImageErrorWidgetBuilder onError = errorBuilder ?? kDefaultImageErrorWidgetBuilder;
   if (uri.scheme == 'http' || uri.scheme == 'https') {
-    return Image.network(
-      uri.toString(),
-      width: width,
-      height: height,
-      errorBuilder: kDefaultImageErrorWidgetBuilder,
-    );
+    return Image.network(uri.toString(), width: width, height: height, errorBuilder: onError);
   } else if (uri.scheme == 'data') {
-    return _handleDataSchemeUri(uri, width, height);
+    return _handleDataSchemeUri(uri, width, height, onError);
   } else if (uri.scheme == 'resource') {
-    return Image.asset(
-      uri.path,
-      width: width,
-      height: height,
-      errorBuilder: kDefaultImageErrorWidgetBuilder,
-    );
+    return Image.asset(uri.path, width: width, height: height, errorBuilder: onError);
   } else {
     final Uri fileUri = imageDirectory != null ? Uri.parse(imageDirectory + uri.toString()) : uri;
     if (fileUri.scheme == 'http' || fileUri.scheme == 'https') {
-      return Image.network(
-        fileUri.toString(),
-        width: width,
-        height: height,
-        errorBuilder: kDefaultImageErrorWidgetBuilder,
-      );
+      return Image.network(fileUri.toString(), width: width, height: height, errorBuilder: onError);
     } else {
       try {
-        return Image.file(
-          File.fromUri(fileUri),
-          width: width,
-          height: height,
-          errorBuilder: kDefaultImageErrorWidgetBuilder,
-        );
+        return Image.file(File.fromUri(fileUri), width: width, height: height, errorBuilder: onError);
       } catch (error, stackTrace) {
         // Handle any invalid file URI's.
         return Builder(
           builder: (BuildContext context) {
-            return kDefaultImageErrorWidgetBuilder(context, error, stackTrace);
+            return onError(context, error, stackTrace);
           },
         );
       }
     }
   }
-};
+}
 
 /// A default error widget builder for handling image errors.
-// ignore: prefer_function_declarations_over_variables
-final ImageErrorWidgetBuilder kDefaultImageErrorWidgetBuilder = (
-  BuildContext context,
-  Object error,
-  StackTrace? stackTrace,
-) {
+Widget kDefaultImageErrorWidgetBuilder(BuildContext context, Object error, StackTrace? stackTrace) {
   return const SizedBox();
-};
+}
 
 /// A default style sheet generator.
-final MarkdownStyleSheet Function(BuildContext, MarkdownStyleSheetBaseTheme?)
-// ignore: prefer_function_declarations_over_variables
-    kFallbackStyle = (
-  BuildContext context,
-  MarkdownStyleSheetBaseTheme? baseTheme,
-) {
+MarkdownStyleSheet kFallbackStyle(BuildContext context, MarkdownStyleSheetBaseTheme? baseTheme) {
+  final MarkdownStyleSheet? zfa = zfaMarkdownStyleSheetOf(context);
   MarkdownStyleSheet result;
-  switch (baseTheme) {
-    case MarkdownStyleSheetBaseTheme.platform:
-      result = (Platform.isIOS || Platform.isMacOS)
-          ? MarkdownStyleSheet.fromCupertinoTheme(CupertinoTheme.of(context))
-          : MarkdownStyleSheet.fromTheme(Theme.of(context));
-    case MarkdownStyleSheetBaseTheme.cupertino:
-      result = MarkdownStyleSheet.fromCupertinoTheme(CupertinoTheme.of(context));
-    case MarkdownStyleSheetBaseTheme.material:
-    // ignore: no_default_cases
-    default:
-      result = MarkdownStyleSheet.fromTheme(Theme.of(context));
+  if (zfa != null) {
+    result = zfa;
+  } else {
+    switch (baseTheme) {
+      case MarkdownStyleSheetBaseTheme.platform:
+        result = (Platform.isIOS || Platform.isMacOS) ? _cupertinoStyleSheet(context) : _materialStyleSheet(context);
+      case MarkdownStyleSheetBaseTheme.cupertino:
+        result = _cupertinoStyleSheet(context);
+      case MarkdownStyleSheetBaseTheme.material:
+      case null:
+        result = _materialStyleSheet(context);
+    }
   }
 
-  return result.copyWith(
-    textScaler: MediaQuery.textScalerOf(context),
-  );
-};
+  return result.copyWith(textScaler: MediaQuery.textScalerOf(context));
+}
 
-Widget _handleDataSchemeUri(Uri uri, final double? width, final double? height) {
+/// Resolves the Material style sheet from whichever theme family the tree has.
+///
+/// [material_ui]'s `Theme.of` returns its own built-in fallback when it finds no
+/// `material_ui` ancestor, so a null check cannot tell the two families apart.
+/// The ancestor widget itself is the discriminator: an SDK `MaterialApp` inserts
+/// an SDK `Theme`, a `material_ui` app inserts a `material_ui` `Theme`.
+MarkdownStyleSheet _materialStyleSheet(BuildContext context) {
+  if (context.findAncestorWidgetOfExactType<sdk_material.Theme>() != null) {
+    return MarkdownStyleSheet.fromSdkTheme(sdk_material.Theme.of(context));
+  }
+  return MarkdownStyleSheet.fromTheme(material_ui.Theme.of(context));
+}
+
+/// The Cupertino counterpart of [_materialStyleSheet].
+MarkdownStyleSheet _cupertinoStyleSheet(BuildContext context) {
+  if (context.findAncestorWidgetOfExactType<sdk_cupertino.CupertinoTheme>() != null) {
+    return MarkdownStyleSheet.fromSdkCupertinoTheme(sdk_cupertino.CupertinoTheme.of(context));
+  }
+  return MarkdownStyleSheet.fromCupertinoTheme(cupertino_ui.CupertinoTheme.of(context));
+}
+
+Widget _handleDataSchemeUri(Uri uri, double? width, double? height, ImageErrorWidgetBuilder onError) {
   final String mimeType = uri.data!.mimeType;
   if (mimeType.startsWith('image/')) {
-    return Image.memory(
-      uri.data!.contentAsBytes(),
-      width: width,
-      height: height,
-      errorBuilder: kDefaultImageErrorWidgetBuilder,
-    );
+    return Image.memory(uri.data!.contentAsBytes(), width: width, height: height, errorBuilder: onError);
   } else if (mimeType.startsWith('text/')) {
     return Text(uri.data!.contentAsString());
   }

@@ -6,5 +6,9 @@
 library;
 
 export 'src/builder.dart';
+export 'src/selection_join.dart';
 export 'src/style_sheet.dart';
+export 'src/syntax_highlighter.dart';
 export 'src/widget.dart';
+export 'src/zfa_sdui.dart';
+export 'src/zfa_theme.dart';
