@@ -10,7 +10,6 @@ abstract class MarkdownBuilderDelegate
   GestureRecognizer createLink(String text, String? href, String title);
   TextSpan formatText(MarkdownStyleSheet styleSheet, String code);
 class MarkdownBuilder
-  MarkdownBuilder({required this.delegate, required this.selectable, required this.styleSheet, required this.imageDirectory, required this.imageBuilder, this.imageErrorBuilder, this.videoBuilder, required this.checkboxBuilder, required this.bulletBuilder, required this.builders, required this.paddingBuilders, required this.listItemCrossAxisAlignment, this.fitContent = false, this.onSelectionChanged, this.onTapText, this.forceStrutHeight = true, this.contextMenuBuilder, this.selectionControls, this.selectionArea = false, this.softLineBreak = false, this.hasLinkTapHandler = false, this.isTappableLink, this.anchorKeys, this.maxLines, this.overflow});
   final MarkdownBuilderDelegate delegate;
   final bool selectable;
   final bool hasLinkTapHandler;
@@ -36,8 +35,9 @@ class MarkdownBuilder
   final bool softLineBreak;
   final int? maxLines;
   final TextOverflow? overflow;
-  List<Widget> build(List<md.Node> nodes);
+  MarkdownBuilder({required this.delegate, required this.selectable, required this.styleSheet, required this.imageDirectory, required this.imageBuilder, this.imageErrorBuilder, this.videoBuilder, required this.checkboxBuilder, required this.bulletBuilder, required this.builders, required this.paddingBuilders, required this.listItemCrossAxisAlignment, this.fitContent = false, this.onSelectionChanged, this.onTapText, this.forceStrutHeight = true, this.contextMenuBuilder, this.selectionControls, this.selectionArea = false, this.softLineBreak = false, this.hasLinkTapHandler = false, this.isTappableLink, this.anchorKeys, this.maxLines, this.overflow});
   Map<String, int> get anchorIndices;
+  List<Widget> build(List<md.Node> nodes);
   bool visitElementBefore(md.Element element);
   String? extractTextFromElement(md.Node element);
   void visitText(md.Text text);

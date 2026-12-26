@@ -720,57 +720,57 @@ packages:
     dependency: transitive
     description:
       name: zorphy_annotation
-      sha256: ed47e43094b0fe5502e2ced6cf53c3ba8850f3510d26f6eb89b328b813492b7a
+      sha256: cbb6ff7fc53149f234d9af3762bab8a904c9908a58f7834cbadae3debaa0b02a
       url: "https://pub.dev"
     source: hosted
-    version: "3.11.2"
+    version: "3.11.4"
   zuraffa:
     dependency: transitive
     description:
       name: zuraffa
-      sha256: "8c8e987bf4361fb50bc11a8d3d2e963ef84998f1b078c65b0f7260d6f5f5d919"
+      sha256: "21bd2dd620e4961c19591b169fa5b78d9be7e844148af0bb3a8169a642fdad29"
       url: "https://pub.dev"
     source: hosted
-    version: "8.0.0-dev.63"
+    version: "8.0.0-dev.66"
   zuraffa_ast:
     dependency: transitive
     description:
       name: zuraffa_ast
-      sha256: "2da7cdf8c3db87dccb44128b0df60d0807b00deee4a5d6464d05b83cb4c4328c"
+      sha256: "2e28db518d09d7bf1d68aee0390ae41ea71418819ed3f49153ac18e99c527bf1"
       url: "https://pub.dev"
     source: hosted
-    version: "8.0.0-dev.63"
+    version: "8.0.0-dev.66"
   zuraffa_core:
     dependency: transitive
     description:
       name: zuraffa_core
-      sha256: "2961b13d13ab279938f6814347b9e49bf1ca1e00ca2b1c9f7d4927e698545ab9"
+      sha256: "765e4b398492c719582654c6fa07602842b33f21a1acb1cf19b7033ac20771ee"
       url: "https://pub.dev"
     source: hosted
-    version: "8.0.0-dev.63"
+    version: "8.0.0-dev.67"
   zuraffa_flutter:
     dependency: transitive
     description:
       name: zuraffa_flutter
-      sha256: c0dadc5d74b7407852fbca3e02230b6fbaee7483ace2b38dcdd0e15cff6f93d1
+      sha256: "66e58479c85003b58d0154481fb6b6bcd2e695321037c54c6ef1bb2e9bc57f51"
       url: "https://pub.dev"
     source: hosted
-    version: "8.0.0-dev.63"
+    version: "8.0.0-dev.66"
   zuraffa_markdown:
     dependency: "direct main"
     description:
       path: ".."
       relative: true
     source: path
-    version: "8.0.0-dev.63"
+    version: "8.0.0-dev.66"
   zuraffa_ui:
     dependency: transitive
     description:
       name: zuraffa_ui
-      sha256: b3643d2f3608ad4a9e30585763d872cd6dbcf936373cea0dd7cad86e5c4d4d26
+      sha256: c5111eaf72c0aefb55d6fc9bd26f57a83d2077393c345e4c69b3caf4b25d45f6
       url: "https://pub.dev"
     source: hosted
-    version: "8.0.0-dev.63"
+    version: "8.0.0-dev.66"
 sdks:
   dart: ">=3.14.0 <4.0.0"
   flutter: ">=3.50.0"

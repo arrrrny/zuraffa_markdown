@@ -10,7 +10,28 @@ import 'package:zuraffa_markdown/zuraffa_markdown.dart';
 
 import 'utils.dart';
 
-void main() => defineTests();
+void main() {
+  defineTests();
+  defineSplitFacadeWiring();
+}
+
+// Facade pairing test for the builder.dart root: added with the split
+// (762f2c7) so the facade has a same-commit paired test. A mixed document
+// (heading + paragraph + table) must still render through the facade.
+void defineSplitFacadeWiring() {
+  group('builder facade after split', () {
+    testWidgets('mixed document still renders through the facade', (WidgetTester tester) async {
+      const String data = '# Title\n\nA plain sentence.\n\n| Head1 | Head2 |\n|---|---|\n| Cell1 | Cell2 |';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
+      expect(find.text('Title'), findsOneWidget);
+      expect(find.text('A plain sentence.'), findsOneWidget);
+      expect(find.text('Head1'), findsOneWidget);
+      expect(find.text('Head2'), findsOneWidget);
+      expect(find.text('Cell1'), findsOneWidget);
+      expect(find.text('Cell2'), findsOneWidget);
+    });
+  });
+}
 
 void defineTests() {
   group('MarkdownBuilder tables', () {

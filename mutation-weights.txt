@@ -2,7 +2,15 @@
 # <repo-relative path> <mutant count>
 lib/src/_functions_io.dart 41
 lib/src/anchor.dart 14
-lib/src/builder.dart 493
+lib/src/builder.dart 40
+lib/src/builder/base.dart 30
+lib/src/builder/layout_ops.dart 162
+lib/src/builder/link_targets.dart 108
+lib/src/builder/close_ops.dart 102
+lib/src/builder/build_ops.dart 98
+lib/src/builder/element_build_ops.dart 82
+lib/src/builder/elements.dart 30
+lib/src/builder/helpers.dart 11
 lib/src/selection_join.dart 20
 lib/src/style_sheet.dart 284
 lib/src/syntax_highlighter.dart 18
