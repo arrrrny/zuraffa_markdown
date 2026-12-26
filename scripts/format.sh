@@ -46,7 +46,7 @@ fi
 # Check if there are any files to format
 if [ -n "$FILES_TO_FORMAT" ]; then
   # Format the Dart files
-  dart format $FILES_TO_FORMAT -l 120 $SET_EXIT_IF_CHANGED
+  dart format $FILES_TO_FORMAT $SET_EXIT_IF_CHANGED
 else
   echo "No Dart files to format."
 fi

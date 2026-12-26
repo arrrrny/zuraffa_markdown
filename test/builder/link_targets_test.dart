@@ -17,8 +17,7 @@ void defineTests() {
         boilerplate(
           Markdown(
             data: '[Link](href)',
-            onTapLink: (String text, String? href, String? title) =>
-                results.add(MarkdownLink(text, href, title ?? '')),
+            onTapLink: (String text, String? href, String? title) => results.add(MarkdownLink(text, href, title ?? '')),
           ),
         ),
       );

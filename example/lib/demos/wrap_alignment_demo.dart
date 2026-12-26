@@ -45,7 +45,8 @@ class WrapAlignmentDemo extends StatefulWidget implements MarkdownDemoWidget {
       'spacing parameters have on various Markdown tagged elements.';
 
   @override
-  Future<String> get data => rootBundle.loadString('assets/markdown_test_page.md');
+  Future<String> get data =>
+      rootBundle.loadString('assets/markdown_test_page.md');
 
   @override
   Future<String> get notes => Future<String>.value(_notes);
@@ -59,16 +60,18 @@ class _WrapAlignmentDemoState extends State<WrapAlignmentDemo> {
 
   WrapAlignment _wrapAlignment = WrapAlignment.start;
 
-  final Map<String, WrapAlignment> _wrapAlignmentMenuItems = Map<String, WrapAlignment>.fromIterables(
-    WrapAlignment.values.map((WrapAlignment e) => e.displayTitle),
-    WrapAlignment.values,
-  );
+  final Map<String, WrapAlignment> _wrapAlignmentMenuItems =
+      Map<String, WrapAlignment>.fromIterables(
+        WrapAlignment.values.map((WrapAlignment e) => e.displayTitle),
+        WrapAlignment.values,
+      );
 
   static const List<double> _spacing = <double>[4.0, 8.0, 16.0, 24.0, 32.0];
-  final Map<String, double> _blockSpacingMenuItems = Map<String, double>.fromIterables(
-    _spacing.map((double e) => e.toString()),
-    _spacing,
-  );
+  final Map<String, double> _blockSpacingMenuItems =
+      Map<String, double>.fromIterables(
+        _spacing.map((double e) => e.toString()),
+        _spacing,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -107,28 +110,31 @@ class _WrapAlignmentDemoState extends State<WrapAlignmentDemo> {
                   key: Key(_wrapAlignment.toString()),
                   data: snapshot.data!,
                   imageDirectory: 'https://raw.githubusercontent.com',
-                  styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
-                    blockSpacing: _blockSpacing,
-                    textAlign: _wrapAlignment,
-                    pPadding: const EdgeInsets.only(bottom: 4.0),
-                    h1Align: _wrapAlignment,
-                    h1Padding: const EdgeInsets.only(left: 4.0),
-                    h2Align: _wrapAlignment,
-                    h2Padding: const EdgeInsets.only(left: 8.0),
-                    h3Align: _wrapAlignment,
-                    h3Padding: const EdgeInsets.only(left: 12.0),
-                    h4Align: _wrapAlignment,
-                    h4Padding: const EdgeInsets.only(left: 16.0),
-                    h5Align: _wrapAlignment,
-                    h5Padding: const EdgeInsets.only(left: 20.0),
-                    h6Align: _wrapAlignment,
-                    h6Padding: const EdgeInsets.only(left: 24.0),
-                    unorderedListAlign: _wrapAlignment,
-                    orderedListAlign: _wrapAlignment,
-                    blockquoteAlign: _wrapAlignment,
-                    codeblockAlign: _wrapAlignment,
-                  ),
-                  paddingBuilders: <String, MarkdownPaddingBuilder>{'p': CustomPaddingBuilder()},
+                  styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context))
+                      .copyWith(
+                        blockSpacing: _blockSpacing,
+                        textAlign: _wrapAlignment,
+                        pPadding: const EdgeInsets.only(bottom: 4.0),
+                        h1Align: _wrapAlignment,
+                        h1Padding: const EdgeInsets.only(left: 4.0),
+                        h2Align: _wrapAlignment,
+                        h2Padding: const EdgeInsets.only(left: 8.0),
+                        h3Align: _wrapAlignment,
+                        h3Padding: const EdgeInsets.only(left: 12.0),
+                        h4Align: _wrapAlignment,
+                        h4Padding: const EdgeInsets.only(left: 16.0),
+                        h5Align: _wrapAlignment,
+                        h5Padding: const EdgeInsets.only(left: 20.0),
+                        h6Align: _wrapAlignment,
+                        h6Padding: const EdgeInsets.only(left: 24.0),
+                        unorderedListAlign: _wrapAlignment,
+                        orderedListAlign: _wrapAlignment,
+                        blockquoteAlign: _wrapAlignment,
+                        codeblockAlign: _wrapAlignment,
+                      ),
+                  paddingBuilders: <String, MarkdownPaddingBuilder>{
+                    'p': CustomPaddingBuilder(),
+                  },
                 ),
               ),
             ],

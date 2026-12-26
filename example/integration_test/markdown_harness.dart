@@ -8,11 +8,19 @@ import 'package:zuraffa_markdown/zuraffa_markdown.dart';
 /// Wraps a scrollable [Markdown] widget in a minimal [MaterialApp] so
 /// integration tests can pump a deterministic widget tree without depending on
 /// the example app's demo navigation.
-Widget buildMarkdownApp({required String data, MarkdownTapLinkCallback? onTapLink, bool selectable = false}) {
+Widget buildMarkdownApp({
+  required String data,
+  MarkdownTapLinkCallback? onTapLink,
+  bool selectable = false,
+}) {
   return MaterialApp(
     home: Scaffold(
       body: SafeArea(
-        child: Markdown(data: data, onTapLink: onTapLink, selectable: selectable),
+        child: Markdown(
+          data: data,
+          onTapLink: onTapLink,
+          selectable: selectable,
+        ),
       ),
     ),
   );

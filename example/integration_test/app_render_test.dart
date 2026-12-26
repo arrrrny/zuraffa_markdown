@@ -14,12 +14,15 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   group('flutter_markdown_plus on-device rendering', () {
-    testWidgets('tapping a link fires onTapLink with the href', (WidgetTester tester) async {
+    testWidgets('tapping a link fires onTapLink with the href', (
+      WidgetTester tester,
+    ) async {
       String? tappedHref;
       await tester.pumpWidget(
         buildMarkdownApp(
           data: '[tap me](https://example.com)',
-          onTapLink: (String text, String? href, String title) => tappedHref = href,
+          onTapLink: (String text, String? href, String title) =>
+              tappedHref = href,
         ),
       );
       await tester.pumpAndSettle();
@@ -30,10 +33,14 @@ void main() {
       expect(tappedHref, 'https://example.com');
     });
 
-    testWidgets('a long document scrolls to reveal off-screen content', (WidgetTester tester) async {
+    testWidgets('a long document scrolls to reveal off-screen content', (
+      WidgetTester tester,
+    ) async {
       final StringBuffer buffer = StringBuffer();
       for (int i = 0; i < 80; i++) {
-        buffer.writeln('Paragraph $i with enough text to occupy vertical space on screen.');
+        buffer.writeln(
+          'Paragraph $i with enough text to occupy vertical space on screen.',
+        );
         buffer.writeln();
       }
       buffer.writeln('THE_BOTTOM_SENTINEL');
@@ -50,8 +57,12 @@ void main() {
       expect(find.text('THE_BOTTOM_SENTINEL'), findsOneWidget);
     });
 
-    testWidgets('GFM task list renders checkbox icons', (WidgetTester tester) async {
-      await tester.pumpWidget(buildMarkdownBodyApp(data: '- [ ] todo item\n- [x] done item'));
+    testWidgets('GFM task list renders checkbox icons', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        buildMarkdownBodyApp(data: '- [ ] todo item\n- [x] done item'),
+      );
       await tester.pumpAndSettle();
 
       expect(find.byIcon(Icons.check_box_outline_blank), findsOneWidget);
@@ -60,18 +71,28 @@ void main() {
       expect(find.text('done item'), findsOneWidget);
     });
 
-    testWidgets('selectable markdown surfaces the selection toolbar on long press', (WidgetTester tester) async {
-      await tester.pumpWidget(buildMarkdownApp(data: 'A selectable paragraph of text.', selectable: true));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'selectable markdown surfaces the selection toolbar on long press',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          buildMarkdownApp(
+            data: 'A selectable paragraph of text.',
+            selectable: true,
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      await tester.longPress(find.textContaining('selectable paragraph'));
-      await tester.pumpAndSettle();
+        await tester.longPress(find.textContaining('selectable paragraph'));
+        await tester.pumpAndSettle();
 
-      // The Material selection toolbar exposes a Copy action once text is selected.
-      expect(find.text('Copy'), findsWidgets);
-    });
+        // The Material selection toolbar exposes a Copy action once text is selected.
+        expect(find.text('Copy'), findsWidgets);
+      },
+    );
 
-    testWidgets('the example app launches and lists its demos', (WidgetTester tester) async {
+    testWidgets('the example app launches and lists its demos', (
+      WidgetTester tester,
+    ) async {
       app.main();
       await tester.pumpAndSettle();
 
