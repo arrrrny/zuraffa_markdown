@@ -190,13 +190,10 @@ abstract class _MarkdownBuilderBase implements md.NodeVisitor {
   Map<String, int> get anchorIndices;
   String? _registerAnchor(String tag, md.Element element);
   @override
-  @override
   bool visitElementBefore(md.Element element);
   String? extractTextFromElement(md.Node element);
   @override
-  @override
   void visitText(md.Text text);
-  @override
   @override
   void visitElementAfter(md.Element element);
   TableColumnWidth get _tableColumnWidth;
