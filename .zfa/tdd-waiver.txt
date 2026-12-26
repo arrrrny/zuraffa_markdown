@@ -1,0 +1,23 @@
+# Test-after waivers for a pure refactor (issue #157).
+#
+# lib/src/widget.dart (1589 LOC) was split into cohesive part files under
+# lib/src/widget/ with zero public-symbol, signature, import-path, or behaviour
+# change. No new behaviour was added, so no new tests are warranted: the
+# existing suite fully covers the moved code and passes (758 passed, 13 skipped,
+# 0 failures in the widget layer; the single failing test is the pre-existing
+# locks_current_test.dart, see the PR body). These are test-after waivers for a
+# behaviour-preserving split, dated 2026-12-26.
+
+lib/src/widget.dart test-after: pure split into lib/src/widget/ parts (library root reduced to imports + part directives); behaviour unchanged; covered by test/widget_test.dart and the rest of the suite.
+
+lib/src/widget/anchor_scroller.dart test-after: pure split — _AnchorScroller extracted from _MarkdownWidgetState (members moved verbatim to honor the 600-LOC cap); behaviour unchanged.
+
+lib/src/widget/definitions.dart test-after: pure split — typedefs, MarkdownBulletParameters, BulletStyle, SyntaxHighlighter, MarkdownElementBuilder, MarkdownStyleSheetBaseTheme, MarkdownListItemCrossAxisAlignment moved verbatim; behaviour unchanged.
+
+lib/src/widget/markdown_widget.dart test-after: pure split — abstract MarkdownWidget moved verbatim; behaviour unchanged.
+
+lib/src/widget/markdown_widgets.dart test-after: pure split — MarkdownBody and Markdown moved verbatim; behaviour unchanged.
+
+lib/src/widget/syntaxes.dart test-after: pure split — the registered md syntaxes, MarkdownPaddingBuilder, the blank-line sentinel/patterns, and _withPreservedBlankLines moved verbatim; behaviour unchanged.
+
+lib/src/widget/widget_state.dart test-after: pure split — _MarkdownWidgetState minus the extracted _AnchorScroller; behaviour unchanged.
