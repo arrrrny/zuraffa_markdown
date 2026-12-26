@@ -21,7 +21,20 @@
   <files>
     <file>lib/src/_functions_io.dart</file>
     <file>lib/src/anchor.dart</file>
+    <!-- builder.dart was split into the parts under lib/src/builder/ (issue #156).
+     All new part files are registered below, plus base.dart (the abstract base
+     the engine mixes in) and the existing root builder.dart (kept in scope, not
+     dropped). The facade and engine declarations in the root are declarative
+     (thin delegations, ctor forwarding) but the file stays scoped as before. -->
     <file>lib/src/builder.dart</file>
+    <file>lib/src/builder/base.dart</file>
+    <file>lib/src/builder/build_ops.dart</file>
+    <file>lib/src/builder/close_ops.dart</file>
+    <file>lib/src/builder/element_build_ops.dart</file>
+    <file>lib/src/builder/layout_ops.dart</file>
+    <file>lib/src/builder/link_targets.dart</file>
+    <file>lib/src/builder/helpers.dart</file>
+    <file>lib/src/builder/elements.dart</file>
     <file>lib/src/selection_join.dart</file>
     <file>lib/src/style_sheet.dart</file>
     <file>lib/src/style_sheet/sheet_helpers.dart</file>
