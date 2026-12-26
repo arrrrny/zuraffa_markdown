@@ -1,0 +1,15 @@
+# coverage-floor.txt - ratchet-only line-coverage floor for lib/ (zuraffa_markdown).
+#
+# Enforced fail-closed by scripts/check_coverage_floor.dart in CI (issue #159):
+# the job fails when coverage/lcov.info is missing, has total == 0, or measures
+# below this floor. Raise it deliberately after adding coverage; never lower it.
+#
+# Measured: 1550/1579 lines = 98.16%
+# Commit:   a54afe520b6b5b7cbc6cba1c9f34473ae1d28524 (lib/ unchanged from master)
+# OS:       Debian GNU/Linux 13 (trixie), Flutter 3.50.1 stable / Dart 3.14.0
+#           (CI: ubuntu-latest re-measures under the same gate; line coverage is
+#           platform-independent for these unit tests)
+# Harness:  flutter test --coverage --concurrency=2, then
+#           scripts/check_coverage_floor.dart --print
+# Excluded: generated *.g.dart / *.zorphy.dart / *.g.theme.dart records.
+98.16

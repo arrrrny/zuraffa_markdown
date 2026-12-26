@@ -41,6 +41,10 @@ jobs:
         run: zfa proof check
       - name: TDD evidence
         run: zfa tdd verify --branch
+      - name: Coverage floor (fail-closed)
+        # Fails the job when coverage/lcov.info is missing, has total == 0, or
+        # measures below coverage-floor.txt (ratchet-only, issue #159).
+        run: ./scripts/check_coverage.sh
 
   integration-android:
     name: Android integration tests

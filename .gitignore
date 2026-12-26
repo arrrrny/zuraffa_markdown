@@ -49,5 +49,8 @@ CLAUDE.md
 # Local build output
 build/
 
+# Coverage output (flutter test --coverage)
+coverage/
+
 # Mutation gate output
 mutation-out/
