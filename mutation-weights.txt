@@ -4,7 +4,10 @@ lib/src/_functions_io.dart 41
 lib/src/anchor.dart 14
 lib/src/builder.dart 493
 lib/src/selection_join.dart 20
-lib/src/style_sheet.dart 284
+lib/src/style_sheet.dart 17
+lib/src/style_sheet/sheet_builders.dart 51
+lib/src/style_sheet/sheet_helpers.dart 16
+lib/src/style_sheet/sheet_methods.dart 197
 lib/src/syntax_highlighter.dart 18
 lib/src/widget.dart 474
 lib/src/zfa_sdui.dart 3
