@@ -11,23 +11,9 @@ import 'package:flutter/material.dart' as sdk;
 import 'package:material_ui/material_ui.dart';
 import 'package:zuraffa_ui/dynamic_ui.dart';
 
-/// Monospace families to try when `monospace` is unavailable, in platform
-/// order.
-///
-/// `monospace` is a generic family: Android, Linux (fontconfig) and the web
-/// HTML renderer resolve it, but Windows and macOS ship no font by that name.
-/// The CanvasKit renderer exposes no system font families at all, so this
-/// chain only helps there when the app registers one of these families.
-/// Without a fallback the code text silently renders in the body font at the
-/// smaller code size (#29), so list the monospace family each platform
-/// actually ships.
-const List<String> _monospaceFallback = <String>[
-  'Menlo', // macOS, iOS
-  'Consolas', // Windows
-  'DejaVu Sans Mono', // Linux
-  'Liberation Mono', // Linux
-  'Courier New', // Windows, web
-];
+part 'style_sheet/sheet_helpers.dart';
+part 'style_sheet/sheet_builders.dart';
+part 'style_sheet/sheet_methods.dart';
 
 /// Defines which [TextStyle] objects to use for which Markdown elements.
 class MarkdownStyleSheet {
@@ -134,20 +120,7 @@ class MarkdownStyleSheet {
        };
 
   /// Creates a [MarkdownStyleSheet] from the [TextStyle]s in the provided [ThemeData].
-  factory MarkdownStyleSheet.fromTheme(ThemeData theme) {
-    return MarkdownStyleSheet._fromThemeParts(
-      bodyMedium: theme.textTheme.bodyMedium,
-      headlineSmall: theme.textTheme.headlineSmall,
-      titleLarge: theme.textTheme.titleLarge,
-      titleMedium: theme.textTheme.titleMedium,
-      bodyLarge: theme.textTheme.bodyLarge,
-      cardColor: theme.cardTheme.color,
-      fallbackCardColor: theme.cardColor,
-      dividerColor: theme.dividerColor,
-      primaryColor: theme.primaryColor,
-      colorSchemePrimary: theme.colorScheme.primary,
-    );
-  }
+  factory MarkdownStyleSheet.fromTheme(ThemeData theme) => _buildFromTheme(theme);
 
   /// Creates a [MarkdownStyleSheet] from the [TextStyle]s in the provided
   /// [sdk.ThemeData].
@@ -156,95 +129,7 @@ class MarkdownStyleSheet {
   /// theme ancestor, which `material_ui`'s `Theme.of` cannot see. Without this
   /// factory such an application would silently fall back to `material_ui`'s
   /// built-in default theme and lose its own colours and typography.
-  factory MarkdownStyleSheet.fromSdkTheme(sdk.ThemeData theme) {
-    return MarkdownStyleSheet._fromThemeParts(
-      bodyMedium: theme.textTheme.bodyMedium,
-      headlineSmall: theme.textTheme.headlineSmall,
-      titleLarge: theme.textTheme.titleLarge,
-      titleMedium: theme.textTheme.titleMedium,
-      bodyLarge: theme.textTheme.bodyLarge,
-      cardColor: theme.cardTheme.color,
-      fallbackCardColor: theme.cardColor,
-      dividerColor: theme.dividerColor,
-      primaryColor: theme.primaryColor,
-      colorSchemePrimary: theme.colorScheme.primary,
-    );
-  }
-
-  /// The shared body of [fromTheme] and [fromSdkTheme].
-  ///
-  /// Both theme families declare their own [ThemeData] and [TextTheme], but the
-  /// leaf types are shared `dart:ui` types — [TextStyle], [Color], [TextAlign] —
-  /// so the mapping is expressed once here over those primitives instead of twice
-  /// over two incompatible theme types.
-  factory MarkdownStyleSheet._fromThemeParts({
-    required TextStyle? bodyMedium,
-    required TextStyle? headlineSmall,
-    required TextStyle? titleLarge,
-    required TextStyle? titleMedium,
-    required TextStyle? bodyLarge,
-    required Color? cardColor,
-    required Color? fallbackCardColor,
-    required Color dividerColor,
-    required Color primaryColor,
-    required Color colorSchemePrimary,
-  }) {
-    assert(bodyMedium?.fontSize != null);
-    final body = bodyMedium!;
-    return MarkdownStyleSheet(
-      a: const TextStyle(color: Colors.blue),
-      p: body,
-      pPadding: EdgeInsets.zero,
-      code: body.copyWith(
-        backgroundColor: cardColor,
-        fontFamily: 'monospace',
-        fontFamilyFallback: _monospaceFallback,
-        fontSize: body.fontSize! * 0.85,
-      ),
-      h1: headlineSmall,
-      h1Padding: EdgeInsets.zero,
-      h2: titleLarge,
-      h2Padding: EdgeInsets.zero,
-      h3: titleMedium,
-      h3Padding: EdgeInsets.zero,
-      h4: bodyLarge,
-      h4Padding: EdgeInsets.zero,
-      h5: bodyLarge,
-      h5Padding: EdgeInsets.zero,
-      h6: bodyLarge,
-      h6Padding: EdgeInsets.zero,
-      em: const TextStyle(fontStyle: FontStyle.italic),
-      strong: const TextStyle(fontWeight: FontWeight.bold),
-      del: const TextStyle(decoration: TextDecoration.lineThrough),
-      blockquote: body,
-      img: body,
-      checkbox: body.copyWith(color: primaryColor),
-      blockSpacing: 8.0,
-      listIndent: 24.0,
-      listBullet: body,
-      listBulletPadding: const EdgeInsets.only(right: 4),
-      tableHead: const TextStyle(fontWeight: FontWeight.w600),
-      tableBody: body,
-      tableHeadAlign: TextAlign.center,
-      tablePadding: const EdgeInsets.only(bottom: 4.0),
-      tableBorder: TableBorder.all(color: dividerColor),
-      tableColumnWidth: const FlexColumnWidth(),
-      tableCellsPadding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      tableCellsDecoration: const BoxDecoration(),
-      blockquotePadding: const EdgeInsets.only(left: 12, top: 4, bottom: 4),
-      blockquoteDecoration: BoxDecoration(
-        border: Border(left: BorderSide(color: colorSchemePrimary, width: 3)),
-      ),
-      codeblockPadding: const EdgeInsets.all(8.0),
-      codeblockDecoration: BoxDecoration(
-        color: cardColor ?? fallbackCardColor,
-        borderRadius: BorderRadius.circular(2.0),
-      ),
-      horizontalRuleDecoration: BoxDecoration(
-        border: Border(top: BorderSide(width: 5.0, color: dividerColor)),
-      ),
-    );
-  }
+  factory MarkdownStyleSheet.fromSdkTheme(sdk.ThemeData theme) => _buildFromSdkTheme(theme);
 
   /// Creates a [MarkdownStyleSheet] from a v8 semantic token set.
   ///
@@ -253,297 +138,30 @@ class MarkdownStyleSheet {
   /// This factory is the Markdown renderer's side of that contract - every
   /// text style, color and spacing step is looked up by its semantic name,
   /// with the same defaults [fromTheme] uses when a token is absent.
-  factory MarkdownStyleSheet.fromZfaTokens(ZfaThemeTokens tokens) {
-    const TextStyle defaultBody = TextStyle(fontSize: 14);
-    final TextStyle body = tokens.typography['text.body'] ?? defaultBody;
-    TextStyle text(String name) => tokens.typography[name] ?? body;
-
-    const Color defaultAccent = Color(0xFF1E88E5);
-    const Color defaultSurfaceMuted = Color(0x00000000);
-    const Color defaultBorder = Color(0xFFE0E0E0);
-    final Color accent = tokens.colors['accent.primary'] ?? defaultAccent;
-    final Color surfaceMuted = tokens.colors['surface.muted'] ?? defaultSurfaceMuted;
-    final Color border = tokens.colors['border.default'] ?? defaultBorder;
-
-    final double blockSpacing = tokens.spacing.sm ?? 8;
-    final double listIndent = tokens.spacing.lg ?? 24;
-    final double gap = tokens.spacing.xs ?? 4;
-    final double inset = tokens.spacing.md ?? 16;
-
-    return MarkdownStyleSheet(
-      a: body.copyWith(color: accent, decoration: TextDecoration.underline),
-      p: body,
-      pPadding: EdgeInsets.zero,
-      code: body.copyWith(
-        backgroundColor: surfaceMuted,
-        fontFamily: 'monospace',
-        fontFamilyFallback: _monospaceFallback,
-        fontSize: (body.fontSize ?? 14) * 0.85,
-      ),
-      h1: text('text.headlineLarge'),
-      h1Padding: EdgeInsets.zero,
-      h2: text('text.title'),
-      h2Padding: EdgeInsets.zero,
-      h3: text('text.subtitle'),
-      h3Padding: EdgeInsets.zero,
-      h4: text('text.section'),
-      h4Padding: EdgeInsets.zero,
-      h5: text('text.section'),
-      h5Padding: EdgeInsets.zero,
-      h6: text('text.section'),
-      h6Padding: EdgeInsets.zero,
-      em: const TextStyle(fontStyle: FontStyle.italic),
-      strong: const TextStyle(fontWeight: FontWeight.bold),
-      del: const TextStyle(decoration: TextDecoration.lineThrough),
-      blockquote: text('text.blockquote'),
-      img: body,
-      checkbox: body.copyWith(color: accent),
-      blockSpacing: blockSpacing,
-      listIndent: listIndent,
-      listBullet: text('text.list'),
-      listBulletPadding: EdgeInsets.only(right: gap),
-      tableHead: text('text.table').copyWith(fontWeight: FontWeight.w600),
-      tableBody: text('text.table'),
-      tableHeadAlign: TextAlign.center,
-      tablePadding: EdgeInsets.only(bottom: gap),
-      tableBorder: TableBorder.all(color: border),
-      tableColumnWidth: const FlexColumnWidth(),
-      tableCellsPadding: EdgeInsets.symmetric(horizontal: inset, vertical: blockSpacing),
-      tableCellsDecoration: const BoxDecoration(),
-      blockquotePadding: EdgeInsets.fromLTRB(inset, gap, 0, gap),
-      blockquoteDecoration: BoxDecoration(
-        border: Border(left: BorderSide(color: accent, width: 3)),
-      ),
-      codeblockPadding: EdgeInsets.all(blockSpacing),
-      codeblockDecoration: BoxDecoration(color: surfaceMuted, borderRadius: BorderRadius.circular(gap)),
-      horizontalRuleDecoration: BoxDecoration(
-        border: Border(top: BorderSide(color: border)),
-      ),
-    );
-  }
+  factory MarkdownStyleSheet.fromZfaTokens(ZfaThemeTokens tokens) => _buildFromZfaTokens(tokens);
 
   /// Creates a [MarkdownStyleSheet] from the [TextStyle]s in the provided [CupertinoThemeData].
-  factory MarkdownStyleSheet.fromCupertinoTheme(CupertinoThemeData theme) {
-    return MarkdownStyleSheet._fromCupertinoParts(
-      textStyle: theme.textTheme.textStyle,
-      brightness: theme.brightness,
-      primaryColor: theme.primaryColor,
-    );
-  }
+  factory MarkdownStyleSheet.fromCupertinoTheme(CupertinoThemeData theme) => _buildFromCupertinoTheme(theme);
 
   /// Creates a [MarkdownStyleSheet] from the provided SDK [CupertinoThemeData].
   ///
   /// The SDK-Cupertino counterpart of [fromCupertinoTheme], for applications
   /// still on the SDK's `CupertinoApp` — see [fromSdkTheme].
-  factory MarkdownStyleSheet.fromSdkCupertinoTheme(sdk_cupertino.CupertinoThemeData theme) {
-    return MarkdownStyleSheet._fromCupertinoParts(
-      textStyle: theme.textTheme.textStyle,
-      brightness: theme.brightness,
-      primaryColor: theme.primaryColor,
-    );
-  }
-
-  /// The shared body of [fromCupertinoTheme] and [fromSdkCupertinoTheme].
-  ///
-  /// Both Cupertino families expose a single [TextStyle] plus a [Brightness]; the
-  /// rest is arithmetic on shared `dart:ui` types, so it is expressed once here.
-  factory MarkdownStyleSheet._fromCupertinoParts({
-    required TextStyle textStyle,
-    required Brightness? brightness,
-    required Color primaryColor,
-  }) {
-    assert(textStyle.fontSize != null);
-    return MarkdownStyleSheet(
-      a: textStyle.copyWith(
-        color: brightness == Brightness.dark ? CupertinoColors.link.darkColor : CupertinoColors.link.color,
-      ),
-      p: textStyle,
-      pPadding: EdgeInsets.zero,
-      code: textStyle.copyWith(
-        fontFamily: 'monospace',
-        fontFamilyFallback: _monospaceFallback,
-        fontSize: textStyle.fontSize! * 0.85,
-      ),
-      h1: textStyle.copyWith(fontWeight: FontWeight.w500, fontSize: textStyle.fontSize! + 10),
-      h1Padding: EdgeInsets.zero,
-      h2: textStyle.copyWith(fontWeight: FontWeight.w500, fontSize: textStyle.fontSize! + 8),
-      h2Padding: EdgeInsets.zero,
-      h3: textStyle.copyWith(fontWeight: FontWeight.w500, fontSize: textStyle.fontSize! + 6),
-      h3Padding: EdgeInsets.zero,
-      h4: textStyle.copyWith(fontWeight: FontWeight.w500, fontSize: textStyle.fontSize! + 4),
-      h4Padding: EdgeInsets.zero,
-      h5: textStyle.copyWith(fontWeight: FontWeight.w500, fontSize: textStyle.fontSize! + 2),
-      h5Padding: EdgeInsets.zero,
-      h6: textStyle.copyWith(fontWeight: FontWeight.w500),
-      h6Padding: EdgeInsets.zero,
-      em: textStyle.copyWith(fontStyle: FontStyle.italic),
-      strong: textStyle.copyWith(fontWeight: FontWeight.bold),
-      del: textStyle.copyWith(decoration: TextDecoration.lineThrough),
-      blockquote: textStyle,
-      img: textStyle,
-      checkbox: textStyle.copyWith(color: primaryColor),
-      blockSpacing: 8,
-      listIndent: 24,
-      listBullet: textStyle,
-      listBulletPadding: const EdgeInsets.only(right: 4),
-      tableHead: textStyle.copyWith(fontWeight: FontWeight.w600),
-      tableBody: textStyle,
-      tableHeadAlign: TextAlign.center,
-      tablePadding: const EdgeInsets.only(bottom: 8),
-      tableBorder: TableBorder.all(color: CupertinoColors.separator, width: 0),
-      tableColumnWidth: const FlexColumnWidth(),
-      tableCellsPadding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      tableCellsDecoration: BoxDecoration(
-        color: brightness == Brightness.dark
-            ? CupertinoColors.systemGrey6.darkColor
-            : CupertinoColors.systemGrey6.color,
-      ),
-      blockquotePadding: const EdgeInsets.only(left: 16),
-      blockquoteDecoration: BoxDecoration(
-        border: Border(
-          left: BorderSide(
-            color: brightness == Brightness.dark
-                ? CupertinoColors.systemGrey4.darkColor
-                : CupertinoColors.systemGrey4.color,
-            width: 4,
-          ),
-        ),
-      ),
-      codeblockPadding: const EdgeInsets.all(8),
-      codeblockDecoration: BoxDecoration(
-        color: brightness == Brightness.dark
-            ? CupertinoColors.systemGrey6.darkColor
-            : CupertinoColors.systemGrey6.color,
-      ),
-      horizontalRuleDecoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(
-            color: brightness == Brightness.dark
-                ? CupertinoColors.systemGrey4.darkColor
-                : CupertinoColors.systemGrey4.color,
-          ),
-        ),
-      ),
-    );
-  }
+  factory MarkdownStyleSheet.fromSdkCupertinoTheme(sdk_cupertino.CupertinoThemeData theme) =>
+      _buildFromSdkCupertinoTheme(theme);
 
   /// Creates a [MarkdownStyle] from the [TextStyle]s in the provided [ThemeData].
   ///
   /// This constructor uses larger fonts for the headings than in
   /// [MarkdownStyle.fromTheme].
-  factory MarkdownStyleSheet.largeFromTheme(ThemeData theme) {
-    return MarkdownStyleSheet._largeFromThemeParts(
-      bodyMedium: theme.textTheme.bodyMedium,
-      headlineSmall: theme.textTheme.headlineSmall,
-      titleLarge: theme.textTheme.titleLarge,
-      titleMedium: theme.textTheme.titleMedium,
-      bodyLarge: theme.textTheme.bodyLarge,
-      displayMedium: theme.textTheme.displayMedium,
-      displaySmall: theme.textTheme.displaySmall,
-      headlineMedium: theme.textTheme.headlineMedium,
-      cardColor: theme.cardTheme.color,
-      fallbackCardColor: theme.cardColor,
-      dividerColor: theme.dividerColor,
-      primaryColor: theme.primaryColor,
-      colorSchemePrimary: theme.colorScheme.primary,
-    );
-  }
+  factory MarkdownStyleSheet.largeFromTheme(ThemeData theme) => _buildLargeFromTheme(theme);
 
   /// Creates a [MarkdownStyleSheet] from the [TextStyle]s in the provided
   /// [sdk.ThemeData], with the larger heading fonts of [largeFromTheme].
   ///
   /// The SDK-theme counterpart of [largeFromTheme], for applications still on the
   /// SDK's `MaterialApp` — see [fromSdkTheme].
-  factory MarkdownStyleSheet.largeFromSdkTheme(sdk.ThemeData theme) {
-    return MarkdownStyleSheet._largeFromThemeParts(
-      bodyMedium: theme.textTheme.bodyMedium,
-      headlineSmall: theme.textTheme.headlineSmall,
-      titleLarge: theme.textTheme.titleLarge,
-      titleMedium: theme.textTheme.titleMedium,
-      bodyLarge: theme.textTheme.bodyLarge,
-      displayMedium: theme.textTheme.displayMedium,
-      displaySmall: theme.textTheme.displaySmall,
-      headlineMedium: theme.textTheme.headlineMedium,
-      cardColor: theme.cardTheme.color,
-      fallbackCardColor: theme.cardColor,
-      dividerColor: theme.dividerColor,
-      primaryColor: theme.primaryColor,
-      colorSchemePrimary: theme.colorScheme.primary,
-    );
-  }
-
-  /// The shared body of [largeFromTheme] and [largeFromSdkTheme].
-  factory MarkdownStyleSheet._largeFromThemeParts({
-    required TextStyle? bodyMedium,
-    required TextStyle? headlineSmall,
-    required TextStyle? titleLarge,
-    required TextStyle? titleMedium,
-    required TextStyle? bodyLarge,
-    required TextStyle? displayMedium,
-    required TextStyle? displaySmall,
-    required TextStyle? headlineMedium,
-    required Color? cardColor,
-    required Color? fallbackCardColor,
-    required Color dividerColor,
-    required Color primaryColor,
-    required Color colorSchemePrimary,
-  }) {
-    assert(bodyMedium?.fontSize != null);
-    final body = bodyMedium!;
-    return MarkdownStyleSheet(
-      a: const TextStyle(color: Colors.blue),
-      p: body,
-      pPadding: EdgeInsets.zero,
-      code: body.copyWith(
-        backgroundColor: cardColor,
-        fontFamily: 'monospace',
-        fontFamilyFallback: _monospaceFallback,
-        fontSize: body.fontSize! * 0.85,
-      ),
-      h1: displayMedium,
-      h1Padding: EdgeInsets.zero,
-      h2: displaySmall,
-      h2Padding: EdgeInsets.zero,
-      h3: headlineMedium,
-      h3Padding: EdgeInsets.zero,
-      h4: headlineSmall,
-      h4Padding: EdgeInsets.zero,
-      h5: titleLarge,
-      h5Padding: EdgeInsets.zero,
-      h6: titleMedium,
-      h6Padding: EdgeInsets.zero,
-      em: const TextStyle(fontStyle: FontStyle.italic),
-      strong: const TextStyle(fontWeight: FontWeight.bold),
-      del: const TextStyle(decoration: TextDecoration.lineThrough),
-      blockquote: body,
-      img: body,
-      checkbox: body.copyWith(color: primaryColor),
-      blockSpacing: 8.0,
-      listIndent: 24.0,
-      listBullet: body,
-      listBulletPadding: const EdgeInsets.only(right: 4),
-      tableHead: const TextStyle(fontWeight: FontWeight.w600),
-      tableBody: body,
-      tableHeadAlign: TextAlign.center,
-      tablePadding: const EdgeInsets.only(bottom: 4.0),
-      tableBorder: TableBorder.all(color: dividerColor),
-      tableColumnWidth: const FlexColumnWidth(),
-      tableCellsPadding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      tableCellsDecoration: const BoxDecoration(),
-      blockquotePadding: const EdgeInsets.only(left: 12, top: 4, bottom: 4),
-      blockquoteDecoration: BoxDecoration(
-        border: Border(left: BorderSide(color: colorSchemePrimary, width: 3)),
-      ),
-      codeblockPadding: const EdgeInsets.all(8.0),
-      codeblockDecoration: BoxDecoration(
-        color: cardColor ?? fallbackCardColor,
-        borderRadius: BorderRadius.circular(2.0),
-      ),
-      horizontalRuleDecoration: BoxDecoration(
-        border: Border(top: BorderSide(width: 5.0, color: dividerColor)),
-      ),
-    );
-  }
+  factory MarkdownStyleSheet.largeFromSdkTheme(sdk.ThemeData theme) => _buildLargeFromSdkTheme(theme);
 
   /// Creates a [MarkdownStyleSheet] based on the current style, with the
   /// provided parameters overridden.
@@ -611,155 +229,76 @@ class MarkdownStyleSheet {
     @Deprecated('Use textScaler instead.') double? textScaleFactor,
     TextScaler? textScaler,
     StrutStyle? strutStyle,
-  }) {
-    assert(textScaler == null || textScaleFactor == null, 'copyWith cannot take both textScaler and textScaleFactor.');
-    // If either of textScaler or textScaleFactor is non-null, pass null for the
-    // other instead of the previous value, since only one is allowed.
-    final TextScaler? newTextScaler = textScaler ?? (textScaleFactor == null ? this.textScaler : null);
-    final double? nextTextScaleFactor = textScaleFactor ?? (textScaler == null ? this.textScaleFactor : null);
-    return MarkdownStyleSheet(
-      a: a ?? this.a,
-      p: p ?? this.p,
-      pPadding: pPadding ?? this.pPadding,
-      code: code ?? this.code,
-      h1: h1 ?? this.h1,
-      h1Padding: h1Padding ?? this.h1Padding,
-      h2: h2 ?? this.h2,
-      h2Padding: h2Padding ?? this.h2Padding,
-      h3: h3 ?? this.h3,
-      h3Padding: h3Padding ?? this.h3Padding,
-      h4: h4 ?? this.h4,
-      h4Padding: h4Padding ?? this.h4Padding,
-      h5: h5 ?? this.h5,
-      h5Padding: h5Padding ?? this.h5Padding,
-      h6: h6 ?? this.h6,
-      h6Padding: h6Padding ?? this.h6Padding,
-      em: em ?? this.em,
-      strong: strong ?? this.strong,
-      del: del ?? this.del,
-      blockquote: blockquote ?? this.blockquote,
-      img: img ?? this.img,
-      checkbox: checkbox ?? this.checkbox,
-      blockSpacing: blockSpacing ?? this.blockSpacing,
-      blockSpacingByTag: blockSpacingByTag ?? this.blockSpacingByTag,
-      listIndent: listIndent ?? this.listIndent,
-      listBullet: listBullet ?? this.listBullet,
-      listBulletPadding: listBulletPadding ?? this.listBulletPadding,
-      listBulletTextAlign: listBulletTextAlign ?? this.listBulletTextAlign,
-      listSpacing: listSpacing ?? this.listSpacing,
-      listPadding: listPadding ?? this.listPadding,
-      tableHead: tableHead ?? this.tableHead,
-      tableBody: tableBody ?? this.tableBody,
-      tableHeadAlign: tableHeadAlign ?? this.tableHeadAlign,
-      tablePadding: tablePadding ?? this.tablePadding,
-      tableBorder: tableBorder ?? this.tableBorder,
-      tableColumnWidth: tableColumnWidth ?? this.tableColumnWidth,
-      tableMaxColumnWidth: tableMaxColumnWidth ?? this.tableMaxColumnWidth,
-      tableScrollbarThumbVisibility: tableScrollbarThumbVisibility,
-      tableCellsPadding: tableCellsPadding ?? this.tableCellsPadding,
-      tableCellsDecoration: tableCellsDecoration ?? this.tableCellsDecoration,
-      tableHeadCellsPadding: tableHeadCellsPadding ?? this.tableHeadCellsPadding,
-      tableHeadCellsDecoration: tableHeadCellsDecoration ?? this.tableHeadCellsDecoration,
-      tableVerticalAlignment: tableVerticalAlignment ?? this.tableVerticalAlignment,
-      blockquotePadding: blockquotePadding ?? this.blockquotePadding,
-      blockquoteDecoration: blockquoteDecoration ?? this.blockquoteDecoration,
-      codeblockPadding: codeblockPadding ?? this.codeblockPadding,
-      codeblockDecoration: codeblockDecoration ?? this.codeblockDecoration,
-      horizontalRuleDecoration: horizontalRuleDecoration ?? this.horizontalRuleDecoration,
-      textAlign: textAlign ?? this.textAlign,
-      h1Align: h1Align ?? this.h1Align,
-      h2Align: h2Align ?? this.h2Align,
-      h3Align: h3Align ?? this.h3Align,
-      h4Align: h4Align ?? this.h4Align,
-      h5Align: h5Align ?? this.h5Align,
-      h6Align: h6Align ?? this.h6Align,
-      unorderedListAlign: unorderedListAlign ?? this.unorderedListAlign,
-      orderedListAlign: orderedListAlign ?? this.orderedListAlign,
-      blockquoteAlign: blockquoteAlign ?? this.blockquoteAlign,
-      codeblockAlign: codeblockAlign ?? this.codeblockAlign,
-      superscriptFontFeatureTag: superscriptFontFeatureTag ?? this.superscriptFontFeatureTag,
-      strutStyle: strutStyle ?? this.strutStyle,
-      textScaler: newTextScaler,
-      textScaleFactor: nextTextScaleFactor,
-    );
-  }
+  }) => _copyWithImpl(
+    this,
+    a: a,
+    p: p,
+    pPadding: pPadding,
+    code: code,
+    h1: h1,
+    h1Padding: h1Padding,
+    h2: h2,
+    h2Padding: h2Padding,
+    h3: h3,
+    h3Padding: h3Padding,
+    h4: h4,
+    h4Padding: h4Padding,
+    h5: h5,
+    h5Padding: h5Padding,
+    h6: h6,
+    h6Padding: h6Padding,
+    em: em,
+    strong: strong,
+    del: del,
+    blockquote: blockquote,
+    img: img,
+    checkbox: checkbox,
+    blockSpacing: blockSpacing,
+    blockSpacingByTag: blockSpacingByTag,
+    listIndent: listIndent,
+    listBullet: listBullet,
+    listBulletPadding: listBulletPadding,
+    listBulletTextAlign: listBulletTextAlign,
+    listSpacing: listSpacing,
+    listPadding: listPadding,
+    tableHead: tableHead,
+    tableBody: tableBody,
+    tableHeadAlign: tableHeadAlign,
+    tablePadding: tablePadding,
+    tableBorder: tableBorder,
+    tableColumnWidth: tableColumnWidth,
+    tableMaxColumnWidth: tableMaxColumnWidth,
+    tableScrollbarThumbVisibility: tableScrollbarThumbVisibility,
+    tableCellsPadding: tableCellsPadding,
+    tableCellsDecoration: tableCellsDecoration,
+    tableHeadCellsPadding: tableHeadCellsPadding,
+    tableHeadCellsDecoration: tableHeadCellsDecoration,
+    tableVerticalAlignment: tableVerticalAlignment,
+    blockquotePadding: blockquotePadding,
+    blockquoteDecoration: blockquoteDecoration,
+    codeblockPadding: codeblockPadding,
+    codeblockDecoration: codeblockDecoration,
+    horizontalRuleDecoration: horizontalRuleDecoration,
+    textAlign: textAlign,
+    h1Align: h1Align,
+    h2Align: h2Align,
+    h3Align: h3Align,
+    h4Align: h4Align,
+    h5Align: h5Align,
+    h6Align: h6Align,
+    unorderedListAlign: unorderedListAlign,
+    orderedListAlign: orderedListAlign,
+    blockquoteAlign: blockquoteAlign,
+    codeblockAlign: codeblockAlign,
+    superscriptFontFeatureTag: superscriptFontFeatureTag,
+    textScaleFactor: textScaleFactor,
+    textScaler: textScaler,
+    strutStyle: strutStyle,
+  );
 
   /// Returns a new text style that is a combination of this style and the given
   /// [other] style.
-  MarkdownStyleSheet merge(MarkdownStyleSheet? other) {
-    if (other == null) {
-      return this;
-    }
-    return copyWith(
-      a: a!.merge(other.a),
-      p: p!.merge(other.p),
-      pPadding: other.pPadding,
-      code: code!.merge(other.code),
-      h1: h1!.merge(other.h1),
-      h1Padding: other.h1Padding,
-      h2: h2!.merge(other.h2),
-      h2Padding: other.h2Padding,
-      h3: h3!.merge(other.h3),
-      h3Padding: other.h3Padding,
-      h4: h4!.merge(other.h4),
-      h4Padding: other.h4Padding,
-      h5: h5!.merge(other.h5),
-      h5Padding: other.h5Padding,
-      h6: h6!.merge(other.h6),
-      h6Padding: other.h6Padding,
-      em: em!.merge(other.em),
-      strong: strong!.merge(other.strong),
-      del: del!.merge(other.del),
-      blockquote: blockquote!.merge(other.blockquote),
-      img: img!.merge(other.img),
-      checkbox: checkbox!.merge(other.checkbox),
-      blockSpacing: other.blockSpacing,
-      blockSpacingByTag: other.blockSpacingByTag,
-      listIndent: other.listIndent,
-      listBullet: listBullet!.merge(other.listBullet),
-      listBulletPadding: other.listBulletPadding,
-      listBulletTextAlign: other.listBulletTextAlign,
-      listSpacing: other.listSpacing,
-      listPadding: other.listPadding,
-      tableHead: tableHead!.merge(other.tableHead),
-      tableBody: tableBody!.merge(other.tableBody),
-      tableHeadAlign: other.tableHeadAlign,
-      tablePadding: other.tablePadding,
-      tableBorder: other.tableBorder,
-      tableColumnWidth: other.tableColumnWidth,
-      tableMaxColumnWidth: other.tableMaxColumnWidth,
-      tableScrollbarThumbVisibility: other.tableScrollbarThumbVisibility,
-      tableCellsPadding: other.tableCellsPadding,
-      tableCellsDecoration: other.tableCellsDecoration,
-      tableHeadCellsPadding: other.tableHeadCellsPadding,
-      tableHeadCellsDecoration: other.tableHeadCellsDecoration,
-      tableVerticalAlignment: other.tableVerticalAlignment,
-      blockquotePadding: other.blockquotePadding,
-      blockquoteDecoration: other.blockquoteDecoration,
-      codeblockPadding: other.codeblockPadding,
-      codeblockDecoration: other.codeblockDecoration,
-      horizontalRuleDecoration: other.horizontalRuleDecoration,
-      textAlign: other.textAlign,
-      h1Align: other.h1Align,
-      h2Align: other.h2Align,
-      h3Align: other.h3Align,
-      h4Align: other.h4Align,
-      h5Align: other.h5Align,
-      h6Align: other.h6Align,
-      unorderedListAlign: other.unorderedListAlign,
-      orderedListAlign: other.orderedListAlign,
-      blockquoteAlign: other.blockquoteAlign,
-      codeblockAlign: other.codeblockAlign,
-      textScaleFactor: other.textScaleFactor,
-      superscriptFontFeatureTag: other.superscriptFontFeatureTag,
-      strutStyle: other.strutStyle,
-      // Only one of textScaler and textScaleFactor can be passed. If
-      // other.textScaleFactor is non-null, then the sheet was created with a
-      // textScaleFactor and the textScaler was derived from that, so should be
-      // ignored so that the textScaleFactor continues to be set.
-      textScaler: other.textScaleFactor == null ? other.textScaler : null,
-    );
-  }
+  MarkdownStyleSheet merge(MarkdownStyleSheet? other) => _mergeImpl(this, other);
 
   /// The [TextStyle] to use for `a` elements.
   final TextStyle? a;
@@ -999,166 +538,8 @@ class MarkdownStyleSheet {
   final Map<String, TextStyle?> _styles;
 
   @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) {
-      return true;
-    }
-    if (other.runtimeType != MarkdownStyleSheet) {
-      return false;
-    }
-    return other is MarkdownStyleSheet &&
-        other.a == a &&
-        other.p == p &&
-        other.pPadding == pPadding &&
-        other.code == code &&
-        other.h1 == h1 &&
-        other.h1Padding == h1Padding &&
-        other.h2 == h2 &&
-        other.h2Padding == h2Padding &&
-        other.h3 == h3 &&
-        other.h3Padding == h3Padding &&
-        other.h4 == h4 &&
-        other.h4Padding == h4Padding &&
-        other.h5 == h5 &&
-        other.h5Padding == h5Padding &&
-        other.h6 == h6 &&
-        other.h6Padding == h6Padding &&
-        other.em == em &&
-        other.strong == strong &&
-        other.del == del &&
-        other.blockquote == blockquote &&
-        other.img == img &&
-        other.checkbox == checkbox &&
-        other.blockSpacing == blockSpacing &&
-        _mapEquals(other.blockSpacingByTag, blockSpacingByTag) &&
-        other.listIndent == listIndent &&
-        other.listBullet == listBullet &&
-        other.listBulletPadding == listBulletPadding &&
-        other.listBulletTextAlign == listBulletTextAlign &&
-        other.listSpacing == listSpacing &&
-        other.listPadding == listPadding &&
-        other.tableHead == tableHead &&
-        other.tableBody == tableBody &&
-        other.tableHeadAlign == tableHeadAlign &&
-        other.tablePadding == tablePadding &&
-        other.tableBorder == tableBorder &&
-        other.tableColumnWidth == tableColumnWidth &&
-        other.tableMaxColumnWidth == tableMaxColumnWidth &&
-        other.tableCellsPadding == tableCellsPadding &&
-        other.tableCellsDecoration == tableCellsDecoration &&
-        other.tableHeadCellsPadding == tableHeadCellsPadding &&
-        other.tableHeadCellsDecoration == tableHeadCellsDecoration &&
-        other.tableVerticalAlignment == tableVerticalAlignment &&
-        other.blockquotePadding == blockquotePadding &&
-        other.blockquoteDecoration == blockquoteDecoration &&
-        other.codeblockPadding == codeblockPadding &&
-        other.codeblockDecoration == codeblockDecoration &&
-        other.horizontalRuleDecoration == horizontalRuleDecoration &&
-        other.textAlign == textAlign &&
-        other.h1Align == h1Align &&
-        other.h2Align == h2Align &&
-        other.h3Align == h3Align &&
-        other.h4Align == h4Align &&
-        other.h5Align == h5Align &&
-        other.h6Align == h6Align &&
-        other.unorderedListAlign == unorderedListAlign &&
-        other.orderedListAlign == orderedListAlign &&
-        other.blockquoteAlign == blockquoteAlign &&
-        other.codeblockAlign == codeblockAlign &&
-        other.superscriptFontFeatureTag == superscriptFontFeatureTag &&
-        other.strutStyle == strutStyle &&
-        other.textScaler == textScaler;
-  }
+  bool operator ==(Object other) => _equals(this, other);
 
   @override
-  int get hashCode {
-    return Object.hashAll(<Object?>[
-      a,
-      p,
-      pPadding,
-      code,
-      h1,
-      h1Padding,
-      h2,
-      h2Padding,
-      h3,
-      h3Padding,
-      h4,
-      h4Padding,
-      h5,
-      h5Padding,
-      h6,
-      h6Padding,
-      em,
-      strong,
-      del,
-      blockquote,
-      img,
-      checkbox,
-      blockSpacing,
-      _mapHash(blockSpacingByTag),
-      listIndent,
-      listBullet,
-      listBulletPadding,
-      listBulletTextAlign,
-      listSpacing,
-      listPadding,
-      tableHead,
-      tableBody,
-      tableHeadAlign,
-      tablePadding,
-      tableBorder,
-      tableColumnWidth,
-      tableMaxColumnWidth,
-      tableCellsPadding,
-      tableCellsDecoration,
-      tableHeadCellsPadding,
-      tableHeadCellsDecoration,
-      tableVerticalAlignment,
-      blockquotePadding,
-      blockquoteDecoration,
-      codeblockPadding,
-      codeblockDecoration,
-      horizontalRuleDecoration,
-      textAlign,
-      h1Align,
-      h2Align,
-      h3Align,
-      h4Align,
-      h5Align,
-      h6Align,
-      unorderedListAlign,
-      orderedListAlign,
-      blockquoteAlign,
-      codeblockAlign,
-      textScaler,
-      textScaleFactor,
-      superscriptFontFeatureTag,
-      strutStyle,
-    ]);
-  }
-}
-
-/// Value equality for the per-tag spacing map ([Map] `==` is identity).
-bool _mapEquals(Map<String, double>? a, Map<String, double>? b) {
-  if (identical(a, b)) {
-    return true;
-  }
-  if (a == null || b == null || a.length != b.length) {
-    return false;
-  }
-  for (final MapEntry<String, double> entry in a.entries) {
-    if (b[entry.key] != entry.value) {
-      return false;
-    }
-  }
-  return true;
-}
-
-/// Order-independent hash matching [_mapEquals].
-int _mapHash(Map<String, double>? map) {
-  if (map == null) {
-    return 0;
-  }
-  return Object.hashAllUnordered(map.entries.map((MapEntry<String, double> e) => Object.hash(e.key, e.value)));
+  int get hashCode => _hashCode(this);
 }
