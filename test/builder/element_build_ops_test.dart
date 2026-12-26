@@ -17,7 +17,9 @@ void defineTests() {
       expectTableSize(2, 2);
     });
 
-    testWidgets('builds a checkbox for a checked task via checkboxBuilder (_buildCheckbox)', (WidgetTester tester) async {
+    testWidgets('builds a checkbox for a checked task via checkboxBuilder (_buildCheckbox)', (
+      WidgetTester tester,
+    ) async {
       final List<bool> states = <bool>[];
       await tester.pumpWidget(
         boilerplate(

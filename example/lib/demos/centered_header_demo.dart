@@ -37,7 +37,8 @@ class CenteredHeaderDemo extends StatelessWidget implements MarkdownDemoWidget {
   String get title => CenteredHeaderDemo._title;
 
   @override
-  String get description => 'An example of using a user defined builder to implement a centered headline';
+  String get description =>
+      'An example of using a user defined builder to implement a centered headline';
 
   @override
   Future<String> get data => Future<String>.value(_data);
@@ -53,7 +54,10 @@ class CenteredHeaderDemo extends StatelessWidget implements MarkdownDemoWidget {
         if (snapshot.connectionState == ConnectionState.done) {
           return Markdown(
             data: snapshot.data!,
-            builders: <String, MarkdownElementBuilder>{'h2': CenteredHeaderBuilder(), 'h6': CenteredHeaderBuilder()},
+            builders: <String, MarkdownElementBuilder>{
+              'h2': CenteredHeaderBuilder(),
+              'h6': CenteredHeaderBuilder(),
+            },
           );
         } else {
           return const CircularProgressIndicator();

@@ -74,7 +74,12 @@ class LinkParametersDemo extends StatelessWidget implements MarkdownDemoWidget {
   @override
   Future<String> get notes => Future<String>.value(_notes);
 
-  void _handleTap(BuildContext context, String text, String? href, String title) {
+  void _handleTap(
+    BuildContext context,
+    String text,
+    String? href,
+    String title,
+  ) {
     final Uri? uri = href == null ? null : Uri.tryParse(href);
     showDialog<void>(
       context: context,
@@ -90,13 +95,19 @@ class LinkParametersDemo extends StatelessWidget implements MarkdownDemoWidget {
                 Text('scheme: ${uri.scheme}'),
                 Text('host: ${uri.host}'),
                 Text('path: ${uri.path}'),
-                for (final MapEntry<String, String> entry in uri.queryParameters.entries)
+                for (final MapEntry<String, String> entry
+                    in uri.queryParameters.entries)
                   Text('${entry.key} = ${entry.value}'),
               ],
             ],
           ),
         ),
-        actions: <Widget>[TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))],
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('OK'),
+          ),
+        ],
       ),
     );
   }
@@ -105,7 +116,8 @@ class LinkParametersDemo extends StatelessWidget implements MarkdownDemoWidget {
   Widget build(BuildContext context) {
     return Markdown(
       data: _data,
-      onTapLink: (String text, String? href, String title) => _handleTap(context, text, href, title),
+      onTapLink: (String text, String? href, String title) =>
+          _handleTap(context, text, href, title),
     );
   }
 }
