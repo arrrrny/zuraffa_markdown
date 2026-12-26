@@ -23,7 +23,11 @@ void defineTests() {
 
     testWidgets('a wide table still renders (_tableNeedsHorizontalScroll path)', (WidgetTester tester) async {
       await tester.pumpWidget(
-        boilerplate(const MarkdownBody(data: '|col1|col2|col3|col4|col5|col6|\n|---|---|---|---|---|---|\n|row1|row2|row3|row4|row5|row6|')),
+        boilerplate(
+          const MarkdownBody(
+            data: '|col1|col2|col3|col4|col5|col6|\n|---|---|---|---|---|---|\n|row1|row2|row3|row4|row5|row6|',
+          ),
+        ),
       );
       expect(find.text('col6'), findsOneWidget);
       expect(find.text('row6'), findsOneWidget);
