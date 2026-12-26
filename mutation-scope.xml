@@ -37,8 +37,17 @@
     <file>lib/src/builder/elements.dart</file>
     <file>lib/src/selection_join.dart</file>
     <file>lib/src/style_sheet.dart</file>
+    <file>lib/src/style_sheet/sheet_helpers.dart</file>
+    <file>lib/src/style_sheet/sheet_builders.dart</file>
+    <file>lib/src/style_sheet/sheet_methods.dart</file>
     <file>lib/src/syntax_highlighter.dart</file>
     <file>lib/src/widget.dart</file>
+    <file>lib/src/widget/anchor_scroller.dart</file>
+    <file>lib/src/widget/definitions.dart</file>
+    <file>lib/src/widget/markdown_widget.dart</file>
+    <file>lib/src/widget/markdown_widgets.dart</file>
+    <file>lib/src/widget/syntaxes.dart</file>
+    <file>lib/src/widget/widget_state.dart</file>
     <file>lib/src/zfa_sdui.dart</file>
     <file>lib/src/zfa_theme.dart</file>
   </files>

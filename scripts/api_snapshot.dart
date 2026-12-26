@@ -73,6 +73,21 @@ final class _Snapshot {
       final rendered = _declaration(declaration);
       if (rendered != null) _libraries.add(rendered);
     }
+    // `part` files declare into this same library, so their public
+    // declarations render here, in part order, under this library's section.
+    // Without this, a library root split into cohesive parts would lose every
+    // declaration that moved into a part and the snapshot would go stale.
+    for (final directive in unit.directives.whereType<PartDirective>()) {
+      final uri = directive.uri.stringValue;
+      if (uri == null) continue;
+      final partPath = _resolve(path, uri);
+      if (partPath == null) continue;
+      final partUnit = parseString(content: File(partPath).readAsStringSync(), path: partPath).unit;
+      for (final declaration in partUnit.declarations) {
+        final rendered = _declaration(declaration);
+        if (rendered != null) _libraries.add(rendered);
+      }
+    }
     for (final entry in entries) {
       _libraries.add('');
       addLibrary(entry);
