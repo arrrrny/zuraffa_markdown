@@ -764,7 +764,7 @@ packages:
     source: path
     version: "8.0.0-dev.66"
   zuraffa_ui:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: zuraffa_ui
       sha256: c5111eaf72c0aefb55d6fc9bd26f57a83d2077393c345e4c69b3caf4b25d45f6
