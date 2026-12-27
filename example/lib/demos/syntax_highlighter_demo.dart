@@ -64,7 +64,8 @@ rules must work across the languages shown.
 ''';
 
 /// Demonstrates syntax highlighting of fenced code blocks.
-class SyntaxHighlighterDemo extends StatelessWidget implements MarkdownDemoWidget {
+class SyntaxHighlighterDemo extends StatelessWidget
+    implements MarkdownDemoWidget {
   const SyntaxHighlighterDemo({super.key});
 
   static const String _title = 'Syntax Highlighter Demo';
@@ -73,7 +74,8 @@ class SyntaxHighlighterDemo extends StatelessWidget implements MarkdownDemoWidge
   String get title => SyntaxHighlighterDemo._title;
 
   @override
-  String get description => 'An example of coloring fenced code blocks with a PatternSyntaxHighlighter.';
+  String get description =>
+      'An example of coloring fenced code blocks with a PatternSyntaxHighlighter.';
 
   @override
   Future<String> get data => Future<String>.value(_data);
@@ -89,7 +91,10 @@ class SyntaxHighlighterDemo extends StatelessWidget implements MarkdownDemoWidge
         if (snapshot.connectionState != ConnectionState.done) {
           return const CircularProgressIndicator();
         }
-        return Markdown(data: snapshot.data!, syntaxHighlighter: _demoHighlighter);
+        return Markdown(
+          data: snapshot.data!,
+          syntaxHighlighter: _demoHighlighter,
+        );
       },
     );
   }
