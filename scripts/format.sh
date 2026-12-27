@@ -43,10 +43,16 @@ else
   FILES_TO_FORMAT=$(git ls-files | grep '\.dart$' | grep -Ev "$IGNORED_FILES")
 fi
 
+# Resolve the formatter width from the configured page_width so the gate
+# enforces the repo standard (pubspec/analysis_options `formatter: page_width`)
+# instead of dart format's default of 80.
+PAGE_WIDTH="$(sed -n 's/.*page_width:[[:space:]]*\([0-9]\{1,\}\).*/\1/p' analysis_options.yaml 2>/dev/null | head -1)"
+[ -n "$PAGE_WIDTH" ] || PAGE_WIDTH=120
+
 # Check if there are any files to format
 if [ -n "$FILES_TO_FORMAT" ]; then
   # Format the Dart files
-  dart format $FILES_TO_FORMAT $SET_EXIT_IF_CHANGED
+  dart format -l "$PAGE_WIDTH" $FILES_TO_FORMAT $SET_EXIT_IF_CHANGED
 else
   echo "No Dart files to format."
 fi

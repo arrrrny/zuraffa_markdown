@@ -63,8 +63,7 @@ class ExtendedEmojiDemo extends StatelessWidget implements MarkdownDemoWidget {
       ' syntax parser by intercepting the parser onMatch routine.';
 
   @override
-  Future<String> get data =>
-      Future<String>.value('Simple test :smiley: :thumbsup:!');
+  Future<String> get data => Future<String>.value('Simple test :smiley: :thumbsup:!');
 
   @override
   Future<String> get notes => Future<String>.value(_notes);
@@ -85,17 +84,11 @@ class ExtendedEmojiDemo extends StatelessWidget implements MarkdownDemoWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                MarkdownBody(
-                  data: _notExtended + snapshot.data!,
-                  extensionSet: MarkdownExtensionSet.githubWeb.value,
-                ),
+                MarkdownBody(data: _notExtended + snapshot.data!, extensionSet: MarkdownExtensionSet.githubWeb.value),
                 const SizedBox(height: 24),
                 MarkdownBody(
                   data: _extended + snapshot.data!,
-                  extensionSet: md.ExtensionSet(
-                    <md.BlockSyntax>[],
-                    <md.InlineSyntax>[ExtendedEmojiSyntax()],
-                  ),
+                  extensionSet: md.ExtensionSet(<md.BlockSyntax>[], <md.InlineSyntax>[ExtendedEmojiSyntax()]),
                 ),
               ],
             ),
@@ -109,10 +102,7 @@ class ExtendedEmojiDemo extends StatelessWidget implements MarkdownDemoWidget {
 }
 
 class ExtendedEmojiSyntax extends md.EmojiSyntax {
-  static const Map<String, String> alternateTags = <String, String>{
-    'thumbsup': '👍',
-    'thumbsdown': '👎',
-  };
+  static const Map<String, String> alternateTags = <String, String>{'thumbsup': '👍', 'thumbsdown': '👎'};
 
   @override
   bool onMatch(md.InlineParser parser, Match match) {
