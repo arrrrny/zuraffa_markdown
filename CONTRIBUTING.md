@@ -39,11 +39,13 @@ The public-API gate is `dart run scripts/api_snapshot.dart --check`: it compares
 check as the `Public API snapshot is current` step in the `Validate` job of
 `.github/workflows/flutter.yaml`.
 
-There is no `api_summary` entry point in this repo: the external tool lives in
-`arrrrny/zuraffa` (`tool/api_summary_gate`, pulling the `api_summary` 1.3.1
-package) and renders a different golden format than this repo's `api.txt` (it
-adds the pubspec environment and a different signature style), so it exits 1 by
-design — use `api_snapshot` for the API gate here.
+There is no `api_summary` entry point in this repo, and no
+`dart run api_summary --check` command resolves here. The external tool lives
+in `arrrrny/zuraffa` (`tool/api_summary_gate`, pulling the `api_summary` 1.3.1
+package) and must be run from the zuraffa checkout, not from this repo: it
+renders a different golden format than this repo's `api.txt` (it adds the
+pubspec environment and a different signature style), so it exits 1 by design —
+use `api_snapshot` for the API gate here.
 
 ### Package management
 
