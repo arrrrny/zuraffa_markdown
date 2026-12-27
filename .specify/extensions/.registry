@@ -1,0 +1,78 @@
+{
+  "schema_version": "1.0",
+  "extensions": {
+    "bug": {
+      "version": "1.1.0",
+      "source": "local",
+      "manifest_hash": "sha256:c5b1a445c4a4cd0359885d0b1aeedebf6e7cf8dbd79cc3f5a231e34b36012c3e",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {
+        "kimi": [
+          "speckit.bug.assess",
+          "speckit.bug.issue",
+          "speckit.bug.fetch",
+          "speckit.bug.fix",
+          "speckit.bug.pr",
+          "speckit.bug.test"
+        ]
+      },
+      "registered_skills": [],
+      "installed_at": "2026-12-27T10:42:32.845089+00:00"
+    },
+    "chore": {
+      "version": "1.0.0",
+      "source": "local",
+      "manifest_hash": "sha256:ae455f9153a5ec3d4d9fed41efb1c6c5c66f22e1dd43fbd3a98bb2d728fb65b6",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {
+        "kimi": [
+          "speckit.chore.assess",
+          "speckit.chore.issue",
+          "speckit.chore.fetch",
+          "speckit.chore.implement",
+          "speckit.chore.pr"
+        ]
+      },
+      "registered_skills": [],
+      "installed_at": "2026-12-27T10:42:33.567367+00:00"
+    },
+    "tdd": {
+      "version": "2.0.2",
+      "source": "local",
+      "manifest_hash": "sha256:3b5d13d439c05ec2b809a7ccb951bc939c3fbea2994b77c0c3a81c07dc1ebe35",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {
+        "kimi": [
+          "speckit.tdd.setup",
+          "speckit.tdd.plan",
+          "speckit.tdd.run",
+          "speckit.tdd.verify"
+        ]
+      },
+      "registered_skills": [],
+      "installed_at": "2026-12-27T10:42:34.216852+00:00"
+    },
+    "workaround": {
+      "version": "1.0.0",
+      "source": "local",
+      "manifest_hash": "sha256:3049a363bab2d1883df9cc9e6cc857e1f504227a412ac0e8ad616f6f7003c2ae",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {
+        "kimi": [
+          "speckit.workaround.record",
+          "speckit.workaround.list",
+          "speckit.workaround.assess",
+          "speckit.workaround.revert",
+          "speckit.workaround.verify",
+          "speckit.workaround.pr"
+        ]
+      },
+      "registered_skills": [],
+      "installed_at": "2026-12-27T10:42:34.916913+00:00"
+    }
+  }
+}

@@ -1,5 +1,8 @@
 installed:
+- bug
+- chore
 - tdd
+- workaround
 settings:
   auto_execute_hooks: true
 hooks:
@@ -41,7 +44,8 @@ hooks:
     enabled: true
     optional: true
     priority: 10
-    prompt: Add the new converge tasks to the TDD test list so they get a failing test first?
+    prompt: Add the new converge tasks to the TDD test list so they get a failing
+      test first?
     description: 'Re-run the plan on the existing test list: give each new behavioral
       task from /speckit.converge a behavior id and a test task before it, and keep
       every existing id, state, and cycle-log entry'
