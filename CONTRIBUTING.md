@@ -36,13 +36,14 @@ New test files should define a `defineTests()` entry point and be registered in
 The public-API gate is `dart run scripts/api_snapshot.dart --check`: it compares
 `api.txt` and exits non-zero when the golden is stale. Regenerate with
 `dart run scripts/api_snapshot.dart > api.txt` when it fails. CI runs the same
-check as the `Public API snapshot is current` job in
+check as the `Public API snapshot is current` step in the `Validate` job of
 `.github/workflows/flutter.yaml`.
 
-`dart run api_summary --check` is not compatible with this repo's `api.txt`:
-`api_summary` renders a different golden format (it adds the pubspec environment
-and a different signature style), so it exits 1 by design. Use `api_snapshot` for
-the API gate.
+There is no `api_summary` entry point in this repo: the external tool lives in
+`arrrrny/zuraffa` (`tool/api_summary_gate`, pulling the `api_summary` 1.3.1
+package) and renders a different golden format than this repo's `api.txt` (it
+adds the pubspec environment and a different signature style), so it exits 1 by
+design — use `api_snapshot` for the API gate here.
 
 ### Package management
 
