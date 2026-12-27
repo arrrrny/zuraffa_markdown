@@ -31,6 +31,19 @@ New test files should define a `defineTests()` entry point and be registered in
 - Analyze code: `flutter analyze --no-pub .`
 - Full validation: `./validate.sh` (runs clean, pub get, format, analyze, and test)
 
+### Public API
+
+The public-API gate is `dart run scripts/api_snapshot.dart --check`: it compares
+`api.txt` and exits non-zero when the golden is stale. Regenerate with
+`dart run scripts/api_snapshot.dart > api.txt` when it fails. CI runs the same
+check as the `Public API snapshot is current` job in
+`.github/workflows/flutter.yaml`.
+
+`dart run api_summary --check` is not compatible with this repo's `api.txt`:
+`api_summary` renders a different golden format (it adds the pubspec environment
+and a different signature style), so it exits 1 by design. Use `api_snapshot` for
+the API gate.
+
 ### Package management
 
 - Get dependencies: `flutter pub get`
