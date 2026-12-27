@@ -6,6 +6,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zuraffa_markdown/zuraffa_markdown.dart';
 import 'package:zuraffa_ui/dynamic_ui.dart';
+import 'package:flutter/material.dart' as sdk;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'utils.dart';
@@ -495,6 +496,18 @@ void defineTests() {
         expect(style.blockquotePadding, const EdgeInsets.only(left: 12, top: 4, bottom: 4));
         expect(style.codeblockPadding, const EdgeInsets.all(8.0));
         expect((style.codeblockDecoration! as BoxDecoration).borderRadius, BorderRadius.circular(2.0));
+      });
+
+      testWidgets('largeFromSdkTheme pins its scaled body and large defaults', (WidgetTester tester) async {
+        final sdk.ThemeData theme = sdk.ThemeData.light().copyWith(
+          textTheme: const sdk.TextTheme(bodyMedium: sdk.TextStyle(fontSize: 20)),
+        );
+        final MarkdownStyleSheet style = MarkdownStyleSheet.largeFromSdkTheme(theme);
+
+        expect(style.code!.fontSize, 20 * 0.85);
+        expect(style.blockSpacing, 8.0);
+        expect(style.listIndent, 24.0);
+        expect(style.tablePadding, const EdgeInsets.only(bottom: 4.0));
       });
 
       testWidgets('copyWith rejects a scaler and a scale factor together', (WidgetTester tester) async {
