@@ -190,16 +190,16 @@ void main() {
     final seenBulletStyles = <BulletStyle>{};
     final seenNestLevels = <int>{};
 
-    final MarkdownCheckboxBuilder checkboxBuilder = (bool value) {
+    Widget checkboxBuilder(bool value) {
       checkboxValues.add(value);
       return Text(value ? '[X]' : '[ ]');
-    };
-    final MarkdownBulletBuilder bulletBuilder =
-        (MarkdownBulletParameters params) {
-          seenBulletStyles.add(params.style);
-          seenNestLevels.add(params.nestLevel);
-          return Text('${params.index}:');
-        };
+    }
+
+    Widget bulletBuilder(MarkdownBulletParameters params) {
+      seenBulletStyles.add(params.style);
+      seenNestLevels.add(params.nestLevel);
+      return Text('${params.index}:');
+    }
 
     final extensionSet = md.ExtensionSet(
       md.ExtensionSet.gitHubFlavored.blockSyntaxes,
@@ -265,20 +265,19 @@ void main() {
     var imageBuilt = false;
     var videoBuilt = false;
 
-    final MarkdownTapLinkCallback onTap =
-        (String text, String? href, String title) {
-          tappedHref = href;
-        };
-    final MarkdownImageBuilder imgBuilder =
-        (Uri uri, String? title, String? alt) {
-          imageBuilt = true;
-          return const SizedBox(key: Key('fake-img'), width: 10, height: 10);
-        };
-    final MarkdownVideoBuilder vidBuilder =
-        (Uri uri, String? title, String? alt) {
-          videoBuilt = true;
-          return const SizedBox(key: Key('fake-vid'), width: 10, height: 10);
-        };
+    void onTap(String text, String? href, String title) {
+      tappedHref = href;
+    }
+
+    Widget imgBuilder(Uri uri, String? title, String? alt) {
+      imageBuilt = true;
+      return const SizedBox(key: Key('fake-img'), width: 10, height: 10);
+    }
+
+    Widget vidBuilder(Uri uri, String? title, String? alt) {
+      videoBuilt = true;
+      return const SizedBox(key: Key('fake-vid'), width: 10, height: 10);
+    }
 
     await tester.pumpWidget(
       _wrapMaterial(
