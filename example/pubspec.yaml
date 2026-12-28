@@ -14,6 +14,7 @@ dependencies:
   material_ui: ^1.11.1
   zuraffa_markdown:
     path: ../
+  zuraffa_ui: ^8.0.0-dev.66
 
 
 dev_dependencies:
@@ -35,3 +36,7 @@ flutter:
 
 dartfmt:
   line_length: 120
+
+# Fleet dev policy: sibling fleet checkouts resolve
+# not-yet-published constraints locally (dev mode;
+# stripped on publish).
