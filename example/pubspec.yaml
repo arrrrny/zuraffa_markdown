@@ -35,3 +35,7 @@ flutter:
 
 dartfmt:
   line_length: 120
+
+# Fleet dev policy: sibling fleet checkouts resolve
+# not-yet-published constraints locally (dev mode;
+# stripped on publish).
