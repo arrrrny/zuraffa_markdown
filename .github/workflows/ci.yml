@@ -1,4 +1,4 @@
-name: Flutter CI
+name: CI
 
 on:
   push:
@@ -13,10 +13,20 @@ permissions:
   contents: read
 
 jobs:
-  validate:
-    name: Validate
-    # Linux so the same job runs under `scripts/local_ci.sh` on the fleet's
-    # Linux hosts; the suite (goldens included) is verified on Linux.
+  # Standardized Flutter gate (issue #161): analyze + test + manifest-check,
+  # delegated to the shared zuraffa_ci reusable workflow, pinned to a full
+  # commit SHA (v1.5.7) so the contract cannot drift under us.
+  standard:
+    uses: arrrrny/zuraffa_ci/.github/workflows/reusable-flutter.yml@b104cb46db9ba942a1c5b1728276f7532f0b2d0f # v1.5.7
+    with:
+      manifest-profile: ecosystem-flutter
+
+  # Repo-specific gates the shared workflow does not own. The old validate
+  # job's standard steps (pub get / format / analyze / test) now run in the
+  # `standard` job above via reusable-flutter.yml; everything repo-specific
+  # stays here, verbatim.
+  repo-gates:
+    name: Repo gates
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -28,9 +38,6 @@ jobs:
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
-      - name: Run Flutter validation script
-        run: ./validate.sh
-        shell: bash
       - name: Public API snapshot is current
         run: dart run scripts/api_snapshot.dart --check
       - name: Activate zuraffa_codegen
@@ -42,8 +49,8 @@ jobs:
       - name: TDD evidence
         run: zfa tdd verify --branch
       - name: Coverage floor (fail-closed)
-        # Fails the job when coverage/lcov.info is missing, has total == 0, or
-        # measures below coverage-floor.txt (ratchet-only, issue #159).
+        # Runs the suite with coverage and enforces coverage-floor.txt
+        # (ratchet-only, issue #159).
         run: ./scripts/check_coverage.sh
 
   integration-android:
@@ -78,9 +85,10 @@ jobs:
   mutation:
     # The sweep runs the suite once per mutant. It gates pushes to the trunk
     # and manual runs, sharded by measured mutant mass (mutation-weights.txt)
-    # so no shard carries most of the work; a PR pays the cheaper validate job
-    # above and the merge gate owns the rest. The timeout is the 6h cap made
-    # explicit, so a shard that would hang fails as a job, not at the cap.
+    # so no shard carries most of the work; a PR pays the cheaper
+    # standard+repo-gates jobs above and the merge gate owns the rest. The
+    # timeout is the 6h cap made explicit, so a shard that would hang fails as
+    # a job, not at the cap.
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 360
