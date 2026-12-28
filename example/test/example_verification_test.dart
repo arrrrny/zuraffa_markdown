@@ -204,7 +204,6 @@ void main() {
     final extensionSet = md.ExtensionSet(
       md.ExtensionSet.gitHubFlavored.blockSyntaxes,
       <md.InlineSyntax>[
-        TaskListSyntax(),
         ...md.ExtensionSet.gitHubFlavored.inlineSyntaxes,
       ],
     );
@@ -306,32 +305,53 @@ void main() {
   });
 
   testWidgets('REQ-07: Text selection & cross-block joining', (tester) async {
-    var selectionChangedCalled = false;
-    final MarkdownOnSelectionChangedCallback onSelection =
-        (String? text, TextSelection selection, SelectionChangedCause? cause) {
-          selectionChangedCalled = true;
-        };
-    final delegate = NewlineJoiningSelectionDelegate(blankLineGap: 6);
-    expect(delegate.registeredSelectables, isEmpty);
-
     await tester.pumpWidget(
       _wrapMaterial(
-        SelectionArea(
-          child: SelectionContainer(
-            delegate: delegate,
-            child: MarkdownBody(
-              data: 'First paragraph.\n\nSecond paragraph.',
-              selectable: true,
-              joinSelectedBlocks: true,
-              onSelectionChanged: onSelection,
-            ),
-          ),
+        MarkdownBody(
+          data: 'First paragraph.\n\nSecond paragraph.',
+          selectable: true,
+          joinSelectedBlocks: true,
         ),
       ),
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(selectionChangedCalled, isA<bool>());
+
+    // Select from the start of the first paragraph to the end of the second.
+    final start = tester.getTopLeft(find.text('First paragraph.'));
+    final end = tester.getBottomRight(find.text('Second paragraph.'));
+    final gesture = await tester.startGesture(start);
+    await tester.pump(const Duration(milliseconds: 600)); // enter selection mode at start
+    final total = end - start;
+    final steps = (total.distance / 4).ceil().clamp(1, 400).toDouble();
+    for (var i = 1; i <= steps; i++) {
+      await gesture.moveBy(total / steps);
+      await tester.pump();
+    }
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    // Read the joined text (with block separators) from the real joiner
+    // delegate that MarkdownBody wired up. onSelectionChanged reports each
+    // block separately, so the joined multi-block text is read from the
+    // delegate's getSelectedContent().
+    String? joined;
+    for (final container in tester.widgetList<SelectionContainer>(
+      find.byType(SelectionContainer),
+    )) {
+      final delegate = container.delegate;
+      if (delegate is NewlineJoiningSelectionDelegate) {
+        final content = delegate.getSelectedContent();
+        if (content != null && content.plainText.contains('\n')) {
+          joined = content.plainText;
+          break;
+        }
+      }
+    }
+    expect(joined, isNotNull);
+    expect(joined, contains('First paragraph.'));
+    expect(joined, contains('Second paragraph.'));
+    expect(joined, contains('\n')); // joinSelectedBlocks separator
     // ignore: avoid_print
     print('[PASS] REQ-07: Text selection & cross-block joining');
   });
