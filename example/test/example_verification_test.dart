@@ -203,9 +203,7 @@ void main() {
 
     final extensionSet = md.ExtensionSet(
       md.ExtensionSet.gitHubFlavored.blockSyntaxes,
-      <md.InlineSyntax>[
-        ...md.ExtensionSet.gitHubFlavored.inlineSyntaxes,
-      ],
+      <md.InlineSyntax>[...md.ExtensionSet.gitHubFlavored.inlineSyntaxes],
     );
 
     await tester.pumpWidget(
@@ -321,7 +319,9 @@ void main() {
     final start = tester.getTopLeft(find.text('First paragraph.'));
     final end = tester.getBottomRight(find.text('Second paragraph.'));
     final gesture = await tester.startGesture(start);
-    await tester.pump(const Duration(milliseconds: 600)); // enter selection mode at start
+    await tester.pump(
+      const Duration(milliseconds: 600),
+    ); // enter selection mode at start
     final total = end - start;
     final steps = (total.distance / 4).ceil().clamp(1, 400).toDouble();
     for (var i = 1; i <= steps; i++) {
