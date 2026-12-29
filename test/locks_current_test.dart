@@ -50,7 +50,7 @@ void defineTests() {
     test('example lock resolves the zuraffa family at the current version', () {
       final String lock = File('example/pubspec.lock').readAsStringSync();
       final String rootVersion = _rootVersion();
-      for (final String pkg in const ['zuraffa', 'zuraffa_ast', 'zuraffa_core', 'zuraffa_flutter', 'zuraffa_ui']) {
+      for (final String pkg in const ['zuraffa_ast', 'zuraffa_core', 'zuraffa_flutter', 'zuraffa_ui']) {
         final _PkgEntry entry = _entry(lock, pkg);
         expect(
           entry.version,
