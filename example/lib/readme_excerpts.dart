@@ -27,7 +27,12 @@ Future<void> showMarkdownDialog(BuildContext context, String markdownSource) {
     builder: (BuildContext context) => AlertDialog(
       title: const Text('Markdown'),
       content: SingleChildScrollView(child: MarkdownBody(data: markdownSource)),
-      actions: <Widget>[TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close'))],
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Close'),
+        ),
+      ],
     ),
   );
 }
@@ -35,7 +40,8 @@ Future<void> showMarkdownDialog(BuildContext context, String markdownSource) {
 
 /// Call `showMarkdownDialog` with the Markdown source to display.
 // #docregion ShowMarkdownDialogCall
-void openMarkdownDialog(BuildContext context) => showMarkdownDialog(context, '# Hello\n\nA **bold** statement.');
+void openMarkdownDialog(BuildContext context) =>
+    showMarkdownDialog(context, '# Hello\n\nA **bold** statement.');
 // #enddocregion ShowMarkdownDialogCall
 
 /// Create a simple `MarkdownBody` widget.
@@ -52,7 +58,11 @@ void createMarkdownWithEmoji() {
   final ScrollController controller = ScrollController();
 
   // #docregion CreateMarkdownWithEmoji
-  Markdown(controller: controller, selectable: true, data: 'Insert emoji here😀 ');
+  Markdown(
+    controller: controller,
+    selectable: true,
+    data: 'Insert emoji here😀 ',
+  );
   // #enddocregion CreateMarkdownWithEmoji
 }
 
@@ -65,10 +75,13 @@ void createMarkdownWithEmojiExtension() {
     controller: controller,
     selectable: true,
     data: 'Insert emoji :smiley: here',
-    extensionSet: md.ExtensionSet(md.ExtensionSet.gitHubFlavored.blockSyntaxes, <md.InlineSyntax>[
-      md.EmojiSyntax(),
-      ...md.ExtensionSet.gitHubFlavored.inlineSyntaxes,
-    ]),
+    extensionSet: md.ExtensionSet(
+      md.ExtensionSet.gitHubFlavored.blockSyntaxes,
+      <md.InlineSyntax>[
+        md.EmojiSyntax(),
+        ...md.ExtensionSet.gitHubFlavored.inlineSyntaxes,
+      ],
+    ),
   );
   // #enddocregion CreateMarkdownWithEmojiExtension
 }
