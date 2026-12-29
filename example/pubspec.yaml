@@ -12,9 +12,11 @@ dependencies:
 
   markdown: ^7.3.0
   material_ui: ^1.11.1
+  zuraffa: ^8.0.0-dev.70
+  zuraffa_flutter: ^8.0.0-dev.70
   zuraffa_markdown:
     path: ../
-  zuraffa_ui: ^8.0.0-dev.66
+  zuraffa_ui: ^8.0.0-dev.70
 
 
 dev_dependencies:
