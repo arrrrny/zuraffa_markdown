@@ -12,7 +12,7 @@
 - **Excluded open issues**: `#160`, `#168`, `#181`, `#183` (open PR: `#177`).
 - **Last completed CI run on `master`**: **`failure`** @ `a1eb58c5ff8b0f62768c3814277394129b8f2b81` (`2026-12-28T13:10:17Z`), followed by **6 consecutive `cancelled` runs** including HEAD `b8b2765bc209fe8db76507a9b6ad220e616dbb37` (`2026-12-29T01:19:00Z`). All 13 completed runs in the latest 20 concluded `failure`.
 - **Local gates on clean HEAD**: `flutter pub get --enforce-lockfile`, `sh ./scripts/format.sh --set-exit-if-changed` (6 warnings on `example/`), `flutter analyze --fatal-infos --no-pub .`, `dart run scripts/api_snapshot.dart --check`, `flutter test --concurrency=2 --no-pub` (`+795 ~5`), `flutter analyze --fatal-infos --no-pub example`, and `cd example && flutter test --concurrency=2 --no-pub` (`+11`) all exited `0`.
-- **Companion report**: [ORACLE_AUDIT_REPORT.md](./ORACLE_AUDIT_REPORT.md)
+- **Companion report**: [ORACLE_AUDIT_REPORT_2026-12-30.md](./ORACLE_AUDIT_REPORT_2026-12-30.md)
 
 ---
 
@@ -51,7 +51,7 @@
 - **Unprotected irreversible publish workflow**: Pushing a `vX.Y.Z` tag executes unlocked `flutter pub get` followed directly by `flutter pub publish --force` with zero clean-checkout gate (`#202`), risking publishing an uncertified tag.
 - **Uncaught runtime crashes from untrusted Markdown or custom extensions**: Malformed `imageDirectory`/`data:` URIs (`#189`), web root-relative image loss (`#186`), cross-widget `_kBlockTags` pollution (`#187`), and sparse-sheet / AST crashes (`#191`–`#194`, `#199`, `#200`) can crash or corrupt host apps at runtime.
 - **Silent API-surface regressions**: `scripts/api_snapshot.dart` omits `extends`/`with`/`implements` clauses and `show`/`hide` combinators, so breaking inheritance or re-export filtering passes `--check` (`#205`).
-- **Unverified runtime environments**: Android integration tests (no emulator), Chrome web tests (no browser runner), multi-hour mutation sweep, and `zfa proof check`/`tdd verify` were not executed in this audit (not filed: environment constraints; see `ORACLE_AUDIT_REPORT.md` §3).
+- **Unverified runtime environments**: Android integration tests (no emulator), Chrome web tests (no browser runner), multi-hour mutation sweep, and `zfa proof check`/`tdd verify` were not executed in this audit (not filed: environment constraints; see `ORACLE_AUDIT_REPORT_2026-12-30.md` §3).
 - **Host offline pub cache gap**: `flutter pub get --enforce-lockfile --offline` failed exit 65 because this host's cache lacked `build 5.0.0` and `mockito 5.9.1` (not filed: host-local cache state; online `--enforce-lockfile` passed exit 0).
 
 ---
