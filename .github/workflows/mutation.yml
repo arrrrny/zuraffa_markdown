@@ -1,0 +1,52 @@
+name: mutation
+
+# One daily full-scope sharded sweep with its reports, off the pull-request
+# path. The sweep runs the suite once per mutant, sharded by measured mutant
+# mass (mutation-weights.txt) so no shard carries most of the work.
+on:
+  schedule:
+    - cron: '12 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  mutation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          channel: stable
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Mutation gate (shard ${{ matrix.shard }}/4)
+        run: >-
+          ./scripts/mutation_gate.sh --run mutation-scope.xml
+          --weights mutation-weights.txt
+          --shard ${{ matrix.shard }}/4
+          --engine-arg=--fail-fast-tests
+          --json
+          --out mutation-out/shard-${{ matrix.shard }}
+      # The gate prints only the first 20 survivors; the full list is the file
+      # a red shard must be diagnosed from, so it goes into the log verbatim.
+      - name: Survivor list
+        if: failure()
+        run: cat mutation-out/shard-${{ matrix.shard }}/mutation-survivors.json || true
+      - name: Upload shard report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mutation-shard-${{ matrix.shard }}
+          path: mutation-out/shard-${{ matrix.shard }}
+          if-no-files-found: ignore
