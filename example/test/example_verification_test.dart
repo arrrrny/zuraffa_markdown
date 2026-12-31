@@ -14,10 +14,7 @@ class _CustomMarkdownWidget extends MarkdownWidget {
 
   @override
   Widget build(BuildContext context, List<Widget>? children) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: children ?? const <Widget>[],
-    );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children ?? const <Widget>[]);
   }
 }
 
@@ -29,12 +26,10 @@ class _FakeDelegate implements MarkdownBuilderDelegate {
   BuildContext get context => _context;
 
   @override
-  GestureRecognizer createLink(String text, String? href, String title) =>
-      TapGestureRecognizer();
+  GestureRecognizer createLink(String text, String? href, String title) => TapGestureRecognizer();
 
   @override
-  TextSpan formatText(MarkdownStyleSheet styleSheet, String code) =>
-      TextSpan(text: code, style: styleSheet.code);
+  TextSpan formatText(MarkdownStyleSheet styleSheet, String code) => TextSpan(text: code, style: styleSheet.code);
 }
 
 class _HrElementBuilder extends MarkdownElementBuilder {
@@ -86,17 +81,11 @@ void main() {
         SingleChildScrollView(
           child: Column(
             children: const <Widget>[
-              Markdown(
-                data: '# Title\n\nHello **world** :smiley:',
-                noScroll: true,
-                softLineBreak: true,
-              ),
+              Markdown(data: '# Title\n\nHello **world** :smiley:', noScroll: true, softLineBreak: true),
               MarkdownBody(data: '**"책 5권"**처럼', relaxedEmphasis: true),
               Directionality(
                 textDirection: TextDirection.rtl,
-                child: _CustomMarkdownWidget(
-                  data: '- مرحبا\n\nLine<br />Break',
-                ),
+                child: _CustomMarkdownWidget(data: '- مرحبا\n\nLine<br />Break'),
               ),
             ],
           ),
@@ -128,9 +117,7 @@ void main() {
                 );
               },
             ),
-            theme: baseTheme == MarkdownStyleSheetBaseTheme.cupertino
-                ? ThemeData.dark()
-                : ThemeData.light(),
+            theme: baseTheme == MarkdownStyleSheetBaseTheme.cupertino ? ThemeData.dark() : ThemeData.light(),
           ),
         );
         expect(tester.takeException(), isNull);
@@ -149,9 +136,7 @@ void main() {
       _wrapMaterial(
         Builder(
           builder: (context) {
-            final doc = md.Document(
-              extensionSet: md.ExtensionSet.gitHubFlavored,
-            );
+            final doc = md.Document(extensionSet: md.ExtensionSet.gitHubFlavored);
             final nodes = doc.parseLines(const <String>['# Direct', '', '---']);
             final builder = MarkdownBuilder(
               delegate: _FakeDelegate(context),
@@ -162,11 +147,8 @@ void main() {
               checkboxBuilder: null,
               bulletBuilder: null,
               builders: <String, MarkdownElementBuilder>{'hr': hrBuilder},
-              paddingBuilders: <String, MarkdownPaddingBuilder>{
-                'hr': hrPadding,
-              },
-              listItemCrossAxisAlignment:
-                  MarkdownListItemCrossAxisAlignment.baseline,
+              paddingBuilders: <String, MarkdownPaddingBuilder>{'hr': hrPadding},
+              listItemCrossAxisAlignment: MarkdownListItemCrossAxisAlignment.baseline,
               fitContent: true,
               softLineBreak: false,
             );
@@ -201,10 +183,9 @@ void main() {
       return Text('${params.index}:');
     }
 
-    final extensionSet = md.ExtensionSet(
-      md.ExtensionSet.gitHubFlavored.blockSyntaxes,
-      <md.InlineSyntax>[...md.ExtensionSet.gitHubFlavored.inlineSyntaxes],
-    );
+    final extensionSet = md.ExtensionSet(md.ExtensionSet.gitHubFlavored.blockSyntaxes, <md.InlineSyntax>[
+      ...md.ExtensionSet.gitHubFlavored.inlineSyntaxes,
+    ]);
 
     await tester.pumpWidget(
       _wrapMaterial(
@@ -217,13 +198,7 @@ void main() {
       ),
     );
     expect(checkboxValues, containsAll(<bool>[true, false]));
-    expect(
-      seenBulletStyles,
-      containsAll(<BulletStyle>[
-        BulletStyle.orderedList,
-        BulletStyle.unorderedList,
-      ]),
-    );
+    expect(seenBulletStyles, containsAll(<BulletStyle>[BulletStyle.orderedList, BulletStyle.unorderedList]));
     expect(seenNestLevels, containsAll(<int>[0, 1]));
     // ignore: avoid_print
     print('[PASS] REQ-04: Task lists & bullet customization');
@@ -248,10 +223,7 @@ void main() {
     final customHighlighter = _PlainCustomHighlighter();
     await tester.pumpWidget(
       _wrapMaterial(
-        MarkdownBody(
-          data: '`inline`\n\n```dart\nfinal a = 1;\n```\n\n```\n```',
-          syntaxHighlighter: customHighlighter,
-        ),
+        MarkdownBody(data: '`inline`\n\n```dart\nfinal a = 1;\n```\n\n```\n```', syntaxHighlighter: customHighlighter),
       ),
     );
     expect(customHighlighter.called, isTrue);
@@ -304,11 +276,7 @@ void main() {
   testWidgets('REQ-07: Text selection & cross-block joining', (tester) async {
     await tester.pumpWidget(
       _wrapMaterial(
-        MarkdownBody(
-          data: 'First paragraph.\n\nSecond paragraph.',
-          selectable: true,
-          joinSelectedBlocks: true,
-        ),
+        MarkdownBody(data: 'First paragraph.\n\nSecond paragraph.', selectable: true, joinSelectedBlocks: true),
       ),
     );
     await tester.pumpAndSettle();
@@ -318,9 +286,7 @@ void main() {
     final start = tester.getTopLeft(find.text('First paragraph.'));
     final end = tester.getBottomRight(find.text('Second paragraph.'));
     final gesture = await tester.startGesture(start);
-    await tester.pump(
-      const Duration(milliseconds: 600),
-    ); // enter selection mode at start
+    await tester.pump(const Duration(milliseconds: 600)); // enter selection mode at start
     final total = end - start;
     final steps = (total.distance / 4).ceil().clamp(1, 400).toDouble();
     for (var i = 1; i <= steps; i++) {
@@ -335,9 +301,7 @@ void main() {
     // block separately, so the joined multi-block text is read from the
     // delegate's getSelectedContent().
     String? joined;
-    for (final container in tester.widgetList<SelectionContainer>(
-      find.byType(SelectionContainer),
-    )) {
+    for (final container in tester.widgetList<SelectionContainer>(find.byType(SelectionContainer))) {
       final delegate = container.delegate;
       if (delegate is NewlineJoiningSelectionDelegate) {
         final content = delegate.getSelectedContent();
@@ -355,9 +319,7 @@ void main() {
     print('[PASS] REQ-07: Text selection & cross-block joining');
   });
 
-  testWidgets('REQ-08: Zuraffa v8 tokens & dynamic-UI slot integration', (
-    tester,
-  ) async {
+  testWidgets('REQ-08: Zuraffa v8 tokens & dynamic-UI slot integration', (tester) async {
     expect(zfaMarkdownSlotName, 'zuraffa.markdown');
     final registry = ZfaWidgetRegistry.defaultRegistry();
     registerZfaMarkdownSlots(registry);
@@ -365,10 +327,7 @@ void main() {
     final validNode = SlotUiNode.fromTrusted(
       contractId: zfaMarkdownSlotName,
       slotName: zfaMarkdownSlotName,
-      slotParams: const <String, Object?>{
-        'data': '# Slot Heading',
-        'selectable': true,
-      },
+      slotParams: const <String, Object?>{'data': '# Slot Heading', 'selectable': true},
     );
     final missingDataNode = SlotUiNode.fromTrusted(
       contractId: zfaMarkdownSlotName,

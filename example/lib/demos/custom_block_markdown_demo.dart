@@ -40,8 +40,7 @@ built for the body's children alongside the element.
 ''';
 
 /// Demonstrates parsing Markdown inside a custom [md.BlockSyntax].
-class CustomBlockMarkdownDemo extends StatelessWidget
-    implements MarkdownDemoWidget {
+class CustomBlockMarkdownDemo extends StatelessWidget implements MarkdownDemoWidget {
   const CustomBlockMarkdownDemo({super.key});
 
   static const String _title = 'Custom Block Markdown Demo';
@@ -69,9 +68,7 @@ class CustomBlockMarkdownDemo extends StatelessWidget
           return Markdown(
             data: snapshot.data!,
             blockSyntaxes: <md.BlockSyntax>[WarningBlockSyntax()],
-            builders: <String, MarkdownElementBuilder>{
-              'warning': WarningBlockBuilder(),
-            },
+            builders: <String, MarkdownElementBuilder>{'warning': WarningBlockBuilder()},
           );
         } else {
           return const CircularProgressIndicator();
@@ -101,10 +98,7 @@ class WarningBlockSyntax extends md.BlockSyntax {
     if (!parser.isDone) {
       parser.advance();
     }
-    final List<md.Node> children = md.BlockParser(
-      lines,
-      parser.document,
-    ).parseLines(parentSyntax: this);
+    final List<md.Node> children = md.BlockParser(lines, parser.document).parseLines(parentSyntax: this);
     return md.Element('warning', children);
   }
 }
@@ -135,10 +129,7 @@ class WarningBlockBuilder extends MarkdownElementBuilder {
         children: <Widget>[
           Text(
             'WARNING',
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              color: Colors.orange,
-            ),
+            style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.orange),
           ),
           ?child,
         ],
