@@ -49,7 +49,12 @@ class HomeScreen extends StatelessWidget {
       body: SafeArea(
         child: ColoredBox(
           color: Colors.black12,
-          child: ListView(children: <Widget>[for (final MarkdownDemoWidget demo in _demos) DemoCard(widget: demo)]),
+          child: ListView(
+            children: <Widget>[
+              for (final MarkdownDemoWidget demo in _demos)
+                DemoCard(widget: demo),
+            ],
+          ),
         ),
       ),
     );
