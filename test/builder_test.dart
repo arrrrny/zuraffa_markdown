@@ -814,12 +814,7 @@ void defineTests() {
 
     testWidgets('list items use the requested cross axis alignment', (WidgetTester tester) async {
       for (final MarkdownListItemCrossAxisAlignment mode in MarkdownListItemCrossAxisAlignment.values) {
-        // A fresh key forces a new element: the widget only re-parses when the
-        // inputs it compares in didUpdateWidget change, and this one is not
-        // among them.
-        await tester.pumpWidget(
-          boilerplate(MarkdownBody(key: UniqueKey(), data: '- a', listItemCrossAxisAlignment: mode)),
-        );
+        await tester.pumpWidget(boilerplate(MarkdownBody(data: '- a', listItemCrossAxisAlignment: mode)));
         final Row row = tester.widget<Row>(find.ancestor(of: find.text('•'), matching: find.byType(Row)));
         expect(
           row.crossAxisAlignment,
