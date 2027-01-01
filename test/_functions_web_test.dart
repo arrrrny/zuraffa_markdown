@@ -48,6 +48,15 @@ void defineTests() {
       expect(networkImage.url, 'https://localhost/sub/img.png');
     });
 
+    test('the default image builder keeps a relative image under a no-trailing-slash http imageDirectory', () {
+      final Widget widget = kDefaultImageBuilder(Uri.parse('img.png'), 'https://localhost/sub', null, null);
+
+      expect(widget, isA<Image>());
+      final Image image = widget as Image;
+      final NetworkImage networkImage = image.image as NetworkImage;
+      expect(networkImage.url, 'https://localhost/sub/img.png');
+    });
+
     test('the default image builder keeps p.join for non-http imageDirectories', () {
       final Widget widget = kDefaultImageBuilder(Uri.parse('img.png'), 'assets', null, null);
 
