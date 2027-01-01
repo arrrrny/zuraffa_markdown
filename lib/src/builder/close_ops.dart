@@ -64,6 +64,8 @@ mixin _CloseOps on _MarkdownBuilderBase {
           } else {
             bullet = _buildBullet(_listIndents.last);
           }
+          final EdgeInsets bulletPad = styleSheet.listBulletPadding ?? EdgeInsets.zero;
+          final double indent = (styleSheet.listIndent ?? 0) + bulletPad.left + bulletPad.right;
           child = Row(
             mainAxisSize: fitContent ? MainAxisSize.min : MainAxisSize.max,
             textBaseline: listItemCrossAxisAlignment == MarkdownListItemCrossAxisAlignment.start
@@ -77,19 +79,10 @@ mixin _CloseOps on _MarkdownBuilderBase {
                 // Caller-supplied markers are arbitrary widgets: several
                 // ordinary ones (LayoutBuilder, scrollables) cannot answer
                 // intrinsic queries, so they keep the fixed cell.
-                SizedBox(
-                  width:
-                      styleSheet.listIndent! + styleSheet.listBulletPadding!.left + styleSheet.listBulletPadding!.right,
-                  child: bullet,
-                )
+                SizedBox(width: indent, child: bullet)
               else
                 ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minWidth:
-                        styleSheet.listIndent! +
-                        styleSheet.listBulletPadding!.left +
-                        styleSheet.listBulletPadding!.right,
-                  ),
+                  constraints: BoxConstraints(minWidth: indent),
                   // A tight width keeps the marker's own text alignment inside the
                   // indent; IntrinsicWidth only lets the cell grow when the scaled
                   // marker is wider than the indent.
@@ -128,8 +121,8 @@ mixin _CloseOps on _MarkdownBuilderBase {
       } else if (tag == 'blockquote') {
         _isInBlockquote = false;
         child = DecoratedBox(
-          decoration: styleSheet.blockquoteDecoration!,
-          child: Padding(padding: styleSheet.blockquotePadding!, child: child),
+          decoration: styleSheet.blockquoteDecoration ?? const BoxDecoration(),
+          child: Padding(padding: styleSheet.blockquotePadding ?? EdgeInsets.zero, child: child),
         );
       } else if (tag == 'pre') {
         child = Container(clipBehavior: Clip.hardEdge, decoration: styleSheet.codeblockDecoration, child: child);

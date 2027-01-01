@@ -8,7 +8,7 @@ mixin _ElementBuildOps on _MarkdownBuilderBase {
   /// column width already shares the viewport, so it is never capped.
   @override
   TableColumnWidth get _tableColumnWidth {
-    final TableColumnWidth columnWidth = styleSheet.tableColumnWidth!;
+    final TableColumnWidth columnWidth = styleSheet.tableColumnWidth ?? const FlexColumnWidth();
     final double? maxColumnWidth = styleSheet.tableMaxColumnWidth;
     if (maxColumnWidth == null || columnWidth is FlexColumnWidth || columnWidth is FractionColumnWidth) {
       return columnWidth;
@@ -109,11 +109,11 @@ mixin _ElementBuildOps on _MarkdownBuilderBase {
       return checkboxBuilder!(checked);
     }
     return Padding(
-      padding: styleSheet.listBulletPadding!,
+      padding: styleSheet.listBulletPadding ?? EdgeInsets.zero,
       child: Icon(
         checked ? Icons.check_box : Icons.check_box_outline_blank,
-        size: styleSheet.checkbox!.fontSize,
-        color: styleSheet.checkbox!.color,
+        size: styleSheet.checkbox?.fontSize,
+        color: styleSheet.checkbox?.color,
       ),
     );
   }
@@ -125,7 +125,7 @@ mixin _ElementBuildOps on _MarkdownBuilderBase {
 
     if (bulletBuilder != null) {
       return Padding(
-        padding: styleSheet.listBulletPadding!,
+        padding: styleSheet.listBulletPadding ?? EdgeInsets.zero,
         child: bulletBuilder!(
           MarkdownBulletParameters(
             index: index,
@@ -143,7 +143,7 @@ mixin _ElementBuildOps on _MarkdownBuilderBase {
     // semantics tree and is merged into the item's stop (see the `li` Row).
     if (isUnordered) {
       return Padding(
-        padding: styleSheet.listBulletPadding!,
+        padding: styleSheet.listBulletPadding ?? EdgeInsets.zero,
         child: ExcludeSemantics(
           child: Text('•', textAlign: styleSheet.listBulletTextAlign ?? TextAlign.center, style: styleSheet.listBullet),
         ),
@@ -151,7 +151,7 @@ mixin _ElementBuildOps on _MarkdownBuilderBase {
     }
 
     return Padding(
-      padding: styleSheet.listBulletPadding!,
+      padding: styleSheet.listBulletPadding ?? EdgeInsets.zero,
       child: Text(
         '${index + 1}.',
         textAlign: styleSheet.listBulletTextAlign ?? TextAlign.right,
@@ -188,11 +188,11 @@ mixin _ElementBuildOps on _MarkdownBuilderBase {
   Widget _buildTableCell(List<Widget?> children, {TextAlign? textAlign, bool isHeader = false}) {
     final EdgeInsets cellPadding = isHeader && styleSheet.tableHeadCellsPadding != null
         ? styleSheet.tableHeadCellsPadding!
-        : styleSheet.tableCellsPadding!;
+        : styleSheet.tableCellsPadding ?? EdgeInsets.zero;
 
     final TextStyle cellStyle = isHeader && styleSheet.tableHead != null
         ? styleSheet.tableHead!
-        : styleSheet.tableBody!;
+        : styleSheet.tableBody ?? const TextStyle();
 
     return TableCell(
       child: Padding(

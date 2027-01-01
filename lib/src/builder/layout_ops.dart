@@ -232,19 +232,19 @@ mixin _LayoutOps on _MarkdownBuilderBase {
   EdgeInsets _textPaddingForBlockTag(String? blockTag) {
     switch (blockTag) {
       case 'p':
-        return styleSheet.pPadding!;
+        return styleSheet.pPadding ?? EdgeInsets.zero;
       case 'h1':
-        return styleSheet.h1Padding!;
+        return styleSheet.h1Padding ?? EdgeInsets.zero;
       case 'h2':
-        return styleSheet.h2Padding!;
+        return styleSheet.h2Padding ?? EdgeInsets.zero;
       case 'h3':
-        return styleSheet.h3Padding!;
+        return styleSheet.h3Padding ?? EdgeInsets.zero;
       case 'h4':
-        return styleSheet.h4Padding!;
+        return styleSheet.h4Padding ?? EdgeInsets.zero;
       case 'h5':
-        return styleSheet.h5Padding!;
+        return styleSheet.h5Padding ?? EdgeInsets.zero;
       case 'h6':
-        return styleSheet.h6Padding!;
+        return styleSheet.h6Padding ?? EdgeInsets.zero;
     }
     return EdgeInsets.zero;
   }
