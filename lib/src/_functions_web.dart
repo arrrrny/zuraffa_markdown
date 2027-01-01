@@ -52,7 +52,10 @@ Widget kDefaultImageBuilder(
 
     if (imageDirectory != null) {
       try {
-        fileUri = Uri.parse(p.join(imageDirectory, uri.toString()));
+        final Uri base = Uri.parse(imageDirectory);
+        fileUri = (base.scheme == 'http' || base.scheme == 'https') && uri.path.startsWith('/')
+            ? base.resolveUri(uri)
+            : Uri.parse(p.join(imageDirectory, uri.toString()));
       } catch (error, stackTrace) {
         // Handle any invalid file URI's.
         return Builder(
