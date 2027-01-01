@@ -185,6 +185,14 @@ abstract class _MarkdownBuilderBase implements md.NodeVisitor {
     this.overflow,
   });
 
+  /// Whether [tag] is a block element: one of the built-in block tags, or a
+  /// registered custom builder that reports [MarkdownElementBuilder.isBlockElement].
+  ///
+  /// Resolved per build against this builder's own [builders], so registering
+  /// a custom block builder never mutates shared state (issue #187).
+  bool _isBlockTag(String? tag) =>
+      tag != null && (_kBlockTags.contains(tag) || (builders[tag]?.isBlockElement() ?? false));
+
   // Abstract member signatures; the mixins provide the implementations.
   List<Widget> build(List<md.Node> nodes);
   Map<String, int> get anchorIndices;

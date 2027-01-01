@@ -22,12 +22,6 @@ mixin _BuildOps on _MarkdownBuilderBase {
     _isInBlockquote = false;
     _blankLineHeight = null;
 
-    builders.forEach((String key, MarkdownElementBuilder value) {
-      if (value.isBlockElement()) {
-        _kBlockTags.add(key);
-      }
-    });
-
     _blocks.add(_BlockElement(null));
 
     for (final md.Node node in nodes) {
@@ -178,7 +172,7 @@ mixin _BuildOps on _MarkdownBuilderBase {
   @override
   String? extractTextFromElement(md.Node element) {
     return element is md.Element && (element.children?.isNotEmpty ?? false)
-        ? element.children!.map((md.Node e) => e is md.Text ? e.text : extractTextFromElement(e)).join()
+        ? element.children!.map((md.Node e) => (e is md.Text ? e.text : extractTextFromElement(e)) ?? '').join()
         : (element is md.Element && (element.attributes.isNotEmpty) ? element.attributes['alt'] : '');
   }
 
