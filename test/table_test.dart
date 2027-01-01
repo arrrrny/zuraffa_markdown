@@ -165,6 +165,26 @@ void defineTests() {
       expect(scrollbar.thumbVisibility, tableScrollbarThumbVisibility);
     });
 
+    testWidgets('table scrollbar thumbVisibility survives a stylesheet rebuild', (WidgetTester tester) async {
+      final ThemeData theme = ThemeData.light().copyWith(textTheme: textTheme);
+
+      const String data = '|Header|\n|----|\n|Column|';
+      final MarkdownStyleSheet base = MarkdownStyleSheet.fromTheme(theme).copyWith(
+        tableColumnWidth: const FixedColumnWidth(100),
+        tableScrollbarThumbVisibility: false,
+      );
+
+      await tester.pumpWidget(boilerplate(MarkdownBody(data: data, styleSheet: base)));
+      expect(tester.widget<Scrollbar>(find.byType(Scrollbar)).thumbVisibility, isFalse);
+
+      // Rebuild with a sheet that flips the flag: didUpdateWidget must see the
+      // stylesheet as changed (the field participates in ==) and the new value
+      // must reach the Scrollbar.
+      final MarkdownStyleSheet updated = base.copyWith(tableScrollbarThumbVisibility: true);
+      await tester.pumpWidget(boilerplate(MarkdownBody(data: data, styleSheet: updated)));
+      expect(tester.widget<Scrollbar>(find.byType(Scrollbar)).thumbVisibility, isTrue);
+    });
+
     testWidgets('table with last row of empty table cells', (WidgetTester tester) async {
       final ThemeData theme = ThemeData.light().copyWith(textTheme: textTheme);
 
