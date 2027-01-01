@@ -275,6 +275,35 @@ void defineTests() {
       expect(style.hashCode, MarkdownStyleSheet(tableMaxColumnWidth: 100).hashCode);
     });
 
+    testWidgets('tableScrollbarThumbVisibility survives copyWith and merge', (WidgetTester tester) async {
+      final ThemeData theme = ThemeData.light().copyWith(textTheme: textTheme);
+      final MarkdownStyleSheet style = MarkdownStyleSheet.fromTheme(theme)
+          .copyWith(tableScrollbarThumbVisibility: true);
+
+      expect(style.tableScrollbarThumbVisibility, isTrue);
+      // copyWith on an unrelated field must not wipe the flag.
+      expect(style.copyWith(blockSpacing: 12).tableScrollbarThumbVisibility, isTrue);
+      // merge with a sheet that does not set the flag must keep it.
+      expect(style.merge(MarkdownStyleSheet(p: const TextStyle(fontSize: 16))).tableScrollbarThumbVisibility, isTrue);
+    });
+
+    testWidgets('tableScrollbarThumbVisibility participates in equality', (WidgetTester tester) async {
+      final MarkdownStyleSheet style = MarkdownStyleSheet(tableScrollbarThumbVisibility: true);
+
+      expect(style, MarkdownStyleSheet(tableScrollbarThumbVisibility: true));
+      expect(style, isNot(MarkdownStyleSheet(tableScrollbarThumbVisibility: false)));
+      expect(style.hashCode, MarkdownStyleSheet(tableScrollbarThumbVisibility: true).hashCode);
+      expect(style.hashCode, isNot(MarkdownStyleSheet(tableScrollbarThumbVisibility: false).hashCode));
+    });
+
+    testWidgets('textScaler and equivalent textScaleFactor have equal hashCode', (WidgetTester tester) async {
+      final MarkdownStyleSheet byScaler = MarkdownStyleSheet(textScaler: const TextScaler.linear(2.0));
+      final MarkdownStyleSheet byFactor = MarkdownStyleSheet(textScaleFactor: 2.0);
+
+      expect(byScaler, byFactor);
+      expect(byScaler.hashCode, byFactor.hashCode);
+    });
+
     testWidgets('listBulletTextAlign survives copyWith and merge', (WidgetTester tester) async {
       final ThemeData theme = ThemeData.light().copyWith(textTheme: textTheme);
       final MarkdownStyleSheet style = MarkdownStyleSheet.fromTheme(theme);

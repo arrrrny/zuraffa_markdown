@@ -13,6 +13,7 @@ import 'utils.dart';
 void main() {
   defineTests();
   defineSplitFacadeWiring();
+  defineSpanMerge195();
 }
 
 // Facade pairing test for the builder.dart root: added with the split
@@ -1482,4 +1483,194 @@ class _EmptyBlockBuilder extends MarkdownElementBuilder {
   ) {
     return const Text('EM-BLOCK');
   }
+}
+// --- Issue #195 span-merge regressions --------------------------------------
+//
+// `_getInlineSpansFromSpan` used to merge with inverted precedence
+// (`childSpan.style?.merge(span.style)` — parent winning, `null` child style
+// dropping the parent entirely), dropped nested `children` past depth 1 and
+// dropped `mouseCursor`; `_mergeSimilarTextSpans` omitted `mouseCursor` from
+// its match and from the merged span. These tests drive the real pipeline
+// (parse -> spans -> merge -> RichText) through a custom inline builder, so
+// they fail on the unfixed code and pass on the fix.
+
+/// An inline syntax emitting one `xcrafted` element for `@@crafted@@`, so a
+/// test injects a controlled [InlineSpan] tree into the real build.
+class _CraftedInlineSyntax extends md.InlineSyntax {
+  _CraftedInlineSyntax() : super(r'@@crafted@@');
+
+  @override
+  bool onMatch(md.InlineParser parser, Match match) {
+    parser.addNode(md.Element('xcrafted', <md.Node>[]));
+    return true;
+  }
+}
+
+/// An inline element builder rendering a fixed [InlineSpan] via `Text.rich`,
+/// which the builder feeds through `_mergeInlineChildren` ->
+/// `_getInlineSpansFromSpan` -> `_mergeSimilarTextSpans`.
+class _CraftedInlineBuilder extends MarkdownElementBuilder {
+  _CraftedInlineBuilder(this.span);
+
+  final InlineSpan span;
+
+  @override
+  Widget? visitElementAfterWithContext(
+    BuildContext context,
+    md.Element element,
+    TextStyle? preferredStyle,
+    TextStyle? parentStyle,
+  ) {
+    return Text.rich(span);
+  }
+}
+
+/// Every [TextSpan] carrying text, as `(text, color, mouseCursor)`, in document
+/// order (parents with children included).
+List<(String, Color?, MouseCursor?)> spansWithText(InlineSpan span) {
+  final out = <(String, Color?, MouseCursor?)>[];
+  void walk(InlineSpan current) {
+    if (current is TextSpan) {
+      if (current.text != null) out.add((current.text!, current.style?.color, current.mouseCursor));
+      for (final child in current.children ?? <InlineSpan>[]) {
+        walk(child);
+      }
+    }
+  }
+
+  walk(span);
+  return out;
+}
+
+/// The childless [TextSpan] leaves of [span], as `(text, color, mouseCursor)`,
+/// in document order.
+List<(String, Color?, MouseCursor?)> leafSpans(InlineSpan span) {
+  final out = <(String, Color?, MouseCursor?)>[];
+  void walk(InlineSpan current) {
+    if (current is TextSpan) {
+      if (current.children == null || current.children!.isEmpty) {
+        out.add((current.text ?? '', current.style?.color, current.mouseCursor));
+      } else {
+        for (final child in current.children!) {
+          walk(child);
+        }
+      }
+    }
+  }
+
+  walk(span);
+  return out;
+}
+
+/// The first [TextSpan] with [text] in [span]'s tree, or null.
+TextSpan? findSpanByText(InlineSpan span, String text) {
+  if (span is TextSpan) {
+    if (span.text == text) return span;
+    for (final child in span.children ?? <InlineSpan>[]) {
+      final found = findSpanByText(child, text);
+      if (found != null) return found;
+    }
+  }
+  return null;
+}
+
+/// The single [RichText] the crafted document renders; fails if not exactly one.
+RichText onlyRichText(WidgetTester tester) {
+  expect(find.byType(RichText), findsOneWidget);
+  return tester.widget<RichText>(find.byType(RichText));
+}
+
+void defineSpanMerge195() {
+  group('span merge regressions (#195)', () {
+    Widget craftedBody(InlineSpan span) {
+      return MarkdownBody(
+        data: '@@crafted@@',
+        extensionSet: md.ExtensionSet.none,
+        inlineSyntaxes: <md.InlineSyntax>[_CraftedInlineSyntax()],
+        builders: <String, MarkdownElementBuilder>{'xcrafted': _CraftedInlineBuilder(span)},
+      );
+    }
+
+    testWidgets('a null child style inherits the parent and a child override wins', (tester) async {
+      const red = Color(0xFFFF0000);
+      const blue = Color(0xFF0000FF);
+      final span = TextSpan(
+        style: const TextStyle(color: red),
+        children: <InlineSpan>[
+          const TextSpan(text: 'a'),
+          TextSpan(
+            text: 'b',
+            style: const TextStyle(color: blue),
+          ),
+        ],
+      );
+      await tester.pumpWidget(boilerplate(craftedBody(span)));
+      final rich = onlyRichText(tester);
+      // 'a' must be red (null child style inherits parent) and 'b' must be
+      // blue (child override wins). The inverted merge made 'a' default and
+      // 'b' red. mouseCursor is a framework default for null and is not
+      // asserted here — the mouseCursor rules are covered below.
+      expect(spansWithText(rich.text).map((s) => (s.$1, s.$2)), <(String, Color)>[('a', red), ('b', blue)]);
+    });
+
+    testWidgets('nested children past depth 1 keep their text and merged styles', (tester) async {
+      const red = Color(0xFFFF0000);
+      const blue = Color(0xFF0000FF);
+      final span = TextSpan(
+        style: const TextStyle(color: red),
+        children: <InlineSpan>[
+          TextSpan(
+            text: 'a',
+            children: <InlineSpan>[
+              TextSpan(
+                text: 'b',
+                style: const TextStyle(color: blue),
+              ),
+            ],
+          ),
+        ],
+      );
+      await tester.pumpWidget(boilerplate(craftedBody(span)));
+      final rich = onlyRichText(tester);
+      // The grandchild 'b' must survive (the old code dropped it) with blue,
+      // nested under 'a', and 'a' must carry the red parent style.
+      final a = findSpanByText(rich.text, 'a')!;
+      final b = findSpanByText(rich.text, 'b')!;
+      expect(a.style?.color, red);
+      expect(b.style?.color, blue);
+      expect(a.children, isNotNull);
+      expect(a.children!.any((c) => c is TextSpan && c.text == 'b'), isTrue);
+    });
+
+    testWidgets('adjacent spans with different mouseCursor are not merged', (tester) async {
+      final span = TextSpan(
+        children: <InlineSpan>[
+          const TextSpan(text: 'x', mouseCursor: SystemMouseCursors.precise),
+          const TextSpan(text: 'y', mouseCursor: SystemMouseCursors.help),
+        ],
+      );
+      await tester.pumpWidget(boilerplate(craftedBody(span)));
+      final rich = onlyRichText(tester);
+      // Different cursors must stay separate, each keeping its cursor; the old
+      // merge dropped the cursors and collapsed them into one span.
+      expect(leafSpans(rich.text), <(String, Color?, MouseCursor?)>[
+        ('x', null, SystemMouseCursors.precise),
+        ('y', null, SystemMouseCursors.help),
+      ]);
+    });
+
+    testWidgets('adjacent spans with identical mouseCursor merge and preserve it', (tester) async {
+      final span = TextSpan(
+        children: <InlineSpan>[
+          const TextSpan(text: 'm', mouseCursor: SystemMouseCursors.precise),
+          const TextSpan(text: 'n', mouseCursor: SystemMouseCursors.precise),
+        ],
+      );
+      await tester.pumpWidget(boilerplate(craftedBody(span)));
+      final rich = onlyRichText(tester);
+      // Identical cursors still merge, and the merged span keeps the cursor
+      // (the old merge dropped it).
+      expect(leafSpans(rich.text), <(String, Color?, MouseCursor?)>[('mn', null, SystemMouseCursors.precise)]);
+    });
+  });
 }

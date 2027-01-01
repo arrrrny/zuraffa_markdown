@@ -112,21 +112,60 @@ mixin _LayoutOps on _MarkdownBuilderBase {
       return <InlineSpan>[span];
     }
 
-    // Merge the style of the parent with the style of the children
-    final Iterable<InlineSpan> spans = span.children!.map((InlineSpan childSpan) {
-      if (childSpan is TextSpan) {
-        return TextSpan(
-          text: childSpan.text,
-          recognizer: childSpan.recognizer,
-          semanticsLabel: childSpan.semanticsLabel,
-          style: childSpan.style?.merge(span.style),
-        );
-      } else {
+    // Merge the parent's style underneath the children's: a child with a null
+    // style inherits the parent's, and a child style wins wherever it sets a
+    // property. The parent's recognizer/semanticsLabel are the fallbacks for
+    // children that do not set their own, and nested children are rebuilt with
+    // the fully merged style so nothing past depth 1 is dropped. The child's
+    // own mouseCursor is carried through (it is non-nullable on TextSpan).
+    return span.children!.map((InlineSpan childSpan) {
+      if (childSpan is! TextSpan) {
         return childSpan;
       }
+      return _rebuildWithParentStyle(
+        childSpan,
+        parentStyle: span.style,
+        parentRecognizer: span.recognizer,
+        parentSemanticsLabel: span.semanticsLabel,
+      );
     });
+  }
 
-    return spans;
+  /// Rebuilds [span] with [parentStyle] merged underneath its own style and
+  /// [parentRecognizer]/[parentSemanticsLabel] as its fallbacks, recursing
+  /// into its children so every descendant carries the fully merged style.
+  /// Structure (text, children) is preserved. The child's own `mouseCursor` is
+  /// carried as-is: it is non-nullable on [TextSpan] in this Flutter (a span
+  /// constructed without one already resolves to its effective cursor), so
+  /// there is no null to fall back from.
+  TextSpan _rebuildWithParentStyle(
+    TextSpan span, {
+    required TextStyle? parentStyle,
+    required GestureRecognizer? parentRecognizer,
+    required String? parentSemanticsLabel,
+  }) {
+    final TextStyle? merged = parentStyle == null ? span.style : parentStyle.merge(span.style);
+    final GestureRecognizer? recognizer = span.recognizer ?? parentRecognizer;
+    final String? semanticsLabel = span.semanticsLabel ?? parentSemanticsLabel;
+    final List<InlineSpan>? children = span.children?.map((InlineSpan child) {
+      if (child is! TextSpan) {
+        return child;
+      }
+      return _rebuildWithParentStyle(
+        child,
+        parentStyle: merged,
+        parentRecognizer: recognizer,
+        parentSemanticsLabel: semanticsLabel,
+      );
+    }).toList();
+    return TextSpan(
+      text: span.text,
+      recognizer: recognizer,
+      mouseCursor: span.mouseCursor,
+      semanticsLabel: semanticsLabel,
+      style: merged,
+      children: children,
+    );
   }
 
   // Accesses the TextSpan property correctly depending on the widget type.
@@ -271,7 +310,12 @@ mixin _LayoutOps on _MarkdownBuilderBase {
       final bool matchStyle =
           nextChild.recognizer == previous.recognizer &&
           nextChild.semanticsLabel == previous.semanticsLabel &&
-          nextChild.style == previous.style;
+          nextChild.style == previous.style &&
+          // Never merge spans that carry nested children (merging would drop
+          // them) or differing mouse cursors (merging would drop one).
+          previous.children == null &&
+          nextChild.children == null &&
+          nextChild.mouseCursor == previous.mouseCursor;
 
       if (matchStyle) {
         mergedSpans.add(
@@ -280,6 +324,7 @@ mixin _LayoutOps on _MarkdownBuilderBase {
             recognizer: previous.recognizer,
             semanticsLabel: previous.semanticsLabel,
             style: previous.style,
+            mouseCursor: previous.mouseCursor,
           ),
         );
       } else {
