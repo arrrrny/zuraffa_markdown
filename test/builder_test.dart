@@ -1316,6 +1316,67 @@ void defineTests() {
       expect(taps, hasLength(1));
     });
   });
+
+  group('MarkdownBuilder global block-tag isolation', () {
+    testWidgets('a custom block builder does not pollute unrelated Markdown widgets', (
+      WidgetTester tester,
+    ) async {
+      // First widget: registers 'em' as a block element through a custom
+      // builder — the code this task fixes appended it to the module-level
+      // list and never removed it.
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(
+            data: 'before *em* after',
+            builders: <String, MarkdownElementBuilder>{'em': _EmptyBlockBuilder()},
+          ),
+        ),
+      );
+
+      // Second widget: unrelated, no builders, distinct key — it must not
+      // inherit the block promotion the first widget leaked.
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(key: const ValueKey<String>('second'), data: 'before *em* after'),
+        ),
+      );
+
+      // With the fix the second widget is one paragraph: a single RichText
+      // whose plain text keeps the inline emphasis.
+      final richTextFinder = find.descendant(
+        of: find.byType(MarkdownBody),
+        matching: find.byType(RichText),
+      );
+      expect(richTextFinder, findsOneWidget);
+      final RenderParagraph paragraph = tester.renderObject<RenderParagraph>(richTextFinder);
+      expect(paragraph.text.toPlainText(includeSemanticsLabels: false), 'before em after');
+    });
+
+    testWidgets('negative control: a custom block builder still treats em as a block element in its own widget', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(
+            data: 'before *em* after',
+            builders: <String, MarkdownElementBuilder>{'em': _EmptyBlockBuilder()},
+          ),
+        ),
+      );
+
+      // The custom builder still rendered the em element inside its own widget.
+      expect(find.text('EM-BLOCK'), findsOneWidget);
+      // And the tag was still treated as a block element: the paragraph is
+      // split into three blocks around it, so the marker is its own block
+      // rather than one inline run with the surrounding text
+      // ("before " / "EM-BLOCK" / " after").
+      final richTextFinder = find.descendant(
+        of: find.byType(MarkdownBody),
+        matching: find.byType(RichText),
+      );
+      expect(richTextFinder, findsNWidgets(3));
+    });
+  });
 }
 
 class _UnknownContainerSyntax extends md.BlockSyntax {
@@ -1413,5 +1474,22 @@ class _RecordingPaddingBuilder extends MarkdownPaddingBuilder {
   @override
   void visitElementBefore(md.Element element) {
     before += 1;
+  }
+}
+
+/// A custom element builder that declares itself a block element and renders
+/// a marker widget, so block-vs-inline treatment is observable in a test.
+class _EmptyBlockBuilder extends MarkdownElementBuilder {
+  @override
+  bool isBlockElement() => true;
+
+  @override
+  Widget? visitElementAfterWithContext(
+    BuildContext context,
+    md.Element element,
+    TextStyle? preferredStyle,
+    TextStyle? parentStyle,
+  ) {
+    return const Text('EM-BLOCK');
   }
 }
