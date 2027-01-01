@@ -1470,6 +1470,7 @@ List<(String, Color?, MouseCursor?)> spansWithText(InlineSpan span) {
       }
     }
   }
+
   walk(span);
   return out;
 }
@@ -1489,8 +1490,21 @@ List<(String, Color?, MouseCursor?)> leafSpans(InlineSpan span) {
       }
     }
   }
+
   walk(span);
   return out;
+}
+
+/// The first [TextSpan] with [text] in [span]'s tree, or null.
+TextSpan? findSpanByText(InlineSpan span, String text) {
+  if (span is TextSpan) {
+    if (span.text == text) return span;
+    for (final child in span.children ?? <InlineSpan>[]) {
+      final found = findSpanByText(child, text);
+      if (found != null) return found;
+    }
+  }
+  return null;
 }
 
 /// The single [RichText] the crafted document renders; fails if not exactly one.
@@ -1517,15 +1531,19 @@ void defineSpanMerge195() {
         style: const TextStyle(color: red),
         children: <InlineSpan>[
           const TextSpan(text: 'a'),
-          TextSpan(text: 'b', style: const TextStyle(color: blue)),
+          TextSpan(
+            text: 'b',
+            style: const TextStyle(color: blue),
+          ),
         ],
       );
       await tester.pumpWidget(boilerplate(craftedBody(span)));
       final rich = onlyRichText(tester);
       // 'a' must be red (null child style inherits parent) and 'b' must be
       // blue (child override wins). The inverted merge made 'a' default and
-      // 'b' red.
-      expect(spansWithText(rich.text), <(String, Color?, MouseCursor?)>[('a', red, null), ('b', blue, null)]);
+      // 'b' red. mouseCursor is a framework default for null and is not
+      // asserted here — the mouseCursor rules are covered below.
+      expect(spansWithText(rich.text).map((s) => (s.$1, s.$2)), <(String, Color)>[('a', red), ('b', blue)]);
     });
 
     testWidgets('nested children past depth 1 keep their text and merged styles', (tester) async {
@@ -1534,14 +1552,27 @@ void defineSpanMerge195() {
       final span = TextSpan(
         style: const TextStyle(color: red),
         children: <InlineSpan>[
-          TextSpan(text: 'a', children: <InlineSpan>[TextSpan(text: 'b', style: const TextStyle(color: blue))]),
+          TextSpan(
+            text: 'a',
+            children: <InlineSpan>[
+              TextSpan(
+                text: 'b',
+                style: const TextStyle(color: blue),
+              ),
+            ],
+          ),
         ],
       );
       await tester.pumpWidget(boilerplate(craftedBody(span)));
       final rich = onlyRichText(tester);
       // The grandchild 'b' must survive (the old code dropped it) with blue,
-      // and 'a' must carry the red parent style.
-      expect(spansWithText(rich.text), <(String, Color?, MouseCursor?)>[('a', red, null), ('b', blue, null)]);
+      // nested under 'a', and 'a' must carry the red parent style.
+      final a = findSpanByText(rich.text, 'a')!;
+      final b = findSpanByText(rich.text, 'b')!;
+      expect(a.style?.color, red);
+      expect(b.style?.color, blue);
+      expect(a.children, isNotNull);
+      expect(a.children!.any((c) => c is TextSpan && c.text == 'b'), isTrue);
     });
 
     testWidgets('adjacent spans with different mouseCursor are not merged', (tester) async {
