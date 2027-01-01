@@ -22,12 +22,6 @@ mixin _BuildOps on _MarkdownBuilderBase {
     _isInBlockquote = false;
     _blankLineHeight = null;
 
-    builders.forEach((String key, MarkdownElementBuilder value) {
-      if (value.isBlockElement()) {
-        _kBlockTags.add(key);
-      }
-    });
-
     _blocks.add(_BlockElement(null));
 
     for (final md.Node node in nodes) {
