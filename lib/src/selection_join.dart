@@ -57,7 +57,7 @@ class NewlineJoiningSelectionDelegate extends StaticSelectionContainerDelegate {
     final List<({Selectable selectable, SelectedContent content})> parts =
         <({Selectable selectable, SelectedContent content})>[
           for (final Selectable selectable in selectables)
-            if (selectable.getSelectedContent() case final SelectedContent content)
+            if (selectable.getSelectedContent() case final SelectedContent content when content.plainText.isNotEmpty)
               (selectable: selectable, content: content),
         ];
     if (parts.isEmpty) {
