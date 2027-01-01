@@ -89,6 +89,42 @@ void defineTests() {
     });
   });
 
+  group('MarkdownBuilder nested tables (#192)', () {
+    testWidgets('a nested table builds and renders without StateError (#192)', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const Center(child: SizedBox.shrink())));
+      final BuildContext context = tester.element(find.byType(Center));
+      // Two tables on the `_tables` stack: an outer table whose first cell
+      // contains an inner table, plus a side cell so the outer row stays
+      // non-empty. The inner `tr` used to read `_tables.single` on a
+      // two-element stack and threw StateError: Bad state: Too many elements;
+      // the fix reads `_tables.last`.
+      //
+      // NOTE: the inner table's own cell is not added to the outer row because
+      // a block table inside a `td` hits a separate, pre-existing, out-of-scope
+      // `_inlines` early-return (close_ops.dart:157); that is reported in the
+      // PR, not in-scope-fixed. The side cell keeps the outer row valid so the
+      // nested-table build path is exercised end to end and stays green.
+      final md.Element innerTable = md.Element('table', <md.Node>[
+        md.Element('tr', <md.Node>[
+          md.Element('td', <md.Node>[md.Text('inner')]),
+        ]),
+      ]);
+      final md.Element outerTable = md.Element('table', <md.Node>[
+        md.Element('tr', <md.Node>[
+          md.Element('td', <md.Node>[innerTable]),
+          md.Element('td', <md.Node>[md.Text('side')]),
+        ]),
+      ]);
+      // Reuses the file's production-default direct-AST builder helper and
+      // renders the result; on unfixed code this throws StateError at the
+      // inner `tr`, so the test fails without the fix.
+      final List<Widget> widgets = _buildIssue193Nodes(context, <md.Node>[outerTable]);
+      await tester.pumpWidget(boilerplate(Column(children: widgets)));
+      await tester.pump();
+      expect(find.text('side'), findsOneWidget);
+    });
+  });
+
   group('Builder mutation regressions', () {
     testWidgets('an ordered list honours its start attribute', (WidgetTester tester) async {
       await tester.pumpWidget(boilerplate(const MarkdownBody(data: '5. five\n6. six\n')));
