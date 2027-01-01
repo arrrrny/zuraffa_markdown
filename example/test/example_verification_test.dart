@@ -244,6 +244,11 @@ void main() {
     );
     final span = patternHighlighter.format('final x = 1; // return');
     expect(span.toPlainText(), 'final x = 1; // return');
+    final children = span.children!.cast<TextSpan>().toList();
+    expect(children.map((c) => c.text), <String>['final', ' x = 1; ', '// return']);
+    expect(children[0].style?.color, const Color(0xFF0000FF));
+    expect(children[1].style?.color, isNull);
+    expect(children[2].style?.color, const Color(0xFF888888));
 
     final customHighlighter = _PlainCustomHighlighter();
     await tester.pumpWidget(
