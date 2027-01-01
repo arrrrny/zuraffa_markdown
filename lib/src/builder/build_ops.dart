@@ -118,7 +118,7 @@ mixin _BuildOps on _MarkdownBuilderBase {
       } else if (tag == 'table') {
         _tables.add(_TableElement());
       } else if (tag == 'tr') {
-        final int length = _tables.single.rows.length;
+        final int length = _tables.last.rows.length;
         Decoration? decoration = styleSheet.tableCellsDecoration;
 
         if (length == 0) {
@@ -128,7 +128,7 @@ mixin _BuildOps on _MarkdownBuilderBase {
         } else {
           decoration = null;
         }
-        _tables.single.rows.add(_TableRow(decoration: decoration));
+        _tables.last.rows.add(_TableRow(decoration: decoration));
       }
       final _BlockElement bElement = _BlockElement(tag);
       if (start != null) {

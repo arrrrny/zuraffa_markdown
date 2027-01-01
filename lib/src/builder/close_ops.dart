@@ -221,7 +221,7 @@ mixin _CloseOps on _MarkdownBuilderBase {
           textAlign: align,
           isHeader: isHeaderCell,
         );
-        _tables.single.rows.last.children.add(child);
+        _tables.last.rows.last.children.add(child);
       } else if (tag == 'a') {
         if (!builders.containsKey('a')) {
           _linkHandlers.removeLast();
