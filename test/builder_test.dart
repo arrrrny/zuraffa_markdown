@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:markdown/markdown.dart' as md;
@@ -35,6 +36,31 @@ void defineSplitFacadeWiring() {
 }
 
 void defineTests() {
+  group('extractTextFromElement null coalescing', () {
+    test('a nested empty element with attributes contributes no "null"', () {
+      final builder = _newExtractTextBuilder();
+      final result = builder.extractTextFromElement(
+        md.Element(
+          'a',
+          <md.Node>[
+            md.Text('foo '),
+            md.Element('a', <md.Node>[], <String, String>{'href': 'https://x.test'}),
+          ],
+          <String, String>{'href': 'https://y.test'},
+        ),
+      );
+      expect(result, 'foo ');
+    });
+
+    test('a top-level empty anchor without alt still returns null', () {
+      final builder = _newExtractTextBuilder();
+      final result = builder.extractTextFromElement(
+        md.Element('a', <md.Node>[], <String, String>{'href': 'https://y.test'}),
+      );
+      expect(result, isNull);
+    });
+  });
+
   group('MarkdownBuilder tables', () {
     testWidgets('builds one TableRow per markdown row, each with its cells', (WidgetTester tester) async {
       const String data = '|H1|H2|\n|---|---|\n|a|b|\n|c|d|';
@@ -1417,6 +1443,33 @@ class _RecordingPaddingBuilder extends MarkdownPaddingBuilder {
   }
 }
 
+/// Minimal delegate for direct [MarkdownBuilder.extractTextFromElement] tests:
+/// that method only walks the AST, so none of the delegate hooks is invoked.
+class _ExtractTextBuilderDelegate extends MarkdownBuilderDelegate {
+  @override
+  BuildContext get context => throw UnimplementedError('extractTextFromElement tests do not need a BuildContext');
+
+  @override
+  GestureRecognizer createLink(String text, String? href, String title) =>
+      throw UnimplementedError('extractTextFromElement tests do not create links');
+
+  @override
+  TextSpan formatText(MarkdownStyleSheet styleSheet, String code) =>
+      throw UnimplementedError('extractTextFromElement tests do not format code');
+}
+
+MarkdownBuilder _newExtractTextBuilder() => MarkdownBuilder(
+  delegate: _ExtractTextBuilderDelegate(),
+  selectable: false,
+  styleSheet: MarkdownStyleSheet(),
+  imageDirectory: '',
+  imageBuilder: null,
+  checkboxBuilder: null,
+  bulletBuilder: null,
+  builders: const <String, MarkdownElementBuilder>{},
+  paddingBuilders: const <String, MarkdownPaddingBuilder>{},
+  listItemCrossAxisAlignment: MarkdownListItemCrossAxisAlignment.baseline,
+);
 // --- Issue #195 span-merge regressions --------------------------------------
 //
 // `_getInlineSpansFromSpan` used to merge with inverted precedence
