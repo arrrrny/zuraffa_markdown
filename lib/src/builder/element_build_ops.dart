@@ -93,14 +93,15 @@ mixin _ElementBuildOps on _MarkdownBuilderBase {
     }
 
     if (_linkHandlers.isNotEmpty) {
-      final TapGestureRecognizer recognizer = _linkHandlers.last as TapGestureRecognizer;
-      return MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(onTap: recognizer.onTap, child: child),
-      );
-    } else {
-      return child;
+      final GestureRecognizer recognizer = _linkHandlers.last;
+      if (recognizer is TapGestureRecognizer) {
+        return MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(onTap: recognizer.onTap, child: child),
+        );
+      }
     }
+    return child;
   }
 
   @override
