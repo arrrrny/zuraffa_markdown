@@ -5,6 +5,7 @@
 @TestOn('browser')
 library;
 
+import 'package:flutter/material.dart' show MaterialApp;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -64,6 +65,56 @@ void defineTests() {
       final Image image = widget as Image;
       final NetworkImage networkImage = image.image as NetworkImage;
       expect(networkImage.url, p.join(p.current, 'assets/img.png'));
+    });
+
+    testWidgets('a malformed base64 data image URI routes to errorBuilder instead of throwing', (
+      WidgetTester tester,
+    ) async {
+      Object? captured;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (BuildContext context) => kDefaultImageBuilder(
+              Uri.parse('data:image/png;base64,!!!INVALID!!!'),
+              null,
+              null,
+              null,
+              errorBuilder: (BuildContext context, Object error, StackTrace? stackTrace) {
+                captured = error;
+                return const Text('ERROR');
+              },
+            ),
+          ),
+        ),
+      );
+
+      expect(captured, isA<FormatException>());
+      expect(find.text('ERROR'), findsOneWidget);
+    });
+
+    testWidgets('an invalid UTF-8 data text URI routes to errorBuilder instead of throwing', (
+      WidgetTester tester,
+    ) async {
+      Object? captured;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (BuildContext context) => kDefaultImageBuilder(
+              Uri.parse('data:text/plain,%FF'),
+              null,
+              null,
+              null,
+              errorBuilder: (BuildContext context, Object error, StackTrace? stackTrace) {
+                captured = error;
+                return const Text('ERROR');
+              },
+            ),
+          ),
+        ),
+      );
+
+      expect(captured, isA<FormatException>());
+      expect(find.text('ERROR'), findsOneWidget);
     });
   });
 }
