@@ -232,20 +232,24 @@ void main() {
   testWidgets('REQ-05: Syntax highlighting', (tester) async {
     final patternHighlighter = PatternSyntaxHighlighter(
       rules: <SyntaxHighlightRule>[
-        const SyntaxHighlightRule(
-          pattern: r'//.*',
-          style: TextStyle(color: Color(0xFF888888)),
+        SyntaxHighlightRule(
+          pattern: RegExp(r'//.*'),
+          style: const TextStyle(color: Color(0xFF888888)),
         ),
-        const SyntaxHighlightRule(
-          pattern: r'\b(final|return)\b',
-          style: TextStyle(color: Color(0xFF0000FF)),
+        SyntaxHighlightRule(
+          pattern: RegExp(r'\b(final|return)\b'),
+          style: const TextStyle(color: Color(0xFF0000FF)),
         ),
       ],
     );
     final span = patternHighlighter.format('final x = 1; // return');
     expect(span.toPlainText(), 'final x = 1; // return');
     final children = span.children!.cast<TextSpan>().toList();
-    expect(children.map((c) => c.text), <String>['final', ' x = 1; ', '// return']);
+    expect(children.map((c) => c.text), <String>[
+      'final',
+      ' x = 1; ',
+      '// return',
+    ]);
     expect(children[0].style?.color, const Color(0xFF0000FF));
     expect(children[1].style?.color, isNull);
     expect(children[2].style?.color, const Color(0xFF888888));
