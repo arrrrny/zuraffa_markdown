@@ -187,8 +187,15 @@ class _AnchorScroller {
         } else if (targetIndex > built.$2) {
           low = position.pixels;
         } else {
-          // Built: the next layout pass attaches its context and
-          // ensureVisible finishes the job.
+          // Built: wait one more layout pass so its context attaches before
+          // deciding whether to roll back in finally.
+          await WidgetsBinding.instance.endOfFrame;
+          if (!isMounted() || generation != _anchorScrollGeneration) {
+            return;
+          }
+          if (key.currentContext != null) {
+            revealed = true;
+          }
           return;
         }
       }
