@@ -47,7 +47,17 @@ Widget kDefaultImageBuilder(
   } else if (uri.scheme == 'resource') {
     return Image.asset(uri.path, width: width, height: height, errorBuilder: onError);
   } else {
-    final Uri fileUri = imageDirectory != null ? Uri.parse(imageDirectory + uri.toString()) : uri;
+    final Uri fileUri;
+    try {
+      fileUri = imageDirectory != null ? Uri.parse(imageDirectory + uri.toString()) : uri;
+    } catch (error, stackTrace) {
+      // Handle any invalid file URI's.
+      return Builder(
+        builder: (BuildContext context) {
+          return onError(context, error, stackTrace);
+        },
+      );
+    }
     if (fileUri.scheme == 'http' || fileUri.scheme == 'https') {
       return Image.network(fileUri.toString(), width: width, height: height, errorBuilder: onError);
     } else {
@@ -113,11 +123,17 @@ MarkdownStyleSheet _cupertinoStyleSheet(BuildContext context) {
 }
 
 Widget _handleDataSchemeUri(Uri uri, double? width, double? height, ImageErrorWidgetBuilder onError) {
-  final String mimeType = uri.data!.mimeType;
-  if (mimeType.startsWith('image/')) {
-    return Image.memory(uri.data!.contentAsBytes(), width: width, height: height, errorBuilder: onError);
-  } else if (mimeType.startsWith('text/')) {
-    return Text(uri.data!.contentAsString());
+  try {
+    final UriData? data = uri.data;
+    if (data == null) return const SizedBox();
+    final String mimeType = data.mimeType;
+    if (mimeType.startsWith('image/')) {
+      return Image.memory(data.contentAsBytes(), width: width, height: height, errorBuilder: onError);
+    } else if (mimeType.startsWith('text/')) {
+      return Text(data.contentAsString());
+    }
+    return const SizedBox();
+  } catch (error, stackTrace) {
+    return Builder(builder: (BuildContext context) => onError(context, error, stackTrace));
   }
-  return const SizedBox();
 }

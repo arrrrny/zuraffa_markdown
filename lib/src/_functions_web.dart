@@ -119,13 +119,19 @@ MarkdownStyleSheet _cupertinoStyleSheet(BuildContext context) {
 }
 
 Widget _handleDataSchemeUri(Uri uri, double? width, double? height, ImageErrorWidgetBuilder onError) {
-  final String mimeType = uri.data!.mimeType;
-  if (mimeType.startsWith('image/')) {
-    return Image.memory(uri.data!.contentAsBytes(), width: width, height: height, errorBuilder: onError);
-  } else if (mimeType.startsWith('text/')) {
-    return Text(uri.data!.contentAsString());
+  try {
+    final UriData? data = uri.data;
+    if (data == null) return const SizedBox();
+    final String mimeType = data.mimeType;
+    if (mimeType.startsWith('image/')) {
+      return Image.memory(data.contentAsBytes(), width: width, height: height, errorBuilder: onError);
+    } else if (mimeType.startsWith('text/')) {
+      return Text(data.contentAsString());
+    }
+    return const SizedBox();
+  } catch (error, stackTrace) {
+    return Builder(builder: (BuildContext context) => onError(context, error, stackTrace));
   }
-  return const SizedBox();
 }
 
 @JS('window.navigator.userAgent')
