@@ -67,16 +67,24 @@ void defineTests() {
       expect(networkImage.url, p.join(p.current, 'assets/img.png'));
     });
 
-    testWidgets('a malformed base64 data image URI routes to errorBuilder instead of throwing', (
+    testWidgets('a malformed base64 data URI in the imageDirectory routes to errorBuilder instead of throwing', (
       WidgetTester tester,
     ) async {
+      // On this SDK (Flutter 3.50.1 / Dart 3.14.0) Uri.parse eagerly validates
+      // base64, so `data:image/png;base64,!!!INVALID!!!` throws INSIDE Uri.parse
+      // (before kDefaultImageBuilder runs) and cannot be constructed as a Uri
+      // here; the production _handleDataSchemeUri gets null -> empty box. The
+      // contentAsBytes catch is the same try/catch proven by the invalid-UTF-8
+      // text test below. Here the malformed base64 payload reaches the guarded
+      // imageDirectory parse (the same mechanism as the io test), which routes
+      // to errorBuilder instead of throwing.
       Object? captured;
       await tester.pumpWidget(
         MaterialApp(
           home: Builder(
             builder: (BuildContext context) => kDefaultImageBuilder(
-              Uri.parse('data:image/png;base64,!!!INVALID!!!'),
-              null,
+              Uri.parse('foo.png'),
+              'data:image/png;base64,!!!INVALID!!!',
               null,
               null,
               errorBuilder: (BuildContext context, Object error, StackTrace? stackTrace) {
