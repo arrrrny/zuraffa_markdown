@@ -170,13 +170,39 @@ void defineTests() {
       expect(renderedSpan(tester).toPlainText(), expected);
     });
 
-    testWidgets('a backslash-escaped backslash still protects the opener', (WidgetTester tester) async {
+    testWidgets('an escaped backslash does not protect the opener', (WidgetTester tester) async {
+      // Regression: `_relaxes` checked only the single char before the opener.
+      // `\\` is an escaped backslash, so the opener after it is unescaped and
+      // must relax; only an ODD backslash run protects it.
       const String data = r'\\**"본"**처럼';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data, relaxedEmphasis: true)));
+
+      final TextSpan span = renderedSpan(tester);
+      expect(span.toPlainText(), r'\"본"처럼');
+      expect(styledText(span, bold: true), '"본"');
+    });
+
+    testWidgets('an odd backslash run still protects the opener', (WidgetTester tester) async {
+      // Negative control: three backslashes before the opener is an odd run,
+      // so the opener stays escaped and literal.
+      const String data = r'\\\**"본"**처럼';
       await tester.pumpWidget(boilerplate(const MarkdownBody(data: data, relaxedEmphasis: true)));
 
       final TextSpan span = renderedSpan(tester);
       expect(span.toPlainText(), r'\**"본"**처럼');
       expect(styledText(span, bold: true), isEmpty);
+    });
+
+    testWidgets('a non-BMP character after the run is not surrogate-split', (WidgetTester tester) async {
+      // Regression: the closer lookahead sliced one UTF-16 code unit, cutting
+      // U+20BB7's surrogate pair.
+      const String data = '**"책"**𠮷';
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: data, relaxedEmphasis: true)));
+
+      final TextSpan span = renderedSpan(tester);
+      expect(span.toPlainText(), '"책"𠮷');
+      expect(styledText(span, bold: true), '"책"');
+      expect(styledText(span, bold: false), '𠮷');
     });
 
     testWidgets('a whitespace-first run is not relaxed', (WidgetTester tester) async {
