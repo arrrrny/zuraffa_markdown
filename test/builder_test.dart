@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:markdown/markdown.dart' as md;
@@ -1316,6 +1317,73 @@ void defineTests() {
       expect(taps, hasLength(1));
     });
   });
+
+  group('MarkdownBuilder sparse style sheet', () {
+    testWidgets('renders every block type with a bare MarkdownStyleSheet() without throwing', (
+      WidgetTester tester,
+    ) async {
+      const String data = '''
+# H1
+## H2
+### H3
+#### H4
+##### H5
+###### H6
+
+A paragraph with a [link](https://example.com).
+
+- item one
+- item two
+
+1. first
+2. second
+
+- [ ] todo
+- [x] done
+
+> a quote
+
+| TH1 | TH2 |
+| --- | --- |
+| cell-a | cell-b |
+''';
+      List<Widget>? built;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (BuildContext context) {
+              final doc = md.Document(extensionSet: md.ExtensionSet.gitHubFlavored);
+              final nodes = doc.parseLines(data.split('\n'));
+              final builder = MarkdownBuilder(
+                delegate: _SparseSheetDelegate(context),
+                selectable: false,
+                styleSheet: MarkdownStyleSheet(),
+                imageDirectory: null,
+                imageBuilder: null,
+                checkboxBuilder: null,
+                bulletBuilder: null,
+                builders: <String, MarkdownElementBuilder>{},
+                paddingBuilders: <String, MarkdownPaddingBuilder>{},
+                listItemCrossAxisAlignment: MarkdownListItemCrossAxisAlignment.baseline,
+              );
+              built = builder.build(nodes);
+              return Column(children: built!);
+            },
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(built, isNotNull);
+      expect(find.text('H1'), findsOneWidget);
+      expect(find.text('H6'), findsOneWidget);
+      expect(find.text('item one'), findsOneWidget);
+      expect(find.text('first'), findsOneWidget);
+      expect(find.text('todo'), findsOneWidget);
+      expect(find.text('a quote'), findsOneWidget);
+      expect(find.text('TH1'), findsOneWidget);
+      expect(find.text('cell-b'), findsOneWidget);
+    });
+  });
 }
 
 class _UnknownContainerSyntax extends md.BlockSyntax {
@@ -1414,4 +1482,19 @@ class _RecordingPaddingBuilder extends MarkdownPaddingBuilder {
   void visitElementBefore(md.Element element) {
     before += 1;
   }
+}
+
+class _SparseSheetDelegate implements MarkdownBuilderDelegate {
+  _SparseSheetDelegate(this._context);
+
+  final BuildContext _context;
+
+  @override
+  BuildContext get context => _context;
+
+  @override
+  GestureRecognizer createLink(String text, String? href, String title) => TapGestureRecognizer();
+
+  @override
+  TextSpan formatText(MarkdownStyleSheet styleSheet, String code) => TextSpan(text: code, style: styleSheet.code);
 }
