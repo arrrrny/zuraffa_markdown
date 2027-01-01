@@ -113,7 +113,7 @@ MarkdownStyleSheet _copyWithImpl(
     tableBorder: tableBorder ?? s.tableBorder,
     tableColumnWidth: tableColumnWidth ?? s.tableColumnWidth,
     tableMaxColumnWidth: tableMaxColumnWidth ?? s.tableMaxColumnWidth,
-    tableScrollbarThumbVisibility: tableScrollbarThumbVisibility,
+    tableScrollbarThumbVisibility: tableScrollbarThumbVisibility ?? s.tableScrollbarThumbVisibility,
     tableCellsPadding: tableCellsPadding ?? s.tableCellsPadding,
     tableCellsDecoration: tableCellsDecoration ?? s.tableCellsDecoration,
     tableHeadCellsPadding: tableHeadCellsPadding ?? s.tableHeadCellsPadding,
@@ -187,6 +187,7 @@ bool _equals(MarkdownStyleSheet s, Object other) {
       other.tableBorder == s.tableBorder &&
       other.tableColumnWidth == s.tableColumnWidth &&
       other.tableMaxColumnWidth == s.tableMaxColumnWidth &&
+      other.tableScrollbarThumbVisibility == s.tableScrollbarThumbVisibility &&
       other.tableCellsPadding == s.tableCellsPadding &&
       other.tableCellsDecoration == s.tableCellsDecoration &&
       other.tableHeadCellsPadding == s.tableHeadCellsPadding &&
@@ -252,6 +253,7 @@ int _hashCode(MarkdownStyleSheet s) {
     s.tableBorder,
     s.tableColumnWidth,
     s.tableMaxColumnWidth,
+    s.tableScrollbarThumbVisibility,
     s.tableCellsPadding,
     s.tableCellsDecoration,
     s.tableHeadCellsPadding,
@@ -274,7 +276,6 @@ int _hashCode(MarkdownStyleSheet s) {
     s.blockquoteAlign,
     s.codeblockAlign,
     s.textScaler,
-    s.textScaleFactor,
     s.superscriptFontFeatureTag,
     s.strutStyle,
   ]);

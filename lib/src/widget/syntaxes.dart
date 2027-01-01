@@ -71,13 +71,19 @@ class _RelaxedStrongEmphasisSyntax extends md.InlineSyntax {
 
   /// Whether [match] is the suffix-attached shape the flanking rules reject.
   bool _relaxes(String source, int start, Match match) {
-    // A backslash-escaped delimiter is literal text, never emphasis.
-    if (start > 0 && source[start - 1] == '\\') {
+    // A backslash-escaped delimiter is literal text, never emphasis. Only an
+    // ODD run of consecutive backslashes escapes the opener: an escaped
+    // backslash (`\\`) leaves the following opener unescaped.
+    int backslashes = 0;
+    while (start - 1 - backslashes >= 0 && source[start - 1 - backslashes] == '\\') {
+      backslashes++;
+    }
+    if (backslashes.isOdd) {
       return false;
     }
     final String content = match[1]!;
-    final String first = content.substring(0, 1);
-    final String last = content.substring(content.length - 1);
+    final String first = _charAt(content, 0);
+    final String last = _charBefore(content, content.length);
     // The opener must be able to open emphasis under the flanking rules.
     if (!_canOpen(source, start, first)) {
       return false;
@@ -91,7 +97,7 @@ class _RelaxedStrongEmphasisSyntax extends md.InlineSyntax {
     if (after >= source.length) {
       return false;
     }
-    final String next = source.substring(after, after + 1);
+    final String next = _charAt(source, after);
     // Whitespace or punctuation after the run already makes it right-flanking.
     return !md.DelimiterRun.unicodeWhitespace.contains(next) &&
         !md.DelimiterRun.unicodePunctuationPattern.hasMatch(next);
@@ -101,7 +107,7 @@ class _RelaxedStrongEmphasisSyntax extends md.InlineSyntax {
   /// CommonMark's flanking rules (strong emphasis never allows intraword
   /// delimiters).
   static bool _canOpen(String source, int start, String first) {
-    final String? before = start == 0 ? null : source.substring(start - 1, start);
+    final String? before = start == 0 ? null : _charBefore(source, start);
     final bool precededByWhitespace = before == null || md.DelimiterRun.unicodeWhitespace.contains(before);
     final bool precededByPunctuation =
         before != null && !precededByWhitespace && md.DelimiterRun.unicodePunctuationPattern.hasMatch(before);
@@ -113,6 +119,34 @@ class _RelaxedStrongEmphasisSyntax extends md.InlineSyntax {
     final bool isRightFlanking =
         !precededByWhitespace && (!precededByPunctuation || followedByWhitespace || followedByPunctuation);
     return isLeftFlanking && (!isRightFlanking || precededByPunctuation);
+  }
+
+  /// The full code point at [index] of [s], returning the whole surrogate
+  /// pair when [index] holds the high surrogate of a non-BMP character instead
+  /// of a lone UTF-16 half.
+  static String _charAt(String s, int index) {
+    final int unit = s.codeUnitAt(index);
+    if (unit >= 0xD800 && unit <= 0xDBFF && index + 1 < s.length) {
+      final int next = s.codeUnitAt(index + 1);
+      if (next >= 0xDC00 && next <= 0xDFFF) {
+        return s.substring(index, index + 2);
+      }
+    }
+    return s.substring(index, index + 1);
+  }
+
+  /// The full code point ending at [end] of [s], returning the whole surrogate
+  /// pair when [end - 1] holds the low surrogate of a non-BMP character
+  /// instead of a lone UTF-16 half.
+  static String _charBefore(String s, int end) {
+    final int unit = s.codeUnitAt(end - 1);
+    if (unit >= 0xDC00 && unit <= 0xDFFF && end - 2 >= 0) {
+      final int prev = s.codeUnitAt(end - 2);
+      if (prev >= 0xD800 && prev <= 0xDBFF) {
+        return s.substring(end - 2, end);
+      }
+    }
+    return s.substring(end - 1, end);
   }
 
   @override

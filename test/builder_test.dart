@@ -8,12 +8,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart';
 import 'package:zuraffa_markdown/zuraffa_markdown.dart';
+import 'package:zuraffa_markdown/src/_functions_io.dart';
 
 import 'utils.dart';
 
 void main() {
   defineTests();
   defineSplitFacadeWiring();
+  defineSpanMerge195();
+  defineIssue193Guards();
 }
 
 // Facade pairing test for the builder.dart root: added with the split
@@ -35,6 +38,31 @@ void defineSplitFacadeWiring() {
 }
 
 void defineTests() {
+  group('extractTextFromElement null coalescing', () {
+    test('a nested empty element with attributes contributes no "null"', () {
+      final builder = _newExtractTextBuilder();
+      final result = builder.extractTextFromElement(
+        md.Element(
+          'a',
+          <md.Node>[
+            md.Text('foo '),
+            md.Element('a', <md.Node>[], <String, String>{'href': 'https://x.test'}),
+          ],
+          <String, String>{'href': 'https://y.test'},
+        ),
+      );
+      expect(result, 'foo ');
+    });
+
+    test('a top-level empty anchor without alt still returns null', () {
+      final builder = _newExtractTextBuilder();
+      final result = builder.extractTextFromElement(
+        md.Element('a', <md.Node>[], <String, String>{'href': 'https://y.test'}),
+      );
+      expect(result, isNull);
+    });
+  });
+
   group('MarkdownBuilder tables', () {
     testWidgets('builds one TableRow per markdown row, each with its cells', (WidgetTester tester) async {
       const String data = '|H1|H2|\n|---|---|\n|a|b|\n|c|d|';
@@ -1318,6 +1346,56 @@ void defineTests() {
     });
   });
 
+  group('MarkdownBuilder global block-tag isolation', () {
+    testWidgets('a custom block builder does not pollute unrelated Markdown widgets', (WidgetTester tester) async {
+      // First widget: registers 'em' as a block element through a custom
+      // builder — the code this task fixes appended it to the module-level
+      // list and never removed it.
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(
+            data: 'before *em* after',
+            builders: <String, MarkdownElementBuilder>{'em': _EmptyBlockBuilder()},
+          ),
+        ),
+      );
+
+      // Second widget: unrelated, no builders, distinct key — it must not
+      // inherit the block promotion the first widget leaked.
+      await tester.pumpWidget(
+        boilerplate(MarkdownBody(key: const ValueKey<String>('second'), data: 'before *em* after')),
+      );
+
+      // With the fix the second widget is one paragraph: a single RichText
+      // whose plain text keeps the inline emphasis.
+      final richTextFinder = find.descendant(of: find.byType(MarkdownBody), matching: find.byType(RichText));
+      expect(richTextFinder, findsOneWidget);
+      final RenderParagraph paragraph = tester.renderObject<RenderParagraph>(richTextFinder);
+      expect(paragraph.text.toPlainText(includeSemanticsLabels: false), 'before em after');
+    });
+
+    testWidgets('negative control: a custom block builder still treats em as a block element in its own widget', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(
+            data: 'before *em* after',
+            builders: <String, MarkdownElementBuilder>{'em': _EmptyBlockBuilder()},
+          ),
+        ),
+      );
+
+      // The custom builder still rendered the em element inside its own widget.
+      expect(find.text('EM-BLOCK'), findsOneWidget);
+      // And the tag was still treated as a block element: the paragraph is
+      // split into three blocks around it, so the marker is its own block
+      // rather than one inline run with the surrounding text
+      // ("before " / "EM-BLOCK" / " after").
+      final richTextFinder = find.descendant(of: find.byType(MarkdownBody), matching: find.byType(RichText));
+      expect(richTextFinder, findsNWidgets(3));
+    });
+  });
   group('linked image with a non-TapGestureRecognizer link recognizer', () {
     testWidgets('builds without casting the link recognizer', (WidgetTester tester) async {
       final LongPressGestureRecognizer recognizer = LongPressGestureRecognizer();
@@ -1476,4 +1554,324 @@ class _RecordingPaddingBuilder extends MarkdownPaddingBuilder {
   void visitElementBefore(md.Element element) {
     before += 1;
   }
+}
+
+/// A custom element builder that declares itself a block element and renders
+/// a marker widget, so block-vs-inline treatment is observable in a test.
+class _EmptyBlockBuilder extends MarkdownElementBuilder {
+  @override
+  bool isBlockElement() => true;
+
+  @override
+  Widget? visitElementAfterWithContext(
+    BuildContext context,
+    md.Element element,
+    TextStyle? preferredStyle,
+    TextStyle? parentStyle,
+  ) {
+    return const Text('EM-BLOCK');
+  }
+}
+
+/// Minimal delegate for direct [MarkdownBuilder.extractTextFromElement] tests:
+/// that method only walks the AST, so none of the delegate hooks is invoked.
+class _ExtractTextBuilderDelegate extends MarkdownBuilderDelegate {
+  @override
+  BuildContext get context => throw UnimplementedError('extractTextFromElement tests do not need a BuildContext');
+
+  @override
+  GestureRecognizer createLink(String text, String? href, String title) =>
+      throw UnimplementedError('extractTextFromElement tests do not create links');
+
+  @override
+  TextSpan formatText(MarkdownStyleSheet styleSheet, String code) =>
+      throw UnimplementedError('extractTextFromElement tests do not format code');
+}
+
+MarkdownBuilder _newExtractTextBuilder() => MarkdownBuilder(
+  delegate: _ExtractTextBuilderDelegate(),
+  selectable: false,
+  styleSheet: MarkdownStyleSheet(),
+  imageDirectory: '',
+  imageBuilder: null,
+  checkboxBuilder: null,
+  bulletBuilder: null,
+  builders: const <String, MarkdownElementBuilder>{},
+  paddingBuilders: const <String, MarkdownPaddingBuilder>{},
+  listItemCrossAxisAlignment: MarkdownListItemCrossAxisAlignment.baseline,
+);
+// --- Issue #195 span-merge regressions --------------------------------------
+//
+// `_getInlineSpansFromSpan` used to merge with inverted precedence
+// (`childSpan.style?.merge(span.style)` — parent winning, `null` child style
+// dropping the parent entirely), dropped nested `children` past depth 1 and
+// dropped `mouseCursor`; `_mergeSimilarTextSpans` omitted `mouseCursor` from
+// its match and from the merged span. These tests drive the real pipeline
+// (parse -> spans -> merge -> RichText) through a custom inline builder, so
+// they fail on the unfixed code and pass on the fix.
+
+/// An inline syntax emitting one `xcrafted` element for `@@crafted@@`, so a
+/// test injects a controlled [InlineSpan] tree into the real build.
+class _CraftedInlineSyntax extends md.InlineSyntax {
+  _CraftedInlineSyntax() : super(r'@@crafted@@');
+
+  @override
+  bool onMatch(md.InlineParser parser, Match match) {
+    parser.addNode(md.Element('xcrafted', <md.Node>[]));
+    return true;
+  }
+}
+
+/// An inline element builder rendering a fixed [InlineSpan] via `Text.rich`,
+/// which the builder feeds through `_mergeInlineChildren` ->
+/// `_getInlineSpansFromSpan` -> `_mergeSimilarTextSpans`.
+class _CraftedInlineBuilder extends MarkdownElementBuilder {
+  _CraftedInlineBuilder(this.span);
+
+  final InlineSpan span;
+
+  @override
+  Widget? visitElementAfterWithContext(
+    BuildContext context,
+    md.Element element,
+    TextStyle? preferredStyle,
+    TextStyle? parentStyle,
+  ) {
+    return Text.rich(span);
+  }
+}
+
+/// Every [TextSpan] carrying text, as `(text, color, mouseCursor)`, in document
+/// order (parents with children included).
+List<(String, Color?, MouseCursor?)> spansWithText(InlineSpan span) {
+  final out = <(String, Color?, MouseCursor?)>[];
+  void walk(InlineSpan current) {
+    if (current is TextSpan) {
+      if (current.text != null) out.add((current.text!, current.style?.color, current.mouseCursor));
+      for (final child in current.children ?? <InlineSpan>[]) {
+        walk(child);
+      }
+    }
+  }
+
+  walk(span);
+  return out;
+}
+
+/// The childless [TextSpan] leaves of [span], as `(text, color, mouseCursor)`,
+/// in document order.
+List<(String, Color?, MouseCursor?)> leafSpans(InlineSpan span) {
+  final out = <(String, Color?, MouseCursor?)>[];
+  void walk(InlineSpan current) {
+    if (current is TextSpan) {
+      if (current.children == null || current.children!.isEmpty) {
+        out.add((current.text ?? '', current.style?.color, current.mouseCursor));
+      } else {
+        for (final child in current.children!) {
+          walk(child);
+        }
+      }
+    }
+  }
+
+  walk(span);
+  return out;
+}
+
+/// The first [TextSpan] with [text] in [span]'s tree, or null.
+TextSpan? findSpanByText(InlineSpan span, String text) {
+  if (span is TextSpan) {
+    if (span.text == text) return span;
+    for (final child in span.children ?? <InlineSpan>[]) {
+      final found = findSpanByText(child, text);
+      if (found != null) return found;
+    }
+  }
+  return null;
+}
+
+/// The single [RichText] the crafted document renders; fails if not exactly one.
+RichText onlyRichText(WidgetTester tester) {
+  expect(find.byType(RichText), findsOneWidget);
+  return tester.widget<RichText>(find.byType(RichText));
+}
+
+void defineSpanMerge195() {
+  group('span merge regressions (#195)', () {
+    Widget craftedBody(InlineSpan span) {
+      return MarkdownBody(
+        data: '@@crafted@@',
+        extensionSet: md.ExtensionSet.none,
+        inlineSyntaxes: <md.InlineSyntax>[_CraftedInlineSyntax()],
+        builders: <String, MarkdownElementBuilder>{'xcrafted': _CraftedInlineBuilder(span)},
+      );
+    }
+
+    testWidgets('a null child style inherits the parent and a child override wins', (tester) async {
+      const red = Color(0xFFFF0000);
+      const blue = Color(0xFF0000FF);
+      final span = TextSpan(
+        style: const TextStyle(color: red),
+        children: <InlineSpan>[
+          const TextSpan(text: 'a'),
+          TextSpan(
+            text: 'b',
+            style: const TextStyle(color: blue),
+          ),
+        ],
+      );
+      await tester.pumpWidget(boilerplate(craftedBody(span)));
+      final rich = onlyRichText(tester);
+      // 'a' must be red (null child style inherits parent) and 'b' must be
+      // blue (child override wins). The inverted merge made 'a' default and
+      // 'b' red. mouseCursor is a framework default for null and is not
+      // asserted here — the mouseCursor rules are covered below.
+      expect(spansWithText(rich.text).map((s) => (s.$1, s.$2)), <(String, Color)>[('a', red), ('b', blue)]);
+    });
+
+    testWidgets('nested children past depth 1 keep their text and merged styles', (tester) async {
+      const red = Color(0xFFFF0000);
+      const blue = Color(0xFF0000FF);
+      final span = TextSpan(
+        style: const TextStyle(color: red),
+        children: <InlineSpan>[
+          TextSpan(
+            text: 'a',
+            children: <InlineSpan>[
+              TextSpan(
+                text: 'b',
+                style: const TextStyle(color: blue),
+              ),
+            ],
+          ),
+        ],
+      );
+      await tester.pumpWidget(boilerplate(craftedBody(span)));
+      final rich = onlyRichText(tester);
+      // The grandchild 'b' must survive (the old code dropped it) with blue,
+      // nested under 'a', and 'a' must carry the red parent style.
+      final a = findSpanByText(rich.text, 'a')!;
+      final b = findSpanByText(rich.text, 'b')!;
+      expect(a.style?.color, red);
+      expect(b.style?.color, blue);
+      expect(a.children, isNotNull);
+      expect(a.children!.any((c) => c is TextSpan && c.text == 'b'), isTrue);
+    });
+
+    testWidgets('adjacent spans with different mouseCursor are not merged', (tester) async {
+      final span = TextSpan(
+        children: <InlineSpan>[
+          const TextSpan(text: 'x', mouseCursor: SystemMouseCursors.precise),
+          const TextSpan(text: 'y', mouseCursor: SystemMouseCursors.help),
+        ],
+      );
+      await tester.pumpWidget(boilerplate(craftedBody(span)));
+      final rich = onlyRichText(tester);
+      // Different cursors must stay separate, each keeping its cursor; the old
+      // merge dropped the cursors and collapsed them into one span.
+      expect(leafSpans(rich.text), <(String, Color?, MouseCursor?)>[
+        ('x', null, SystemMouseCursors.precise),
+        ('y', null, SystemMouseCursors.help),
+      ]);
+    });
+
+    testWidgets('adjacent spans with identical mouseCursor merge and preserve it', (tester) async {
+      final span = TextSpan(
+        children: <InlineSpan>[
+          const TextSpan(text: 'm', mouseCursor: SystemMouseCursors.precise),
+          const TextSpan(text: 'n', mouseCursor: SystemMouseCursors.precise),
+        ],
+      );
+      await tester.pumpWidget(boilerplate(craftedBody(span)));
+      final rich = onlyRichText(tester);
+      // Identical cursors still merge, and the merged span keeps the cursor
+      // (the old merge dropped it).
+      expect(leafSpans(rich.text), <(String, Color?, MouseCursor?)>[('mn', null, SystemMouseCursors.precise)]);
+    });
+  });
+}
+// --- Issue #193: guard unchecked AST reads in MarkdownBuilder ---------------
+// Regression tests: build raw AST nodes that the old code read unchecked and
+// that threw (FormatException / TypeError / StateError) before the fix. Each
+// input goes through the default engine (empty custom-builder maps), the same
+// paths the string-based list/image/footnote tests cover.
+
+/// Minimal [MarkdownBuilderDelegate] over a live [BuildContext]. The #193
+/// inputs contain no links or code spans, so the callbacks are inert.
+class _Issue193Delegate extends MarkdownBuilderDelegate {
+  _Issue193Delegate(this._context);
+
+  final BuildContext _context;
+
+  @override
+  BuildContext get context => _context;
+
+  @override
+  GestureRecognizer createLink(String text, String? href, String title) => TapGestureRecognizer();
+
+  @override
+  TextSpan formatText(MarkdownStyleSheet styleSheet, String code) => TextSpan(text: code);
+}
+
+/// Builds [nodes] with production-default builder configuration (empty custom
+/// builder maps, so the default engine paths are exercised) and returns the
+/// produced widgets. Throws if the builder reads an AST field unchecked.
+List<Widget> _buildIssue193Nodes(BuildContext context, List<md.Node> nodes) {
+  final builder = MarkdownBuilder(
+    delegate: _Issue193Delegate(context),
+    selectable: false,
+    styleSheet: kFallbackStyle(context, null),
+    imageDirectory: null,
+    imageBuilder: null,
+    checkboxBuilder: null,
+    bulletBuilder: null,
+    builders: const {},
+    paddingBuilders: const {},
+    listItemCrossAxisAlignment: MarkdownListItemCrossAxisAlignment.baseline,
+  );
+  return builder.build(nodes);
+}
+
+void defineIssue193Guards() {
+  group('MarkdownBuilder issue #193 unchecked-AST guards', () {
+    testWidgets('ol with a non-integer start builds without throwing', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const Center(child: SizedBox.shrink())));
+      final context = tester.element(find.byType(Center));
+      final ol = md.Element('ol', <md.Node>[md.Element.text('li', 'first'), md.Element.text('li', 'second')])
+        ..attributes['start'] = 'abc';
+      final widgets = _buildIssue193Nodes(context, <md.Node>[ol]);
+      await tester.pumpWidget(boilerplate(Column(children: widgets)));
+      await tester.pump();
+      expect(find.text('first'), findsOneWidget);
+    });
+
+    testWidgets("Element.empty('li') builds without throwing", (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const Center(child: SizedBox.shrink())));
+      final context = tester.element(find.byType(Center));
+      final ul = md.Element('ul', <md.Node>[md.Element.empty('li')]);
+      final widgets = _buildIssue193Nodes(context, <md.Node>[ul]);
+      await tester.pumpWidget(boilerplate(Column(children: widgets)));
+      await tester.pump();
+      expect(widgets, isNotEmpty);
+    });
+
+    testWidgets("Element.empty('img') builds without throwing", (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const Center(child: SizedBox.shrink())));
+      final context = tester.element(find.byType(Center));
+      final widgets = _buildIssue193Nodes(context, <md.Node>[md.Element.empty('img')]);
+      await tester.pumpWidget(boilerplate(Column(children: widgets)));
+      await tester.pump();
+      expect(widgets, isNotNull);
+    });
+
+    testWidgets('empty sup as the first inline builds without throwing', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const Center(child: SizedBox.shrink())));
+      final context = tester.element(find.byType(Center));
+      final p = md.Element('p', <md.Node>[md.Element('sup', <md.Node>[])]);
+      final widgets = _buildIssue193Nodes(context, <md.Node>[p]);
+      await tester.pumpWidget(boilerplate(Column(children: widgets)));
+      await tester.pump();
+      expect(widgets, isNotNull);
+    });
+  });
 }

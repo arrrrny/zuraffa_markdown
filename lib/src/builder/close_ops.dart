@@ -53,11 +53,16 @@ mixin _CloseOps on _MarkdownBuilderBase {
         _listIndents.removeLast();
       } else if (tag == 'li') {
         if (_listIndents.isNotEmpty) {
-          if (element.children!.isEmpty) {
-            element.children!.add(md.Text(''));
+          // Guard: md.Element.empty('li') has no children list (children == null);
+          // the previous `element.children!` access threw a TypeError on it.
+          // Keep the empty-text marker when the list exists; when it does not,
+          // render a plain bullet with no content marker.
+          final List<md.Node>? liChildren = element.children;
+          if (liChildren != null && liChildren.isEmpty) {
+            liChildren.add(md.Text(''));
           }
+          final md.Node? el = (liChildren != null && liChildren.isNotEmpty) ? liChildren[0] : null;
           Widget bullet;
-          final md.Node el = element.children![0];
           if (el is md.Element && el.attributes['type'] == 'checkbox') {
             final bool val = el.attributes.containsKey('checked');
             bullet = _buildCheckbox(val);
@@ -189,18 +194,17 @@ mixin _CloseOps on _MarkdownBuilderBase {
             ..add(child);
         }
       } else if (tag == 'img') {
-        // create an image widget for this image
-        current.children.add(
-          _buildPadding(
-            padding,
-            _buildImage(
-              element.attributes['src']!,
-              element.attributes['title'],
-              element.attributes['alt'],
-              parent.style,
+        // Guard: an img with no `src` attribute (md.Element.empty('img')) must
+        // not throw; skip emitting an image widget when src is absent.
+        final String? src = element.attributes['src'];
+        if (src != null) {
+          current.children.add(
+            _buildPadding(
+              padding,
+              _buildImage(src, element.attributes['title'], element.attributes['alt'], parent.style),
             ),
-          ),
-        );
+          );
+        }
       } else if (tag == 'br') {
         current.children.add(_buildRichText(const TextSpan(text: '\n')));
       } else if (tag == 'th' || tag == 'td') {
@@ -238,25 +242,29 @@ mixin _CloseOps on _MarkdownBuilderBase {
             ..add(videoBuilder!(destination, element.attributes['title'], text == null || text.isEmpty ? null : text));
         }
       } else if (tag == 'sup') {
-        final Widget c = current.children.last;
-        final InlineSpan? inlineSpan = _getInlineSpanFromText(c);
-        final TextSpan? textSpan = inlineSpan is TextSpan ? inlineSpan : null;
-        if (textSpan != null) {
-          final Widget richText = _buildRichText(
-            TextSpan(
-              recognizer: textSpan.recognizer,
-              text: element.textContent,
-              style: textSpan.style?.copyWith(
-                fontFeatures: <FontFeature>[
-                  const FontFeature.enable('sups'),
-                  if (styleSheet.superscriptFontFeatureTag != null)
-                    FontFeature.enable(styleSheet.superscriptFontFeatureTag!),
-                ],
+        // Guard: an empty sup as the first inline has no preceding child to
+        // merge into; the previous `current.children.last` threw a StateError.
+        if (current.children.isNotEmpty) {
+          final Widget c = current.children.last;
+          final InlineSpan? inlineSpan = _getInlineSpanFromText(c);
+          final TextSpan? textSpan = inlineSpan is TextSpan ? inlineSpan : null;
+          if (textSpan != null) {
+            final Widget richText = _buildRichText(
+              TextSpan(
+                recognizer: textSpan.recognizer,
+                text: element.textContent,
+                style: textSpan.style?.copyWith(
+                  fontFeatures: <FontFeature>[
+                    const FontFeature.enable('sups'),
+                    if (styleSheet.superscriptFontFeatureTag != null)
+                      FontFeature.enable(styleSheet.superscriptFontFeatureTag!),
+                  ],
+                ),
               ),
-            ),
-          );
-          current.children.removeLast();
-          current.children.add(richText);
+            );
+            current.children.removeLast();
+            current.children.add(richText);
+          }
         }
       }
 
