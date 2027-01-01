@@ -59,9 +59,7 @@ void defineTests() {
       expect(delegate.getSelectedContent()!.plainText, 'a b');
     });
 
-    testWidgets('an empty stacked selectable is skipped, not emitted as a blank line', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('an empty stacked selectable is skipped, not emitted as a blank line', (WidgetTester tester) async {
       final NewlineJoiningSelectionDelegate delegate = await joined(tester, <_FakeSelectable>[
         _FakeSelectable('a', const <Rect>[Rect.fromLTWH(0, 0, 10, 20)]),
         _FakeSelectable('', const <Rect>[Rect.fromLTWH(0, 25, 10, 20)]),
@@ -71,9 +69,7 @@ void defineTests() {
       expect(delegate.getSelectedContent()!.plainText, 'a\n\nb');
     });
 
-    testWidgets('an empty horizontal selectable emits no extra space', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('an empty horizontal selectable emits no extra space', (WidgetTester tester) async {
       final NewlineJoiningSelectionDelegate delegate = await joined(tester, <_FakeSelectable>[
         _FakeSelectable('a', const <Rect>[Rect.fromLTWH(0, 0, 10, 20)]),
         _FakeSelectable('', const <Rect>[Rect.fromLTWH(10, 0, 1, 20)]),
