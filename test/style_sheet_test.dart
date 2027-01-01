@@ -277,18 +277,14 @@ void defineTests() {
 
     testWidgets('tableScrollbarThumbVisibility survives copyWith and merge', (WidgetTester tester) async {
       final ThemeData theme = ThemeData.light().copyWith(textTheme: textTheme);
-      final MarkdownStyleSheet style = MarkdownStyleSheet.fromTheme(theme).copyWith(
-        tableScrollbarThumbVisibility: true,
-      );
+      final MarkdownStyleSheet style = MarkdownStyleSheet.fromTheme(theme)
+          .copyWith(tableScrollbarThumbVisibility: true);
 
       expect(style.tableScrollbarThumbVisibility, isTrue);
       // copyWith on an unrelated field must not wipe the flag.
       expect(style.copyWith(blockSpacing: 12).tableScrollbarThumbVisibility, isTrue);
       // merge with a sheet that does not set the flag must keep it.
-      expect(
-        style.merge(MarkdownStyleSheet(p: const TextStyle(fontSize: 16))).tableScrollbarThumbVisibility,
-        isTrue,
-      );
+      expect(style.merge(MarkdownStyleSheet(p: const TextStyle(fontSize: 16))).tableScrollbarThumbVisibility, isTrue);
     });
 
     testWidgets('tableScrollbarThumbVisibility participates in equality', (WidgetTester tester) async {
