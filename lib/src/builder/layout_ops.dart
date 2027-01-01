@@ -47,7 +47,7 @@ mixin _LayoutOps on _MarkdownBuilderBase {
       final TextPainter painter = TextPainter(
         text: TextSpan(text: ' ', style: styleSheet.p),
         textDirection: Directionality.maybeOf(delegate.context) ?? TextDirection.ltr,
-        textScaler: MediaQuery.maybeTextScalerOf(delegate.context) ?? TextScaler.noScaling,
+        textScaler: styleSheet.textScaler ?? MediaQuery.maybeTextScalerOf(delegate.context) ?? TextScaler.noScaling,
       )..layout();
       final double height = painter.height;
       painter.dispose();

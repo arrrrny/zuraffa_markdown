@@ -342,6 +342,42 @@ void defineTests() {
       expect(gapBetween(tester, 'a', 'b') - separator, moreOrLessEquals(2 * lineHeight(tester, 'a'), epsilon: 0.01));
     });
 
+    testWidgets('preserved blank line honors styleSheet.textScaler', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        boilerplate(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(1.0)),
+            child: MarkdownBody(
+              data: 'a\n\n\nb',
+              styleSheet: MarkdownStyleSheet(
+                blockSpacing: 0,
+                p: const TextStyle(fontSize: 10),
+                textScaler: const TextScaler.linear(3.0),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final Finder paragraphA = paragraph('a');
+      final double aBottom = tester.getBottomLeft(paragraphA).dy;
+      final double bTop = tester.getTopLeft(paragraph('b')).dy;
+
+      Finder? blankLine;
+      for (int i = 0; i < find.byType(SizedBox).evaluate().length; i++) {
+        final Finder candidate = find.byType(SizedBox).at(i);
+        if (tester.getTopLeft(candidate).dy >= aBottom - 1 && tester.getTopLeft(candidate).dy < bTop) {
+          blankLine = candidate;
+          break;
+        }
+      }
+      expect(blankLine, isNotNull, reason: 'expected a blank-line SizedBox between the paragraphs');
+
+      final double blankLineHeight = tester.getSize(blankLine!).height;
+      final double renderedLineHeight = tester.getSize(paragraphA).height;
+      expect(blankLineHeight, moreOrLessEquals(renderedLineHeight, epsilon: 1.0));
+    });
+
     testWidgets('blank lines inside a fenced code block are untouched', (WidgetTester tester) async {
       const String data = '```\na\n\n\nb\n```';
       await tester.pumpWidget(boilerplate(const MarkdownBody(data: data)));
