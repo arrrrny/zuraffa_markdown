@@ -237,9 +237,8 @@ void defineTests() {
     });
 
     test('merge is null-safe on a sparse receiver (p on both sides)', () {
-      final MarkdownStyleSheet merged = MarkdownStyleSheet(
-        p: const TextStyle(fontSize: 12),
-      ).merge(MarkdownStyleSheet(p: const TextStyle(color: Colors.red)));
+      final MarkdownStyleSheet merged = MarkdownStyleSheet(p: const TextStyle(fontSize: 12))
+          .merge(MarkdownStyleSheet(p: const TextStyle(color: Colors.red)));
 
       expect(merged.p!.fontSize, 12);
       expect(merged.p!.color, Colors.red);
