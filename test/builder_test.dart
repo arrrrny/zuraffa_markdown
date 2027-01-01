@@ -1318,9 +1318,7 @@ void defineTests() {
   });
 
   group('MarkdownBuilder global block-tag isolation', () {
-    testWidgets('a custom block builder does not pollute unrelated Markdown widgets', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('a custom block builder does not pollute unrelated Markdown widgets', (WidgetTester tester) async {
       // First widget: registers 'em' as a block element through a custom
       // builder — the code this task fixes appended it to the module-level
       // list and never removed it.
@@ -1336,17 +1334,12 @@ void defineTests() {
       // Second widget: unrelated, no builders, distinct key — it must not
       // inherit the block promotion the first widget leaked.
       await tester.pumpWidget(
-        boilerplate(
-          MarkdownBody(key: const ValueKey<String>('second'), data: 'before *em* after'),
-        ),
+        boilerplate(MarkdownBody(key: const ValueKey<String>('second'), data: 'before *em* after')),
       );
 
       // With the fix the second widget is one paragraph: a single RichText
       // whose plain text keeps the inline emphasis.
-      final richTextFinder = find.descendant(
-        of: find.byType(MarkdownBody),
-        matching: find.byType(RichText),
-      );
+      final richTextFinder = find.descendant(of: find.byType(MarkdownBody), matching: find.byType(RichText));
       expect(richTextFinder, findsOneWidget);
       final RenderParagraph paragraph = tester.renderObject<RenderParagraph>(richTextFinder);
       expect(paragraph.text.toPlainText(includeSemanticsLabels: false), 'before em after');
@@ -1370,10 +1363,7 @@ void defineTests() {
       // split into three blocks around it, so the marker is its own block
       // rather than one inline run with the surrounding text
       // ("before " / "EM-BLOCK" / " after").
-      final richTextFinder = find.descendant(
-        of: find.byType(MarkdownBody),
-        matching: find.byType(RichText),
-      );
+      final richTextFinder = find.descendant(of: find.byType(MarkdownBody), matching: find.byType(RichText));
       expect(richTextFinder, findsNWidgets(3));
     });
   });
