@@ -408,6 +408,35 @@ void defineTests() {
       expect(jumps, isNotEmpty);
       expect(controller.offset, 0);
     });
+
+    testWidgets('a heading whose block mounts a frame late is not rolled back', (WidgetTester tester) async {
+      final String filler = List<String>.filled(60, 'Lorem ipsum dolor sit amet.').join('\n\n');
+      await tester.pumpWidget(
+        boilerplate(
+          Markdown(
+            builders: <String, MarkdownElementBuilder>{'blockquote': _DelayedBlockquoteBuilder()},
+            data: '[Go to the target](#target-heading)\n\n$filler\n\n> ## Target heading\n\n$filler',
+          ),
+        ),
+      );
+
+      // The target sits far below the viewport inside a blockquote and is not
+      // built until the reveal jumps toward it.
+      expect(find.textContaining('Target heading', skipOffstage: false), findsNothing);
+
+      _linkRecognizers(tester).single.onTap!();
+      await tester.pumpAndSettle();
+
+      // The heading's block mounts one frame late (its key attaches on the
+      // follow-up frame). The built-index branch must wait for that frame and
+      // not roll the offset back to the original, so the heading ends up
+      // scrolled into view.
+      expect(find.textContaining('Target heading'), findsOneWidget);
+      final Rect listRect = tester.getRect(find.byType(ListView));
+      final Rect headingRect = tester.getRect(find.textContaining('Target heading'));
+      expect(headingRect.top, greaterThanOrEqualTo(listRect.top - 0.5));
+      expect(headingRect.bottom, lessThanOrEqualTo(listRect.bottom + 0.5));
+    });
   });
 }
 
@@ -451,6 +480,54 @@ class _SwallowedHeadingBuilder extends MarkdownElementBuilder {
     Widget? child,
   ) {
     return const SizedBox(height: 40);
+  }
+}
+
+/// Wraps [child] and mounts it one layout pass after the block is built, so a
+/// heading inside delays its key attach by one frame while staying anchored.
+class _DelayedFrame extends StatefulWidget {
+  const _DelayedFrame({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_DelayedFrame> createState() => _DelayedFrameState();
+}
+
+class _DelayedFrameState extends State<_DelayedFrame> {
+  bool _shown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      setState(() => _shown = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => _shown ? widget.child : const SizedBox.shrink();
+}
+
+class _DelayedBlockquoteBuilder extends MarkdownElementBuilder {
+  @override
+  bool isBlockElement() => true;
+
+  @override
+  Widget? visitElementAfterWithContextAndChild(
+    BuildContext context,
+    md.Element element,
+    TextStyle? preferredStyle,
+    TextStyle? parentStyle,
+    Widget? child,
+  ) {
+    if (child == null) {
+      return null;
+    }
+    return _DelayedFrame(child: child);
   }
 }
 
