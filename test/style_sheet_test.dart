@@ -236,6 +236,22 @@ void defineTests() {
       expect(merged.blockquote!.color, theme.textTheme.bodyMedium!.color);
     });
 
+    test('merge is null-safe on a sparse receiver (p on both sides)', () {
+      final MarkdownStyleSheet merged = MarkdownStyleSheet(p: const TextStyle(fontSize: 12))
+          .merge(MarkdownStyleSheet(p: const TextStyle(color: Colors.red)));
+
+      expect(merged.p!.fontSize, 12);
+      expect(merged.p!.color, Colors.red);
+    });
+
+    test('merge is null-safe on a fully sparse receiver', () {
+      final MarkdownStyleSheet merged = MarkdownStyleSheet().merge(
+        MarkdownStyleSheet(a: const TextStyle(color: Colors.blue)),
+      );
+
+      expect(merged.a?.color, Colors.blue);
+    });
+
     testWidgets('strutStyle survives copyWith and merge', (WidgetTester tester) async {
       final ThemeData theme = ThemeData.light().copyWith(textTheme: textTheme);
       final MarkdownStyleSheet style = MarkdownStyleSheet.fromTheme(theme);

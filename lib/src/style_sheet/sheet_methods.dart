@@ -281,6 +281,8 @@ int _hashCode(MarkdownStyleSheet s) {
   ]);
 }
 
+TextStyle? _mergeStyle(TextStyle? base, TextStyle? overlay) => base == null ? overlay : base.merge(overlay);
+
 /// The body of [MarkdownStyleSheet.merge]: merges [other] into [sheet].
 /// Extracted so the class stays under the repository's 600-LOC ceiling;
 /// behavior is identical.
@@ -291,38 +293,38 @@ MarkdownStyleSheet _mergeImpl(MarkdownStyleSheet sheet, MarkdownStyleSheet? othe
     return sheet;
   }
   return sheet.copyWith(
-    a: sheet.a!.merge(other.a),
-    p: sheet.p!.merge(other.p),
+    a: _mergeStyle(sheet.a, other.a),
+    p: _mergeStyle(sheet.p, other.p),
     pPadding: other.pPadding,
-    code: sheet.code!.merge(other.code),
-    h1: sheet.h1!.merge(other.h1),
+    code: _mergeStyle(sheet.code, other.code),
+    h1: _mergeStyle(sheet.h1, other.h1),
     h1Padding: other.h1Padding,
-    h2: sheet.h2!.merge(other.h2),
+    h2: _mergeStyle(sheet.h2, other.h2),
     h2Padding: other.h2Padding,
-    h3: sheet.h3!.merge(other.h3),
+    h3: _mergeStyle(sheet.h3, other.h3),
     h3Padding: other.h3Padding,
-    h4: sheet.h4!.merge(other.h4),
+    h4: _mergeStyle(sheet.h4, other.h4),
     h4Padding: other.h4Padding,
-    h5: sheet.h5!.merge(other.h5),
+    h5: _mergeStyle(sheet.h5, other.h5),
     h5Padding: other.h5Padding,
-    h6: sheet.h6!.merge(other.h6),
+    h6: _mergeStyle(sheet.h6, other.h6),
     h6Padding: other.h6Padding,
-    em: sheet.em!.merge(other.em),
-    strong: sheet.strong!.merge(other.strong),
-    del: sheet.del!.merge(other.del),
-    blockquote: sheet.blockquote!.merge(other.blockquote),
-    img: sheet.img!.merge(other.img),
-    checkbox: sheet.checkbox!.merge(other.checkbox),
+    em: _mergeStyle(sheet.em, other.em),
+    strong: _mergeStyle(sheet.strong, other.strong),
+    del: _mergeStyle(sheet.del, other.del),
+    blockquote: _mergeStyle(sheet.blockquote, other.blockquote),
+    img: _mergeStyle(sheet.img, other.img),
+    checkbox: _mergeStyle(sheet.checkbox, other.checkbox),
     blockSpacing: other.blockSpacing,
     blockSpacingByTag: other.blockSpacingByTag,
     listIndent: other.listIndent,
-    listBullet: sheet.listBullet!.merge(other.listBullet),
+    listBullet: _mergeStyle(sheet.listBullet, other.listBullet),
     listBulletPadding: other.listBulletPadding,
     listBulletTextAlign: other.listBulletTextAlign,
     listSpacing: other.listSpacing,
     listPadding: other.listPadding,
-    tableHead: sheet.tableHead!.merge(other.tableHead),
-    tableBody: sheet.tableBody!.merge(other.tableBody),
+    tableHead: _mergeStyle(sheet.tableHead, other.tableHead),
+    tableBody: _mergeStyle(sheet.tableBody, other.tableBody),
     tableHeadAlign: other.tableHeadAlign,
     tablePadding: other.tablePadding,
     tableBorder: other.tableBorder,
