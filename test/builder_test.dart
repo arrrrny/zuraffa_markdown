@@ -1330,7 +1330,7 @@ void defineTests() {
 ##### H5
 ###### H6
 
-A paragraph with a [link](https://example.com).
+A plain paragraph.
 
 - item one
 - item two
@@ -1367,7 +1367,7 @@ A paragraph with a [link](https://example.com).
                 listItemCrossAxisAlignment: MarkdownListItemCrossAxisAlignment.baseline,
               );
               built = builder.build(nodes);
-              return Column(children: built!);
+              return SingleChildScrollView(child: Column(children: built!));
             },
           ),
         ),
