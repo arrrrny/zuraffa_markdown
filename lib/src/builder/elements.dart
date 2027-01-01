@@ -1,6 +1,6 @@
 part of '../builder.dart';
 
-final List<String> _kBlockTags = <String>[
+const Set<String> _kBlockTags = <String>{
   'p',
   'h1',
   'h2',
@@ -19,7 +19,7 @@ final List<String> _kBlockTags = <String>[
   'tbody',
   'tr',
   'section',
-];
+};
 
 const List<String> _kListTags = <String>['ul', 'ol'];
 
@@ -28,8 +28,6 @@ const List<String> _kListTags = <String>['ul', 'ol'];
 /// The builder never renders it as a block: it adds exactly one line of empty
 /// space at the element's position, before the next block's separator.
 const String _kBlankLineTag = 'blankline';
-
-bool _isBlockTag(String? tag) => _kBlockTags.contains(tag);
 
 bool _isListTag(String tag) => _kListTags.contains(tag);
 

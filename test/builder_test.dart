@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart';
 import 'package:zuraffa_markdown/zuraffa_markdown.dart';
+import 'package:zuraffa_markdown/src/_functions_io.dart';
 
 import 'utils.dart';
 
@@ -15,6 +16,7 @@ void main() {
   defineTests();
   defineSplitFacadeWiring();
   defineSpanMerge195();
+  defineIssue193Guards();
 }
 
 // Facade pairing test for the builder.dart root: added with the split
@@ -1410,6 +1412,57 @@ A plain paragraph.
       expect(find.text('cell-b'), findsOneWidget);
     });
   });
+
+  group('MarkdownBuilder global block-tag isolation', () {
+    testWidgets('a custom block builder does not pollute unrelated Markdown widgets', (WidgetTester tester) async {
+      // First widget: registers 'em' as a block element through a custom
+      // builder — the code this task fixes appended it to the module-level
+      // list and never removed it.
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(
+            data: 'before *em* after',
+            builders: <String, MarkdownElementBuilder>{'em': _EmptyBlockBuilder()},
+          ),
+        ),
+      );
+
+      // Second widget: unrelated, no builders, distinct key — it must not
+      // inherit the block promotion the first widget leaked.
+      await tester.pumpWidget(
+        boilerplate(MarkdownBody(key: const ValueKey<String>('second'), data: 'before *em* after')),
+      );
+
+      // With the fix the second widget is one paragraph: a single RichText
+      // whose plain text keeps the inline emphasis.
+      final richTextFinder = find.descendant(of: find.byType(MarkdownBody), matching: find.byType(RichText));
+      expect(richTextFinder, findsOneWidget);
+      final RenderParagraph paragraph = tester.renderObject<RenderParagraph>(richTextFinder);
+      expect(paragraph.text.toPlainText(includeSemanticsLabels: false), 'before em after');
+    });
+
+    testWidgets('negative control: a custom block builder still treats em as a block element in its own widget', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(
+            data: 'before *em* after',
+            builders: <String, MarkdownElementBuilder>{'em': _EmptyBlockBuilder()},
+          ),
+        ),
+      );
+
+      // The custom builder still rendered the em element inside its own widget.
+      expect(find.text('EM-BLOCK'), findsOneWidget);
+      // And the tag was still treated as a block element: the paragraph is
+      // split into three blocks around it, so the marker is its own block
+      // rather than one inline run with the surrounding text
+      // ("before " / "EM-BLOCK" / " after").
+      final richTextFinder = find.descendant(of: find.byType(MarkdownBody), matching: find.byType(RichText));
+      expect(richTextFinder, findsNWidgets(3));
+    });
+  });
 }
 
 class _UnknownContainerSyntax extends md.BlockSyntax {
@@ -1524,6 +1577,24 @@ class _SparseSheetDelegate implements MarkdownBuilderDelegate {
   @override
   TextSpan formatText(MarkdownStyleSheet styleSheet, String code) => TextSpan(text: code, style: styleSheet.code);
 }
+
+/// A custom element builder that declares itself a block element and renders
+/// a marker widget, so block-vs-inline treatment is observable in a test.
+class _EmptyBlockBuilder extends MarkdownElementBuilder {
+  @override
+  bool isBlockElement() => true;
+
+  @override
+  Widget? visitElementAfterWithContext(
+    BuildContext context,
+    md.Element element,
+    TextStyle? preferredStyle,
+    TextStyle? parentStyle,
+  ) {
+    return const Text('EM-BLOCK');
+  }
+}
+
 /// Minimal delegate for direct [MarkdownBuilder.extractTextFromElement] tests:
 /// that method only walks the AST, so none of the delegate hooks is invoked.
 class _ExtractTextBuilderDelegate extends MarkdownBuilderDelegate {
@@ -1738,6 +1809,91 @@ void defineSpanMerge195() {
       // Identical cursors still merge, and the merged span keeps the cursor
       // (the old merge dropped it).
       expect(leafSpans(rich.text), <(String, Color?, MouseCursor?)>[('mn', null, SystemMouseCursors.precise)]);
+    });
+  });
+}
+// --- Issue #193: guard unchecked AST reads in MarkdownBuilder ---------------
+// Regression tests: build raw AST nodes that the old code read unchecked and
+// that threw (FormatException / TypeError / StateError) before the fix. Each
+// input goes through the default engine (empty custom-builder maps), the same
+// paths the string-based list/image/footnote tests cover.
+
+/// Minimal [MarkdownBuilderDelegate] over a live [BuildContext]. The #193
+/// inputs contain no links or code spans, so the callbacks are inert.
+class _Issue193Delegate extends MarkdownBuilderDelegate {
+  _Issue193Delegate(this._context);
+
+  final BuildContext _context;
+
+  @override
+  BuildContext get context => _context;
+
+  @override
+  GestureRecognizer createLink(String text, String? href, String title) => TapGestureRecognizer();
+
+  @override
+  TextSpan formatText(MarkdownStyleSheet styleSheet, String code) => TextSpan(text: code);
+}
+
+/// Builds [nodes] with production-default builder configuration (empty custom
+/// builder maps, so the default engine paths are exercised) and returns the
+/// produced widgets. Throws if the builder reads an AST field unchecked.
+List<Widget> _buildIssue193Nodes(BuildContext context, List<md.Node> nodes) {
+  final builder = MarkdownBuilder(
+    delegate: _Issue193Delegate(context),
+    selectable: false,
+    styleSheet: kFallbackStyle(context, null),
+    imageDirectory: null,
+    imageBuilder: null,
+    checkboxBuilder: null,
+    bulletBuilder: null,
+    builders: const {},
+    paddingBuilders: const {},
+    listItemCrossAxisAlignment: MarkdownListItemCrossAxisAlignment.baseline,
+  );
+  return builder.build(nodes);
+}
+
+void defineIssue193Guards() {
+  group('MarkdownBuilder issue #193 unchecked-AST guards', () {
+    testWidgets('ol with a non-integer start builds without throwing', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const Center(child: SizedBox.shrink())));
+      final context = tester.element(find.byType(Center));
+      final ol = md.Element('ol', <md.Node>[md.Element.text('li', 'first'), md.Element.text('li', 'second')])
+        ..attributes['start'] = 'abc';
+      final widgets = _buildIssue193Nodes(context, <md.Node>[ol]);
+      await tester.pumpWidget(boilerplate(Column(children: widgets)));
+      await tester.pump();
+      expect(find.text('first'), findsOneWidget);
+    });
+
+    testWidgets("Element.empty('li') builds without throwing", (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const Center(child: SizedBox.shrink())));
+      final context = tester.element(find.byType(Center));
+      final ul = md.Element('ul', <md.Node>[md.Element.empty('li')]);
+      final widgets = _buildIssue193Nodes(context, <md.Node>[ul]);
+      await tester.pumpWidget(boilerplate(Column(children: widgets)));
+      await tester.pump();
+      expect(widgets, isNotEmpty);
+    });
+
+    testWidgets("Element.empty('img') builds without throwing", (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const Center(child: SizedBox.shrink())));
+      final context = tester.element(find.byType(Center));
+      final widgets = _buildIssue193Nodes(context, <md.Node>[md.Element.empty('img')]);
+      await tester.pumpWidget(boilerplate(Column(children: widgets)));
+      await tester.pump();
+      expect(widgets, isNotNull);
+    });
+
+    testWidgets('empty sup as the first inline builds without throwing', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const Center(child: SizedBox.shrink())));
+      final context = tester.element(find.byType(Center));
+      final p = md.Element('p', <md.Node>[md.Element('sup', <md.Node>[])]);
+      final widgets = _buildIssue193Nodes(context, <md.Node>[p]);
+      await tester.pumpWidget(boilerplate(Column(children: widgets)));
+      await tester.pump();
+      expect(widgets, isNotNull);
     });
   });
 }

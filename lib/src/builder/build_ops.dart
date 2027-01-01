@@ -22,12 +22,6 @@ mixin _BuildOps on _MarkdownBuilderBase {
     _isInBlockquote = false;
     _blankLineHeight = null;
 
-    builders.forEach((String key, MarkdownElementBuilder value) {
-      if (value.isBlockElement()) {
-        _kBlockTags.add(key);
-      }
-    });
-
     _blocks.add(_BlockElement(null));
 
     for (final md.Node node in nodes) {
@@ -112,8 +106,12 @@ mixin _BuildOps on _MarkdownBuilderBase {
       _blockTagStack.add(tag);
       if (_isListTag(tag)) {
         _listIndents.add(tag);
-        if (element.attributes['start'] != null) {
-          start = int.parse(element.attributes['start']!) - 1;
+        final String? startAttr = element.attributes['start'];
+        if (startAttr != null) {
+          final int? parsed = int.tryParse(startAttr);
+          if (parsed != null) {
+            start = parsed - 1;
+          }
         }
       } else if (tag == 'blockquote') {
         _isInBlockquote = true;
