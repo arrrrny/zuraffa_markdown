@@ -7,6 +7,7 @@ library;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:zuraffa_markdown/src/_functions_web.dart';
 
 void main() => defineTests();
@@ -27,6 +28,33 @@ void defineTests() {
 
       expect(widget, isA<Text>());
       expect((widget as Text).data, 'hello');
+    });
+
+    test('the default image builder resolves a root-relative image against an http imageDirectory', () {
+      final Widget widget = kDefaultImageBuilder(Uri.parse('/img.png'), 'https://localhost', null, null);
+
+      expect(widget, isA<Image>());
+      final Image image = widget as Image;
+      final NetworkImage networkImage = image.image as NetworkImage;
+      expect(networkImage.url, 'https://localhost/img.png');
+    });
+
+    test('the default image builder resolves a relative image against a subdirectory http imageDirectory', () {
+      final Widget widget = kDefaultImageBuilder(Uri.parse('img.png'), 'https://localhost/sub/', null, null);
+
+      expect(widget, isA<Image>());
+      final Image image = widget as Image;
+      final NetworkImage networkImage = image.image as NetworkImage;
+      expect(networkImage.url, 'https://localhost/sub/img.png');
+    });
+
+    test('the default image builder keeps p.join for non-http imageDirectories', () {
+      final Widget widget = kDefaultImageBuilder(Uri.parse('img.png'), 'assets', null, null);
+
+      expect(widget, isA<Image>());
+      final Image image = widget as Image;
+      final NetworkImage networkImage = image.image as NetworkImage;
+      expect(networkImage.url, p.join(p.current, 'assets/img.png'));
     });
   });
 }
