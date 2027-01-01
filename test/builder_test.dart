@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart';
 import 'package:zuraffa_markdown/zuraffa_markdown.dart';
+import 'package:zuraffa_markdown/src/_functions_io.dart';
 
 import 'utils.dart';
 
@@ -15,6 +16,7 @@ void main() {
   defineTests();
   defineSplitFacadeWiring();
   defineSpanMerge195();
+  defineIssue193Guards();
 }
 
 // Facade pairing test for the builder.dart root: added with the split
@@ -1510,6 +1512,7 @@ class _EmptyBlockBuilder extends MarkdownElementBuilder {
     return const Text('EM-BLOCK');
   }
 }
+
 /// Minimal delegate for direct [MarkdownBuilder.extractTextFromElement] tests:
 /// that method only walks the AST, so none of the delegate hooks is invoked.
 class _ExtractTextBuilderDelegate extends MarkdownBuilderDelegate {
@@ -1724,6 +1727,91 @@ void defineSpanMerge195() {
       // Identical cursors still merge, and the merged span keeps the cursor
       // (the old merge dropped it).
       expect(leafSpans(rich.text), <(String, Color?, MouseCursor?)>[('mn', null, SystemMouseCursors.precise)]);
+    });
+  });
+}
+// --- Issue #193: guard unchecked AST reads in MarkdownBuilder ---------------
+// Regression tests: build raw AST nodes that the old code read unchecked and
+// that threw (FormatException / TypeError / StateError) before the fix. Each
+// input goes through the default engine (empty custom-builder maps), the same
+// paths the string-based list/image/footnote tests cover.
+
+/// Minimal [MarkdownBuilderDelegate] over a live [BuildContext]. The #193
+/// inputs contain no links or code spans, so the callbacks are inert.
+class _Issue193Delegate extends MarkdownBuilderDelegate {
+  _Issue193Delegate(this._context);
+
+  final BuildContext _context;
+
+  @override
+  BuildContext get context => _context;
+
+  @override
+  GestureRecognizer createLink(String text, String? href, String title) => TapGestureRecognizer();
+
+  @override
+  TextSpan formatText(MarkdownStyleSheet styleSheet, String code) => TextSpan(text: code);
+}
+
+/// Builds [nodes] with production-default builder configuration (empty custom
+/// builder maps, so the default engine paths are exercised) and returns the
+/// produced widgets. Throws if the builder reads an AST field unchecked.
+List<Widget> _buildIssue193Nodes(BuildContext context, List<md.Node> nodes) {
+  final builder = MarkdownBuilder(
+    delegate: _Issue193Delegate(context),
+    selectable: false,
+    styleSheet: kFallbackStyle(context, null),
+    imageDirectory: null,
+    imageBuilder: null,
+    checkboxBuilder: null,
+    bulletBuilder: null,
+    builders: const {},
+    paddingBuilders: const {},
+    listItemCrossAxisAlignment: MarkdownListItemCrossAxisAlignment.baseline,
+  );
+  return builder.build(nodes);
+}
+
+void defineIssue193Guards() {
+  group('MarkdownBuilder issue #193 unchecked-AST guards', () {
+    testWidgets('ol with a non-integer start builds without throwing', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const Center(child: SizedBox.shrink())));
+      final context = tester.element(find.byType(Center));
+      final ol = md.Element('ol', <md.Node>[md.Element.text('li', 'first'), md.Element.text('li', 'second')])
+        ..attributes['start'] = 'abc';
+      final widgets = _buildIssue193Nodes(context, <md.Node>[ol]);
+      await tester.pumpWidget(boilerplate(Column(children: widgets)));
+      await tester.pump();
+      expect(find.text('first'), findsOneWidget);
+    });
+
+    testWidgets("Element.empty('li') builds without throwing", (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const Center(child: SizedBox.shrink())));
+      final context = tester.element(find.byType(Center));
+      final ul = md.Element('ul', <md.Node>[md.Element.empty('li')]);
+      final widgets = _buildIssue193Nodes(context, <md.Node>[ul]);
+      await tester.pumpWidget(boilerplate(Column(children: widgets)));
+      await tester.pump();
+      expect(widgets, isNotEmpty);
+    });
+
+    testWidgets("Element.empty('img') builds without throwing", (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const Center(child: SizedBox.shrink())));
+      final context = tester.element(find.byType(Center));
+      final widgets = _buildIssue193Nodes(context, <md.Node>[md.Element.empty('img')]);
+      await tester.pumpWidget(boilerplate(Column(children: widgets)));
+      await tester.pump();
+      expect(widgets, isNotNull);
+    });
+
+    testWidgets('empty sup as the first inline builds without throwing', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const Center(child: SizedBox.shrink())));
+      final context = tester.element(find.byType(Center));
+      final p = md.Element('p', <md.Node>[md.Element('sup', <md.Node>[])]);
+      final widgets = _buildIssue193Nodes(context, <md.Node>[p]);
+      await tester.pumpWidget(boilerplate(Column(children: widgets)));
+      await tester.pump();
+      expect(widgets, isNotNull);
     });
   });
 }
