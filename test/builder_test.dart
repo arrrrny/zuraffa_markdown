@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart';
 import 'package:zuraffa_markdown/zuraffa_markdown.dart';
+import 'package:zuraffa_markdown/src/_functions_io.dart';
 
 import 'utils.dart';
 
@@ -1435,12 +1436,10 @@ class _Issue193Delegate extends MarkdownBuilderDelegate {
   BuildContext get context => _context;
 
   @override
-  GestureRecognizer createLink(String text, String? href, String title) =>
-      TapGestureRecognizer();
+  GestureRecognizer createLink(String text, String? href, String title) => TapGestureRecognizer();
 
   @override
-  TextSpan formatText(MarkdownStyleSheet styleSheet, String code) =>
-      TextSpan(text: code);
+  TextSpan formatText(MarkdownStyleSheet styleSheet, String code) => TextSpan(text: code);
 }
 
 /// Builds [nodes] with production-default builder configuration (empty custom
@@ -1450,7 +1449,7 @@ List<Widget> _buildIssue193Nodes(BuildContext context, List<md.Node> nodes) {
   final builder = MarkdownBuilder(
     delegate: _Issue193Delegate(context),
     selectable: false,
-    styleSheet: MarkdownStyleSheet(),
+    styleSheet: kFallbackStyle(context, null),
     imageDirectory: null,
     imageBuilder: null,
     checkboxBuilder: null,
@@ -1464,48 +1463,42 @@ List<Widget> _buildIssue193Nodes(BuildContext context, List<md.Node> nodes) {
 
 void defineIssue193Guards() {
   group('MarkdownBuilder issue #193 unchecked-AST guards', () {
-    testWidgets('ol with a non-integer start builds without throwing',
-        (WidgetTester tester) async {
+    testWidgets('ol with a non-integer start builds without throwing', (WidgetTester tester) async {
       await tester.pumpWidget(boilerplate(const Center(child: SizedBox.shrink())));
       final context = tester.element(find.byType(Center));
-      final ol = md.Element('ol', <md.Node>[
-        md.Element.text('li', 'first'),
-        md.Element.text('li', 'second'),
-      ])..attributes['start'] = 'abc';
+      final ol = md.Element('ol', <md.Node>[md.Element.text('li', 'first'), md.Element.text('li', 'second')])
+        ..attributes['start'] = 'abc';
       final widgets = _buildIssue193Nodes(context, <md.Node>[ol]);
-      await tester.pumpWidget(Column(children: widgets));
+      await tester.pumpWidget(boilerplate(Column(children: widgets)));
       await tester.pump();
       expect(find.text('first'), findsOneWidget);
     });
 
-    testWidgets("Element.empty('li') builds without throwing",
-        (WidgetTester tester) async {
+    testWidgets("Element.empty('li') builds without throwing", (WidgetTester tester) async {
       await tester.pumpWidget(boilerplate(const Center(child: SizedBox.shrink())));
       final context = tester.element(find.byType(Center));
       final ul = md.Element('ul', <md.Node>[md.Element.empty('li')]);
       final widgets = _buildIssue193Nodes(context, <md.Node>[ul]);
-      await tester.pumpWidget(Column(children: widgets));
+      await tester.pumpWidget(boilerplate(Column(children: widgets)));
       await tester.pump();
       expect(widgets, isNotEmpty);
     });
 
-    testWidgets("Element.empty('img') builds without throwing",
-        (WidgetTester tester) async {
+    testWidgets("Element.empty('img') builds without throwing", (WidgetTester tester) async {
       await tester.pumpWidget(boilerplate(const Center(child: SizedBox.shrink())));
       final context = tester.element(find.byType(Center));
       final widgets = _buildIssue193Nodes(context, <md.Node>[md.Element.empty('img')]);
-      await tester.pumpWidget(Column(children: widgets));
+      await tester.pumpWidget(boilerplate(Column(children: widgets)));
       await tester.pump();
       expect(widgets, isNotNull);
     });
 
-    testWidgets('empty sup as the first inline builds without throwing',
-        (WidgetTester tester) async {
+    testWidgets('empty sup as the first inline builds without throwing', (WidgetTester tester) async {
       await tester.pumpWidget(boilerplate(const Center(child: SizedBox.shrink())));
       final context = tester.element(find.byType(Center));
       final p = md.Element('p', <md.Node>[md.Element('sup', <md.Node>[])]);
       final widgets = _buildIssue193Nodes(context, <md.Node>[p]);
-      await tester.pumpWidget(Column(children: widgets));
+      await tester.pumpWidget(boilerplate(Column(children: widgets)));
       await tester.pump();
       expect(widgets, isNotNull);
     });
