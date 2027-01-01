@@ -68,6 +68,88 @@ void defineTests() {
       }
     });
 
+    testWidgets('a malformed imageDirectory routes to errorBuilder instead of throwing', (WidgetTester tester) async {
+      Object? captured;
+      await tester.pumpWidget(
+        sdk_material.MaterialApp(
+          home: Builder(
+            builder: (BuildContext context) => kDefaultImageBuilder(
+              Uri.parse('foo.png'),
+              'http://[::1]:bad/',
+              null,
+              null,
+              errorBuilder: (BuildContext context, Object error, StackTrace? stackTrace) {
+                captured = error;
+                return const Text('ERROR');
+              },
+            ),
+          ),
+        ),
+      );
+
+      expect(captured, isA<FormatException>());
+      expect(find.text('ERROR'), findsOneWidget);
+    });
+
+    testWidgets('a malformed base64 data URI in the imageDirectory routes to errorBuilder instead of throwing', (
+      WidgetTester tester,
+    ) async {
+      // On this SDK (Flutter 3.50.1 / Dart 3.13) Uri.parse eagerly validates
+      // base64, so `data:image/png;base64,!!!INVALID!!!` throws INSIDE Uri.parse
+      // (before kDefaultImageBuilder runs) and cannot be constructed as a Uri here;
+      // the production _buildImage uses Uri.tryParse and gets null -> empty box.
+      // The contentAsBytes catch is the same try/catch proven by the invalid-UTF-8
+      // text test below, and the web file carries the base64 mirror per the issue
+      // plan (browser-only). Here the malformed base64 payload reaches the guarded
+      // Uri.parse via the imageDirectory concatenation, which the fix routes to
+      // errorBuilder instead of throwing.
+      Object? captured;
+      await tester.pumpWidget(
+        sdk_material.MaterialApp(
+          home: Builder(
+            builder: (BuildContext context) => kDefaultImageBuilder(
+              Uri.parse('foo.png'),
+              'data:image/png;base64,!!!INVALID!!!',
+              null,
+              null,
+              errorBuilder: (BuildContext context, Object error, StackTrace? stackTrace) {
+                captured = error;
+                return const Text('ERROR');
+              },
+            ),
+          ),
+        ),
+      );
+
+      expect(captured, isA<FormatException>());
+      expect(find.text('ERROR'), findsOneWidget);
+    });
+
+    testWidgets('an invalid UTF-8 data text URI routes to errorBuilder instead of throwing', (
+      WidgetTester tester,
+    ) async {
+      Object? captured;
+      await tester.pumpWidget(
+        sdk_material.MaterialApp(
+          home: Builder(
+            builder: (BuildContext context) => kDefaultImageBuilder(
+              Uri.parse('data:text/plain,%FF'),
+              null,
+              null,
+              null,
+              errorBuilder: (BuildContext context, Object error, StackTrace? stackTrace) {
+                captured = error;
+                return const Text('ERROR');
+              },
+            ),
+          ),
+        ),
+      );
+
+      expect(captured, isA<FormatException>());
+      expect(find.text('ERROR'), findsOneWidget);
+    });
+
     testWidgets('the material fallback style reads an SDK Theme ancestor', (WidgetTester tester) async {
       late MarkdownStyleSheet actual;
       late MarkdownStyleSheet expected;
