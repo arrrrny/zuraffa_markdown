@@ -100,7 +100,23 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
           oldWidget.extensionSet ?? md.ExtensionSet.gitHubFlavored,
         ) ||
         !listEquals(widget.blockSyntaxes, oldWidget.blockSyntaxes) ||
-        !listEquals(widget.inlineSyntaxes, oldWidget.inlineSyntaxes)) {
+        !listEquals(widget.inlineSyntaxes, oldWidget.inlineSyntaxes) ||
+        widget.styleSheetTheme != oldWidget.styleSheetTheme ||
+        widget.syntaxHighlighter != oldWidget.syntaxHighlighter ||
+        widget.softLineBreak != oldWidget.softLineBreak ||
+        widget.fitContent != oldWidget.fitContent ||
+        widget.listItemCrossAxisAlignment != oldWidget.listItemCrossAxisAlignment ||
+        widget.imageDirectory != oldWidget.imageDirectory ||
+        widget.imageBuilder != oldWidget.imageBuilder ||
+        widget.imageErrorBuilder != oldWidget.imageErrorBuilder ||
+        widget.videoBuilder != oldWidget.videoBuilder ||
+        widget.checkboxBuilder != oldWidget.checkboxBuilder ||
+        widget.bulletBuilder != oldWidget.bulletBuilder ||
+        !mapEquals(widget.builders, oldWidget.builders) ||
+        !mapEquals(widget.paddingBuilders, oldWidget.paddingBuilders) ||
+        (widget.onTapLink != null) != (oldWidget.onTapLink != null) ||
+        widget.onTapText != oldWidget.onTapText ||
+        widget.onSelectionChanged != oldWidget.onSelectionChanged) {
       _parseMarkdown();
     }
     if (_needsSelectionDelegate != (oldWidget.joinSelectedBlocks || oldWidget.selectable)) {
