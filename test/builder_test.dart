@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:markdown/markdown.dart' as md;
@@ -1316,6 +1317,67 @@ void defineTests() {
       expect(taps, hasLength(1));
     });
   });
+
+  group('linked image with a non-TapGestureRecognizer link recognizer', () {
+    testWidgets('builds without casting the link recognizer', (WidgetTester tester) async {
+      final LongPressGestureRecognizer recognizer = LongPressGestureRecognizer();
+      addTearDown(recognizer.dispose);
+
+      late List<Widget> built = <Widget>[];
+      await tester.pumpWidget(
+        Builder(
+          builder: (BuildContext ctx) {
+            // Mirror what the Markdown widget does: a theme-derived fallback
+            // sheet merged with an empty override, so the paddings the layout
+            // path dereferences are non-null.
+            final MarkdownStyleSheet styleSheet = MarkdownStyleSheet.fromTheme(Theme.of(ctx))
+                .merge(MarkdownStyleSheet());
+            final MarkdownBuilder builder = MarkdownBuilder(
+              delegate: _LongPressDelegate(context: ctx, recognizer: recognizer),
+              selectable: false,
+              styleSheet: styleSheet,
+              imageDirectory: null,
+              imageBuilder: null,
+              checkboxBuilder: null,
+              bulletBuilder: null,
+              builders: <String, MarkdownElementBuilder>{},
+              paddingBuilders: <String, MarkdownPaddingBuilder>{},
+              listItemCrossAxisAlignment: MarkdownListItemCrossAxisAlignment.baseline,
+            );
+            built = builder.build(<md.Node>[
+              md.Element('p', <md.Node>[
+                md.Element(
+                  'a',
+                  <md.Node>[
+                    md.Element.empty('img', <String, String>{'src': 'https://example.com/a.png'}),
+                  ],
+                  <String, String>{'href': 'https://example.com'},
+                ),
+              ]),
+            ]);
+            return const SizedBox.shrink();
+          },
+        ),
+      );
+
+      expect(built, isNotEmpty);
+    });
+  });
+}
+
+class _LongPressDelegate extends MarkdownBuilderDelegate {
+  _LongPressDelegate({required this.context, required this.recognizer});
+
+  @override
+  final BuildContext context;
+
+  final LongPressGestureRecognizer recognizer;
+
+  @override
+  GestureRecognizer createLink(String text, String? href, String title) => recognizer;
+
+  @override
+  TextSpan formatText(MarkdownStyleSheet styleSheet, String code) => TextSpan(text: code);
 }
 
 class _UnknownContainerSyntax extends md.BlockSyntax {
