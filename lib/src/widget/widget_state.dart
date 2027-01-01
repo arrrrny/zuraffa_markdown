@@ -112,8 +112,6 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
         widget.videoBuilder != oldWidget.videoBuilder ||
         widget.checkboxBuilder != oldWidget.checkboxBuilder ||
         widget.bulletBuilder != oldWidget.bulletBuilder ||
-        !mapEquals(widget.builders, oldWidget.builders) ||
-        !mapEquals(widget.paddingBuilders, oldWidget.paddingBuilders) ||
         (widget.onTapLink != null) != (oldWidget.onTapLink != null) ||
         widget.onTapText != oldWidget.onTapText ||
         widget.onSelectionChanged != oldWidget.onSelectionChanged) {
