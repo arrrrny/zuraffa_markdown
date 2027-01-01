@@ -68,12 +68,15 @@ void defineTests() {
 
     testWidgets('an equal-content syntax list does not re-parse the document', (WidgetTester tester) async {
       final _CountingInlineSyntax syntax = _CountingInlineSyntax();
+      // Shared builder instance: the builders map must be content-equal across
+      // pumps so the assertion isolates the inlineSyntaxes list, not builder churn.
+      final _SubscriptBuilder subscriptBuilder = _SubscriptBuilder();
       Widget build(List<md.InlineSyntax> syntaxes) => boilerplate(
         MarkdownBody(
           data: 'H_2O',
           extensionSet: md.ExtensionSet.none,
           inlineSyntaxes: syntaxes,
-          builders: <String, MarkdownElementBuilder>{'sub': _SubscriptBuilder()},
+          builders: <String, MarkdownElementBuilder>{'sub': subscriptBuilder},
         ),
       );
 
@@ -86,12 +89,15 @@ void defineTests() {
 
     testWidgets('an equal-content extension set does not re-parse the document', (WidgetTester tester) async {
       final _CountingInlineSyntax syntax = _CountingInlineSyntax();
+      // Shared builder instance: keeps the builders map content-equal across
+      // pumps so the assertion isolates the extension set, not builder churn.
+      final _SubscriptBuilder subscriptBuilder = _SubscriptBuilder();
       md.ExtensionSet buildSet() => md.ExtensionSet(md.ExtensionSet.none.blockSyntaxes, <md.InlineSyntax>[syntax]);
       Widget build(md.ExtensionSet extensionSet) => boilerplate(
         MarkdownBody(
           data: 'H_2O',
           extensionSet: extensionSet,
-          builders: <String, MarkdownElementBuilder>{'sub': _SubscriptBuilder()},
+          builders: <String, MarkdownElementBuilder>{'sub': subscriptBuilder},
         ),
       );
 
