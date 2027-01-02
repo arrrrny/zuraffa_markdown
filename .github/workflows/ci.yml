@@ -35,6 +35,12 @@ jobs:
     if: github.event.action != 'closed'
     name: Repo gates
     runs-on: ubuntu-latest
+    # Per-job/per-step ceiling for the slow coverage floor (issue #183): the
+    # suite legitimately exceeds zuraffa_ci's 2700s default per-step cap under
+    # concurrent host load. 90 min == the `# gate-timeout: 5400` declared in
+    # scripts/local_ci.sh. The coverage floor still fails closed — only the
+    # time ceiling is raised, not the bar.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
