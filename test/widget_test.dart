@@ -444,6 +444,130 @@ void defineTests() {
     });
   });
 
+  group('Widget input changes re-parse (regression #188)', () {
+    // didUpdateWidget must re-parse when ANY builder-consumed input changes,
+    // not just the inputs it currently compares. Each test rebuilds the same
+    // tree with no key so the update flows through didUpdateWidget; on the
+    // unfixed tree the stale output is observable.
+
+    testWidgets('onTapLink null -> non-null adds the 48px link tap target', (WidgetTester tester) async {
+      int tapTargets() => tester
+          .widgetList<ConstrainedBox>(find.byType(ConstrainedBox))
+          .where((b) => b.constraints.minWidth == 48 && b.constraints.minHeight == 48)
+          .length;
+
+      await tester.pumpWidget(boilerplate(const MarkdownBody(data: '[click](https://example.com)')));
+      expect(tapTargets(), 0);
+
+      await tester.pumpWidget(
+        boilerplate(
+          MarkdownBody(data: '[click](https://example.com)', onTapLink: (String text, String? href, String title) {}),
+        ),
+      );
+      expect(tapTargets(), 1, reason: 'a non-null onTapLink must re-parse and add the 48px tap target');
+    });
+
+    testWidgets('swapping syntaxHighlighter without a key re-parses the code', (WidgetTester tester) async {
+      final _RecordingHighlighter first = _RecordingHighlighter();
+      final _RecordingHighlighter second = _RecordingHighlighter();
+      await tester.pumpWidget(boilerplate(MarkdownBody(data: '```\ncode\n```', syntaxHighlighter: first)));
+      expect(first.sources, contains('code'));
+
+      await tester.pumpWidget(boilerplate(MarkdownBody(data: '```\ncode\n```', syntaxHighlighter: second)));
+      expect(second.sources, contains('code'), reason: 'a new syntaxHighlighter must re-parse and format with it');
+    });
+
+    testWidgets('switching styleSheetTheme without a key re-parses the heading style', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        boilerplate(MarkdownBody(data: '# Head', styleSheetTheme: MarkdownStyleSheetBaseTheme.material)),
+      );
+      final TextStyle? before = _styleForText(tester, 'Head');
+
+      await tester.pumpWidget(
+        boilerplate(MarkdownBody(data: '# Head', styleSheetTheme: MarkdownStyleSheetBaseTheme.cupertino)),
+      );
+      expect(
+        _styleForText(tester, 'Head'),
+        isNot(equals(before)),
+        reason: 'a new styleSheetTheme must re-parse with the new fallback styles',
+      );
+    });
+
+    testWidgets('swapping softLineBreak without a key re-parses the soft break', (WidgetTester tester) async {
+      Future<String> plain() async {
+        final RichText rich = tester.widget<RichText>(find.byType(RichText).first);
+        return rich.text.toPlainText(includeSemanticsLabels: false);
+      }
+
+      // A leading space after the soft break is stripped when false and kept
+      // when true — a real behavioural split, not a mask.
+      await tester.pumpWidget(boilerplate(MarkdownBody(data: 'a\n b', softLineBreak: false)));
+      expect(await plain(), 'a\nb');
+
+      await tester.pumpWidget(boilerplate(MarkdownBody(data: 'a\n b', softLineBreak: true)));
+      expect(await plain(), 'a\n b', reason: 'a new softLineBreak must re-parse');
+    });
+
+    testWidgets('swapping builders without a key re-parses with the new builder', (WidgetTester tester) async {
+      final _CountingBuilder first = _CountingBuilder();
+      final _CountingBuilder second = _CountingBuilder();
+      await tester.pumpWidget(
+        boilerplate(MarkdownBody(data: '*hi*', builders: <String, MarkdownElementBuilder>{'em': first})),
+      );
+      expect(first.count, 1);
+
+      await tester.pumpWidget(
+        boilerplate(MarkdownBody(data: '*hi*', builders: <String, MarkdownElementBuilder>{'em': second})),
+      );
+      expect(second.count, 1, reason: 'a new builders map must re-parse with the new builder');
+    });
+
+    testWidgets('swapping paddingBuilders without a key re-parses with the new padding', (WidgetTester tester) async {
+      final _CountingPaddingBuilder first = _CountingPaddingBuilder(10);
+      final _CountingPaddingBuilder second = _CountingPaddingBuilder(30);
+      await tester.pumpWidget(
+        boilerplate(MarkdownBody(data: 'text', paddingBuilders: <String, MarkdownPaddingBuilder>{'p': first})),
+      );
+      expect(first.count, 1);
+
+      await tester.pumpWidget(
+        boilerplate(MarkdownBody(data: 'text', paddingBuilders: <String, MarkdownPaddingBuilder>{'p': second})),
+      );
+      expect(second.count, 1, reason: 'a new paddingBuilders map must re-parse with the new padding');
+    });
+
+    testWidgets('onTapText null -> set without a key re-parses and wires the tap', (WidgetTester tester) async {
+      final List<String> tapped = <String>[];
+      await tester.pumpWidget(MaterialApp(home: MarkdownBody(data: 'tap me', selectable: true)));
+      await tester.tap(find.text('tap me'));
+      await tester.pump();
+      expect(tapped, isEmpty, reason: 'a null onTapText must not fire');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MarkdownBody(data: 'tap me', selectable: true, onTapText: () => tapped.add('fired')),
+        ),
+      );
+      await tester.tap(find.text('tap me'));
+      await tester.pump();
+      expect(tapped, <String>['fired'], reason: 'a new onTapText must re-parse and wire the tap');
+    });
+
+    testWidgets('an equal builders map does not needlessly re-parse (negative control)', (WidgetTester tester) async {
+      final _CountingBuilder builder = _CountingBuilder();
+      await tester.pumpWidget(
+        boilerplate(MarkdownBody(data: '*hi*', builders: <String, MarkdownElementBuilder>{'em': builder})),
+      );
+      expect(builder.count, 1);
+
+      // Equal contents in a fresh map: must NOT re-parse.
+      await tester.pumpWidget(
+        boilerplate(MarkdownBody(data: '*hi*', builders: <String, MarkdownElementBuilder>{'em': builder})),
+      );
+      expect(builder.count, 1, reason: 'an equal builders map must not re-parse');
+    });
+  });
+
   group('Deprecated syntax', () {
     test('the task list syntax still parses a checkbox', () {
       // ignore: deprecated_member_use
@@ -607,4 +731,51 @@ class _WrappedSelectionState extends State<_WrappedSelection> {
       child: const Padding(padding: EdgeInsets.all(4), child: Text('wrapped block text')),
     );
   }
+}
+
+class _CountingBuilder extends MarkdownElementBuilder {
+  int count = 0;
+
+  @override
+  void visitElementBefore(md.Element element) => count += 1;
+}
+
+class _CountingPaddingBuilder extends MarkdownPaddingBuilder {
+  int count = 0;
+  final double horizontal;
+
+  _CountingPaddingBuilder(this.horizontal);
+
+  @override
+  void visitElementBefore(md.Element element) => count += 1;
+
+  @override
+  EdgeInsets getPadding() => EdgeInsets.symmetric(horizontal: horizontal);
+}
+
+TextStyle? _styleForText(WidgetTester tester, String target) {
+  for (final RichText rich in tester.widgetList<RichText>(find.byType(RichText))) {
+    final TextStyle? style = _findSpanStyle(rich.text, target);
+    if (style != null) {
+      return style;
+    }
+  }
+  return null;
+}
+
+TextStyle? _findSpanStyle(InlineSpan span, String target) {
+  if (span is TextSpan && span.text == target) {
+    return span.style;
+  }
+  final List<InlineSpan>? children = span is TextSpan ? span.children : null;
+  if (children == null) {
+    return null;
+  }
+  for (final InlineSpan child in children) {
+    final TextStyle? found = _findSpanStyle(child, target);
+    if (found != null) {
+      return found;
+    }
+  }
+  return null;
 }
