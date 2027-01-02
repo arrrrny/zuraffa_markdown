@@ -125,6 +125,53 @@ void defineTests() {
     });
   });
 
+  group('MarkdownBuilder nested table in a td (#226)', () {
+    testWidgets('a table nested in a td renders its inner text and preserves the outer cell (#226)', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const Center(child: SizedBox.shrink())));
+      final BuildContext context = tester.element(find.byType(Center));
+      // A nested table inside a td used to drop the outer cell: the nested
+      // block flushed and cleared the `_inlines` stack, so the outer `td` close
+      // hit the close_ops.dart:157 early return and never emitted the cell,
+      // leaving the row empty (FlutterError) or losing the nested text.
+      final md.Element innerTable = md.Element('table', <md.Node>[
+        md.Element('tr', <md.Node>[
+          md.Element('td', <md.Node>[md.Text('inner')]),
+        ]),
+      ]);
+      final md.Element outerTable = md.Element('table', <md.Node>[
+        md.Element('tr', <md.Node>[
+          md.Element('td', <md.Node>[innerTable]),
+          md.Element('td', <md.Node>[md.Text('side')]),
+        ]),
+      ]);
+      final List<Widget> widgets = _buildIssue193Nodes(context, <md.Node>[outerTable]);
+      await tester.pumpWidget(boilerplate(Column(children: widgets)));
+      await tester.pump();
+      expect(find.text('inner'), findsOneWidget);
+      expect(find.text('side'), findsOneWidget);
+    });
+
+    testWidgets('a single-cell row whose only cell nests a table does not build an empty row (#226)',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const Center(child: SizedBox.shrink())));
+      final BuildContext context = tester.element(find.byType(Center));
+      final md.Element innerTable = md.Element('table', <md.Node>[
+        md.Element('tr', <md.Node>[
+          md.Element('td', <md.Node>[md.Text('inner')]),
+        ]),
+      ]);
+      final md.Element outerTable = md.Element('table', <md.Node>[
+        md.Element('tr', <md.Node>[
+          md.Element('td', <md.Node>[innerTable]),
+        ]),
+      ]);
+      final List<Widget> widgets = _buildIssue193Nodes(context, <md.Node>[outerTable]);
+      await tester.pumpWidget(boilerplate(Column(children: widgets)));
+      await tester.pump();
+      expect(find.text('inner'), findsOneWidget);
+    });
+  });
+
   group('Builder mutation regressions', () {
     testWidgets('an ordered list honours its start attribute', (WidgetTester tester) async {
       await tester.pumpWidget(boilerplate(const MarkdownBody(data: '5. five\n6. six\n')));
