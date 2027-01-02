@@ -23,7 +23,7 @@ jobs:
   # commit SHA (v1.5.7) so the contract cannot drift under us.
   standard:
     if: github.event.action != 'closed'
-    uses: arrrrny/zuraffa_ci/.github/workflows/reusable-flutter.yml@b104cb46db9ba942a1c5b1728276f7532f0b2d0f # v1.5.7
+    uses: arrrrny/zuraffa_ci/.github/workflows/reusable-flutter.yml@7e191fb5a670167d04b67c1cce9cdfa77fe5b005 # v1.5.7
     with:
       manifest-profile: ecosystem-flutter
 

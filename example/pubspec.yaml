@@ -3,9 +3,8 @@ description: Demonstrates how to use the zuraffa_markdown package.
 publish_to: none
 
 environment:
-  sdk: ^3.13.0
-  flutter: ">=3.47.0"
-
+  sdk: ^3.14.0
+  flutter: '>=3.50.0'
 dependencies:
   flutter:
     sdk: flutter
@@ -14,7 +13,7 @@ dependencies:
   material_ui: ^1.11.1
   zuraffa_markdown:
     path: ../
-  zuraffa_ui: ^8.0.0-dev.72
+  zuraffa_ui: ^8.0.0-dev.82
 
 
 dev_dependencies:
