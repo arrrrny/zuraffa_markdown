@@ -193,6 +193,22 @@ abstract class _MarkdownBuilderBase implements md.NodeVisitor {
   bool _isBlockTag(String? tag) =>
       tag != null && (_kBlockTags.contains(tag) || (builders[tag]?.isBlockElement() ?? false));
 
+  /// The innermost open table-cell frame (`td`/`th`) on the inline stack, or
+  /// null when not inside a cell.
+  ///
+  /// A block that opens inside a cell must be emitted INTO that cell rather
+  /// than flushed into the enclosing block as a sibling: flushing clears the
+  /// cell frame, and the cell then never closes into its row (issue #226).
+  _InlineElement? _enclosingCellInline() {
+    for (int i = _inlines.length - 1; i >= 0; i--) {
+      final String? tag = _inlines[i].tag;
+      if (tag == 'td' || tag == 'th') {
+        return _inlines[i];
+      }
+    }
+    return null;
+  }
+
   // Abstract member signatures; the mixins provide the implementations.
   List<Widget> build(List<md.Node> nodes);
   Map<String, int> get anchorIndices;

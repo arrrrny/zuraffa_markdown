@@ -99,11 +99,11 @@ void defineTests() {
       // two-element stack and threw StateError: Bad state: Too many elements;
       // the fix reads `_tables.last`.
       //
-      // NOTE: the inner table's own cell is not added to the outer row because
-      // a block table inside a `td` hits a separate, pre-existing, out-of-scope
-      // `_inlines` early-return (close_ops.dart:157); that is reported in the
-      // PR, not in-scope-fixed. The side cell keeps the outer row valid so the
-      // nested-table build path is exercised end to end and stays green.
+      // NOTE: the inner table's cell is emitted into the outer row — fixed by
+      // #226, which keeps the cell frame open while a nested block closes and
+      // routes the nested block into that cell. The side cell keeps the outer
+      // row valid independently; the nested-cell rendering itself is pinned by
+      // the #226 regression tests.
       final md.Element innerTable = md.Element('table', <md.Node>[
         md.Element('tr', <md.Node>[
           md.Element('td', <md.Node>[md.Text('inner')]),
@@ -122,6 +122,77 @@ void defineTests() {
       await tester.pumpWidget(boilerplate(Column(children: widgets)));
       await tester.pump();
       expect(find.text('side'), findsOneWidget);
+    });
+  });
+
+  group('MarkdownBuilder nested table in a td (#226)', () {
+    testWidgets('a table nested in a td renders its inner text and preserves the outer cell (#226)', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(boilerplate(const Center(child: SizedBox.shrink())));
+      final BuildContext context = tester.element(find.byType(Center));
+      // A nested table inside a td used to drop the outer cell: the nested
+      // block flushed and cleared the `_inlines` stack, so the outer `td` close
+      // hit the close_ops.dart:157 early return and never emitted the cell,
+      // leaving the row empty (FlutterError) or losing the nested text.
+      final md.Element innerTable = md.Element('table', <md.Node>[
+        md.Element('tr', <md.Node>[
+          md.Element('td', <md.Node>[md.Text('inner')]),
+        ]),
+      ]);
+      final md.Element outerTable = md.Element('table', <md.Node>[
+        md.Element('tr', <md.Node>[
+          md.Element('td', <md.Node>[innerTable]),
+          md.Element('td', <md.Node>[md.Text('side')]),
+        ]),
+      ]);
+      final List<Widget> widgets = _buildIssue193Nodes(context, <md.Node>[outerTable]);
+      await tester.pumpWidget(boilerplate(Column(children: widgets)));
+      await tester.pump();
+      expect(find.text('inner'), findsOneWidget);
+      expect(find.text('side'), findsOneWidget);
+    });
+
+    testWidgets('a single-cell row whose only cell nests a table does not build an empty row (#226)', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(boilerplate(const Center(child: SizedBox.shrink())));
+      final BuildContext context = tester.element(find.byType(Center));
+      final md.Element innerTable = md.Element('table', <md.Node>[
+        md.Element('tr', <md.Node>[
+          md.Element('td', <md.Node>[md.Text('inner')]),
+        ]),
+      ]);
+      final md.Element outerTable = md.Element('table', <md.Node>[
+        md.Element('tr', <md.Node>[
+          md.Element('td', <md.Node>[innerTable]),
+        ]),
+      ]);
+      final List<Widget> widgets = _buildIssue193Nodes(context, <md.Node>[outerTable]);
+      await tester.pumpWidget(boilerplate(Column(children: widgets)));
+      await tester.pump();
+      expect(find.text('inner'), findsOneWidget);
+    });
+
+    testWidgets('a nested table in a th cell renders its inner text (#226)', (WidgetTester tester) async {
+      await tester.pumpWidget(boilerplate(const Center(child: SizedBox.shrink())));
+      final BuildContext context = tester.element(find.byType(Center));
+      // The header cell (th) is a table cell like td: a nested block used to be
+      // dropped the same way. Guards the th branch of the cell-frame fix.
+      final md.Element innerTable = md.Element('table', <md.Node>[
+        md.Element('tr', <md.Node>[
+          md.Element('td', <md.Node>[md.Text('inner')]),
+        ]),
+      ]);
+      final md.Element outerTable = md.Element('table', <md.Node>[
+        md.Element('tr', <md.Node>[
+          md.Element('th', <md.Node>[innerTable]),
+        ]),
+      ]);
+      final List<Widget> widgets = _buildIssue193Nodes(context, <md.Node>[outerTable]);
+      await tester.pumpWidget(boilerplate(Column(children: widgets)));
+      await tester.pump();
+      expect(find.text('inner'), findsOneWidget);
     });
   });
 

@@ -11,7 +11,9 @@ mixin _CloseOps on _MarkdownBuilderBase {
 
     final bool isBlock = _isBlockTag(tag) || (builders.containsKey(tag) && builders[tag]!.isBlockElement());
     if (isBlock) {
-      _addAnonymousBlockIfNeeded();
+      if (_enclosingCellInline() == null) {
+        _addAnonymousBlockIfNeeded();
+      }
       _blockTagStack.removeLast();
 
       final _BlockElement current = _blocks.removeLast();
@@ -148,7 +150,14 @@ mixin _CloseOps on _MarkdownBuilderBase {
         }
       }
 
-      _addBlockChild(child, tag: tag);
+      final _InlineElement? cell = _enclosingCellInline();
+      if (cell != null) {
+        // A block nested inside a table cell is emitted INTO that cell, not
+        // as a sibling block of the cell (issue #226).
+        cell.children.add(child);
+      } else {
+        _addBlockChild(child, tag: tag);
+      }
       _blockWidgets[current] = child;
     } else {
       // An unknown container element (the `div` behind `> [!NOTE]`) can reach

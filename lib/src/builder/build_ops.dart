@@ -102,7 +102,9 @@ mixin _BuildOps on _MarkdownBuilderBase {
     int? start;
     final bool isBlock = _isBlockTag(tag) || (builders.containsKey(tag) && builders[tag]!.isBlockElement());
     if (isBlock) {
-      _addAnonymousBlockIfNeeded();
+      if (_enclosingCellInline() == null) {
+        _addAnonymousBlockIfNeeded();
+      }
       _blockTagStack.add(tag);
       if (_isListTag(tag)) {
         _listIndents.add(tag);
