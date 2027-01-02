@@ -1,4 +1,5 @@
 #!/bin/sh
+# gate-timeout: 5400
 # local_ci.sh — this repo's CI gate adapter. The engine is zuraffa_ci; the
 # activation contract is zci_engine.sh (ZURAFFA_CI_VERSION pin, ^1.4.0 here),
 # then every argument and the exit code are handed to it (0 pass, 1 failed,
